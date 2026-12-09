@@ -1,1 +1,0 @@
-- The DDEV landing page (`.ddev/web-build/landing-index.html`) uses the Lufox design: Lufox logo and favicon, the Lufox palette, Manrope and IBM Plex fonts, Material Symbols icons, and a footer naming Lufox Digital GmbH with links to the imprint and privacy pages.

@@ -1,1 +1,0 @@
-- The standalone page header under `landingpage/site-shell/` uses the Lufox colours and fonts (Manrope, IBM Plex Sans), synced from the shared site shell in netresearch/netresearch.github.io; the landing page ships both fonts with their OFL licences.
