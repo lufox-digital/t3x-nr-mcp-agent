@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-09
+
+### Changed
+
+- References to reusable workflows, Renovate presets and the GitHub API name the renamed organisation `lufox-digital`. Container image pull references stay on `ghcr.io/netresearch/` until GitHub has moved the packages.
+- The backend icons use the Lufox blue `#2563EB` instead of the Netresearch teal `#2F99A4`. `ModuleIcon.svg` reads the accent colour from `--lx-icon-accent` instead of `--nr-icon-accent`; the other icons have fixed blue fills.
+- The product page at https://netresearch.github.io/t3x-nr-mcp-agent/ uses the Lufox colours and fonts (Manrope, IBM Plex Sans) below the shared header, names Lufox Digital GmbH in its footer, metadata and project manifest, links the Lufox contact, imprint and privacy pages, and shows the Lufox favicon and social preview cards.
+- The DDEV landing page (`.ddev/web-build/landing-index.html`) uses the Lufox design: Lufox logo and favicon, the Lufox palette, Manrope and IBM Plex fonts, Material Symbols icons, and a footer naming Lufox Digital GmbH with links to the imprint and privacy pages.
+- The copyright lines in the file headers of tests and test fixtures name Lufox Digital GmbH.
+- The extension names Lufox Digital GmbH as author and company (`typo3@lufox.de`) in `ext_emconf.php` and `composer.json`, so TER shows the renamed company, and the homepage, issue and source links point to the renamed GitHub organisation `lufox-digital`. Package name, PHP namespace and extension key are unchanged ([#391](https://github.com/lufox-digital/t3x-nr-mcp-agent/pull/391)).
+- The standalone page header under `landingpage/site-shell/` uses the Lufox colours and fonts (Manrope, IBM Plex Sans), synced from the shared site shell in netresearch/netresearch.github.io; the landing page ships both fonts with their OFL licences.
+- The standalone page header under `landingpage/site-shell/` shows the Lufox head instead of the Netresearch symbol and links it to https://www.lufox.de/, synced from the shared site shell in netresearch/netresearch.github.io.
+- The heading underline of the manual is `lufox-underline.svg` in the Lufox blue `#2563EB`; it replaces the teal `netresearch-underline.svg`.
+- `Build/Scripts/verify-harness.sh` is re-synced with `verify-harness.sh` from agent-harness-skill v1.11.2. The CaptainHook check reads `composer.json` as JSON and counts a permitted `captainhook/hook-installer` unless `composer.lock` or the installed-package list lacks it, the platform comes from `PLATFORM`, then from the CI variables (`GITHUB_ACTIONS`, `GITLAB_CI`), then from the origin remote's host, then from the CI configuration in the repository, and is GitHub when none of these names one, and the shipped-checkpoint check finds the runner in GitLab `include: local` files and `.gitea/workflows` but not in comments.
+- `Build/Scripts/verify-harness.sh` is re-synced with the agent-harness skill's current `verify-harness.sh`. Level 3 now also reports a missing `.harness/checkpoints.yml` (a warning, or a failure when a CI job runs `run-shipped-checkpoints`) and counts an enabled `captainhook/hook-installer` plugin as git-hook auto-setup.
+
 ## [0.40.0] - 2026-11-25
 
 ### Added
