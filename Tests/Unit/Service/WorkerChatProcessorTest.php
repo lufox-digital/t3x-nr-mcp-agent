@@ -17,6 +17,7 @@ use Netresearch\NrMcpAgent\Service\ExecChatProcessor;
 use Netresearch\NrMcpAgent\Service\Typo3CliBinaryResolver;
 use Netresearch\NrMcpAgent\Service\WorkerChatProcessor;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -54,6 +55,7 @@ final class WorkerChatProcessorTest extends TestCase
     }
 
     #[Test]
+    #[DoesNotPerformAssertions]
     public function whereTheProcessFunctionIsDisabledTheTurnWaitsForAWorker(): void
     {
         $conversations = $this->createStub(ConversationRepository::class);
@@ -64,7 +66,5 @@ final class WorkerChatProcessorTest extends TestCase
         $resolver->method('resolve')->willThrowException(new Error('Call to undefined function'));
 
         (new WorkerChatProcessor($this->createStub(ChatWorkerRepository::class), $conversations, new ExecChatProcessor($resolver, $conversations, new NullLogger())))->dispatch(7);
-
-        $this->expectNotToPerformAssertions();
     }
 }
