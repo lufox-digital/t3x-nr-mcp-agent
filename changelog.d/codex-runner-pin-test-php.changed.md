@@ -1,0 +1,1 @@
+- Keep PHP 8.2 and 8.4 in the `ci` test matrix for isolated Renovate updates to harden-runner in checks.yml. Other changes keep the full matrix.
