@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Service;
 
-use BackedEnum;
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
 use Netresearch\NrLlm\Domain\Model\Skill;
 use Netresearch\NrLlm\Domain\Model\Task;
@@ -120,9 +119,7 @@ final readonly class NrLlmSkillCatalogue implements SkillCatalogueInterface
             return null;
         }
 
-        $need = $skill->getPageNeed();
-
-        return $need instanceof BackedEnum && is_string($need->value) ? $need->value : null;
+        return $skill->getPageNeed()?->value;
     }
 
     /**
