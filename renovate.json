@@ -2,5 +2,12 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "local>lufox-digital/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "description": "Renovate arms no auto-merge here. On a branch with a merge queue its request enqueues an update as soon as the required checks pass, and enqueues it again after each failure in the queue; #410 was removed from the queue ten times. auto-merge-deps.yml approves the update, and central-merge-queue.yml of lufox-digital/.github enqueues it once every check is green and waits 24 hours after a failure.",
+      "matchUpdateTypes": ["patch", "minor", "pin", "pinDigest", "digest", "bump", "lockFileMaintenance", "rollback"],
+      "automerge": false
+    }
   ]
 }
