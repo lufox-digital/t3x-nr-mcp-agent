@@ -343,7 +343,7 @@ final class ConversationListPresenter
             : null;
 
         $status             = $conversation->getStatus();
-        [$tone, $statusKey] = self::STATUS[$status->value] ?? ['neutral', 'status.unknown'];
+        [$tone, $statusKey] = self::STATUS[$status->value];
 
         return new ConversationListItem(
             uid: $conversation->getUid(),

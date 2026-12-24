@@ -55,7 +55,6 @@ final class ConversationListPresenterTest extends TestCase
             self::LL . 'status.awaitingInput'                 => 'Wartet auf deine Antwort',
             self::LL . 'status.awaitingDependency'            => 'Wartet auf einen externen Agenten',
             self::LL . 'status.failed'                        => 'Fehlgeschlagen',
-            self::LL . 'status.unknown'                       => 'Status unbekannt',
             SkillLabels::FILE . ':skill.seo-optimieren.title' => 'SEO optimieren',
         ],
         'fr' => [
