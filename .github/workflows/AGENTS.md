@@ -15,6 +15,7 @@ CI/CD is built from thin callers of shared reusable workflows (`netresearch/typo
 |------|------|
 | `ci.yml` | Test matrix (PHP 8.2–8.6 × TYPO3 ^13.4 and ^14.3, SQLite functionals) — **intentional drift**, customize here |
 | `checks.yml` | Security/quality jobs — byte-identical to the template, do NOT edit in-repo |
+| `pr-quality.yml` | PR size check and auto-approval; also runs when a draft is marked ready for review |
 | `check-template-drift.yml` | Fails CI when template-governed files diverge |
 | `release.yml` | TER/release packaging — intentional drift (extension key etc.) |
 | `mutation.yml` | Infection via the shared `php-mutation` reusable |
