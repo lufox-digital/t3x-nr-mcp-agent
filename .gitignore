@@ -9,6 +9,7 @@ node_modules/
 # composer.lock out does not apply. Without it `npm ci` cannot run at all.
 playwright-report/
 test-results/
+/coverage/
 Build/tests/playwright/.auth/
 .Build/
 vendor/

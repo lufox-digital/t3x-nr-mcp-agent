@@ -44,7 +44,7 @@ test-func:  ## Run functional tests
 	ddev exec -d /var/www/nr_mcp_agent .Build/bin/phpunit -c Build/phpunit.xml --testsuite functional
 
 test-js:  ## Run Jest tests (Lit Elements)
-	ddev exec -d /var/www/nr_mcp_agent npx jest --coverage
+	ddev exec -d /var/www/nr_mcp_agent npm run test:js -- --coverage
 
 test-e2e:  ## Run Playwright E2E tests
 	ddev exec -d /var/www/nr_mcp_agent npx playwright test --config=Build/tests/playwright/playwright.config.ts
