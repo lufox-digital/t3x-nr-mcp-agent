@@ -139,7 +139,7 @@ async function injectMarkdownMessage(page: Page): Promise<void> {
             '<li>Avoid duplicate titles across the site tree</li>' +
             '</ul>' +
             '<p style="margin:0 0 8px">Check for duplicates with this SQL query:</p>' +
-            '<pre style="background:#1e1e2e;color:#cdd6f4;border-radius:4px;padding:8px 12px;font-size:.82em;overflow:auto;margin:0">SELECT title, COUNT(*) c FROM pages\nGROUP BY title HAVING c &gt; 1;</pre>' +
+            '<pre style="background:#1e1e2e;color:#cdd6f4;border-radius:4px;padding:8px 12px;font-size:.82em;overflow:auto;margin:0">SELECT title, COUNT(*) c FROM pages\\nGROUP BY title HAVING c &gt; 1;</pre>' +
             '</div></div>' +
             '</div>';
 

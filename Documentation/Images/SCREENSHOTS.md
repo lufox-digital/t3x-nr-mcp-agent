@@ -71,14 +71,14 @@ workspace drafts written through the DataHandler.
 **Used in:** Usage/Index.rst
 
 **What to show:**
-- The input area at the bottom of the chat
-- The **+** button on the left side of the input field
-- A file badge visible above the input (e.g. "report.pdf — 142 KB")
+- The whole chat panel with a new conversation
+- The badge of an attached photo above the input (e.g. "photo.jpg")
+- The whole notice below the badge: the original file goes to the AI provider
 
 **How to take it:**
-- Click **+** > Upload file > select a small PDF or DOCX
-- After upload, the badge appears above the input field
-- Crop to the bottom input area (roughly the bottom 120px of the chat UI)
+- Run `Build/scripts/take-screenshots.ts`, or take it by hand as follows
+- Click **+** > Upload file > select a JPEG
+- Crop to the panel
 
 ---
 

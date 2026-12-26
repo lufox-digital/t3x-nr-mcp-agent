@@ -552,7 +552,8 @@ setting on this page.
     most 1024 pixels on the longer side, cropped as on the website. Two kinds
     of images are sent as the original file: a PNG that has at most this size
     and no crop, and an image that TYPO3 cannot scale, for example because no
-    image processor is installed. An image attached in the chat is sent as the
+    image processor is installed. An SVG file that TYPO3 cannot convert is not
+    sent. An image attached in the chat is sent as the
     original file, and the chat says so before you send the message.
 
     The original file includes all data embedded in it, for example the place
