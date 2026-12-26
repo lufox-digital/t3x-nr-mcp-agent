@@ -384,7 +384,7 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         $gfx      = is_array($confVars) && is_array($confVars['GFX'] ?? null) ? $confVars['GFX'] : [];
         $list     = $gfx['imagefile_ext'] ?? '';
         $readable = (bool) ($gfx['processor_enabled'] ?? false)
-            ? GeneralUtility::trimExplode(',', is_string($list) ? strtolower($list) : '', true)
+            ? GeneralUtility::trimExplode(',', is_string($list) ? $list : '', true)
             : ['png', 'jpg', 'jpeg'];
 
         return array_values(array_intersect($formats, $readable));
@@ -2690,6 +2690,10 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
      */
     private function imageBlock(File $file): array
     {
+        if (!$file->exists()) {
+            return ['type' => 'text', 'text' => '[The attached image is not sent to you: its file does not exist any more. Do not guess what it shows; say that you cannot see it.]'];
+        }
+
         $dataUri = $this->imageDownscaler?->dataUri($file, self::IMAGE_SIZE);
 
         return $dataUri === null

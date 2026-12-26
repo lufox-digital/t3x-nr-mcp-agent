@@ -1482,14 +1482,15 @@ class ChatServiceTest extends TestCase
     /** The file itself is never read: it holds metadata such as the place of a photo (ADR-036). */
     #[Test]
     #[DataProvider('copiesOfAnAttachedImage')]
-    public function anAttachedImageGoesAsNrLlmsCopyOrNotAtAll(?string $copy): void
+    public function anAttachedImageGoesAsNrLlmsCopyOrNotAtAll(bool $exists, ?string $copy, string $told): void
     {
         $mockFile = $this->createMock(File::class);
         $mockFile->expects(self::never())->method('getForLocalProcessing');
         $mockFile->expects(self::never())->method('getContents');
         $mockFile->method('getMimeType')->willReturn('image/jpeg');
+        $mockFile->method('exists')->willReturn($exists);
         $downscaler = $this->createMock(ImageDownscalerInterface::class);
-        $downscaler->expects(self::once())->method('dataUri')->with($mockFile, 2048)->willReturn($copy);
+        $downscaler->expects($exists ? self::once() : self::never())->method('dataUri')->with($mockFile, 2048)->willReturn($copy);
 
         $resourceFactory = $this->createMock(ResourceFactory::class);
         $resourceFactory->method('getFileObject')->with(42)->willReturn($mockFile);
@@ -1519,18 +1520,20 @@ class ChatServiceTest extends TestCase
         if ($copy === null) {
             self::assertSame('text', $userMsg['content'][1]['type']);
             self::assertStringContainsString('say that you cannot see it', $userMsg['content'][1]['text']);
+            self::assertStringContainsString($told, $userMsg['content'][1]['text']);
         } else {
             self::assertSame(['type' => 'image_url', 'image_url' => ['url' => $copy]], $userMsg['content'][1]);
         }
     }
 
     /**
-     * @return iterable<string, array{string|null}>
+     * @return iterable<string, array{bool, string|null, string}>
      */
     public static function copiesOfAnAttachedImage(): iterable
     {
-        yield 'a copy' => ['data:image/png;base64,QUJD'];
-        yield 'no copy can be made' => [null];
+        yield 'a copy' => [true, 'data:image/png;base64,QUJD', ''];
+        yield 'no copy can be made' => [true, null, 'a PNG or JPEG file with at most 2048 pixels on the longer side may work'];
+        yield 'the file is gone' => [false, null, 'its file does not exist any more'];
     }
 
     /**

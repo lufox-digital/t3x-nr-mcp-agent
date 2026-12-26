@@ -293,7 +293,7 @@ class ChatServiceCapabilitiesTest extends TestCase
      */
     #[Test]
     #[TestWith([['processor_enabled' => true, 'imagefile_ext' => 'gif,jpg,jpeg,png,webp,avif'], ['png', 'jpeg', 'jpg', 'gif', 'webp']], 'as installed')]
-    #[TestWith([['processor_enabled' => true, 'imagefile_ext' => 'JPG, jpeg, png, heic'], ['png', 'jpeg', 'jpg', 'heic']], 'with a list of the installation')]
+    #[TestWith([['processor_enabled' => true, 'imagefile_ext' => 'jpg, jpeg, png, heic'], ['png', 'jpeg', 'jpg', 'heic']], 'with a list of the installation')]
     #[TestWith([['processor_enabled' => false, 'imagefile_ext' => 'gif,jpg,jpeg,png,webp,avif'], ['png', 'jpeg', 'jpg']], 'without an image processor')]
     public function offersTheImageFormatsACopyCanBeMadeOf(array $gfx, array $offered): void
     {

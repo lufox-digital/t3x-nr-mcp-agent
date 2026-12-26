@@ -622,7 +622,7 @@ server-side before sending to the LLM:
 Vision-capable providers (Claude, Gemini, GPT-4o, etc.) additionally
 accept images:
 
-*   PNG, JPEG, WebP
+*   PNG, JPEG, GIF (the first frame), WebP
 
 An image goes to the provider as a copy with at most 2048 pixels on the longer
 side, and without its metadata, such as the GPS position of a photo. The text of
@@ -630,11 +630,14 @@ a screenshot stays readable at this size. On a very large screen without display
 scaling (3840 × 2160 pixels), attach a part of the screen instead of all of it.
 The stored file does not change.
 
-TYPO3 makes the copy. Without its image processing, the chat accepts only PNG and
-JPEG files, and an image over 2048 pixels does not reach the provider. The assistant
-says then that it cannot see it. A HEIC photo of a phone is accepted if the
-installation can convert it and lists ``heic`` in
-``$GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext']``, and the provider reads HEIC.
+TYPO3 makes the copy. Without its image processing, PNG and JPEG are the only image
+formats the chat accepts, and an image over 2048 pixels does not reach the provider.
+The assistant says then that it cannot see it.
+
+With a provider that reads HEIC or HEIF, such as Gemini, the chat accepts these photos
+of a phone after a configuration in ``$GLOBALS['TYPO3_CONF_VARS']``: add ``heic`` and
+``heif`` to ``['GFX']['imagefile_ext']`` and, where missing, to
+``['SYS']['mediafile_ext']``. The image processor of the server has to read them.
 
 When the provider natively supports a document format (e.g. Claude
 natively handles PDFs), the file is sent as-is instead of being
