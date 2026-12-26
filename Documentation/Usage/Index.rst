@@ -607,6 +607,10 @@ the AI provider with your message, including all data embedded in it, for
 example the place and time of a photo. An image from a folder listed in
 :confval:`imageAnalysisExcludedFolders` is not sent and shows no notice.
 
+With each message, the chat also sends the earlier messages of the conversation
+and their images again. The privacy setting applies anew each time. If an administrator removes a folder from the setting, the next
+message also sends the images of that folder that were attached before.
+
 ..  figure:: /Images/FileAttachmentBadge.png
     :alt: The badge of an attached photo above the chat input, and below it the notice that the original file goes to the AI provider with all data embedded in it
     :class: with-shadow

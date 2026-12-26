@@ -590,7 +590,9 @@ setting on this page.
     process and configured value; so is a folder that does not exist (yet),
     which is excluded all the same. A document attached in the chat from such a folder goes as its
     extracted text only. Applies while :confval:`imageAnalysis` is
-    ``analyse``; the image card names the folder.
+    ``analyse``; the image card names the folder. If you remove a folder, the
+    next message in a conversation also sends the images of this folder that
+    were attached before (:ref:`usage-attaching-files`).
 
 Worker mode production setup
 ============================

@@ -288,7 +288,9 @@ async function screenshotFileAttachmentBadge(page: Page): Promise<void> {
     // of a new conversation. No file is uploaded and no message is sent.
     await page.evaluate(`(async function() {
         var chat = document.querySelector('ai-chat-panel').chat;
-        await chat.handleNewConversation();
+        if (await chat.handleNewConversation() === null) {
+            throw new Error('FileAttachmentBadge.png not saved: no new conversation, ' + chat.errorMessage);
+        }
         chat.handleFileSelect(0, 'photo.jpg', 'image/jpeg');
     })()`);
 
