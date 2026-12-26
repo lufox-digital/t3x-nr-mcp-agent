@@ -84,6 +84,8 @@ Consequences
     the original image, and sends it again when it continues.
 *   A document that the provider reads natively, such as a PDF, still goes as the whole
     file, with its metadata and the images in it.
+*   TYPO3 keeps the copy in its public folder for processed files until the attachment is
+    deleted. A rule of the web server that blocks the attachment folder does not cover it.
 
 Alternatives considered
 =======================

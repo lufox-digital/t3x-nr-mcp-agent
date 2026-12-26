@@ -374,6 +374,14 @@ ever read by the assistant, deny direct HTTP access to the folder:
     # fileadmin/ai-chat/.htaccess
     Require all denied
 
+This rule does not cover the copy that the assistant gets of an attached
+image. TYPO3 stores the copy in its folder for processed files,
+``fileadmin/_processed_/``, which has to stay public for the images of your
+pages. The name of the copy holds ten characters that TYPO3 computes from the
+number and the time of the file, so the name of the attachment alone does not
+lead to it. TYPO3 deletes the copy together with the attachment. The file
+module stores its preview images in the same folder.
+
 Where editors are meant to place an attached image or PDF into a content
 element — the file is already in FAL, so this needs no second upload — the
 folder must stay publicly readable, or the reference renders as a broken
