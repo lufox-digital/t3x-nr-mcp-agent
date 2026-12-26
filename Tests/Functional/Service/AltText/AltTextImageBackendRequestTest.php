@@ -78,6 +78,24 @@ final class AltTextImageBackendRequestTest extends FunctionalTestCase
         self::assertStringStartsWith('data:image/png;base64,', $block['image_url']['url']);
     }
 
+    /** A PNG within the size needs no scaling, and TYPO3 would hand back the file with the place of the photo. */
+    #[Test]
+    public function aSmallImageGoesToTheModelWithoutItsMetadata(): void
+    {
+        $original = (string) file_get_contents(__DIR__ . '/../../Fixtures/Images/photo-with-place.png');
+        self::assertStringContainsString('TestCam', $original);
+        file_put_contents($this->instancePath . '/fileadmin/page-templates.png', $original);
+        $this->inBackendRequest();
+
+        $block = $this->get(AltTextImage::class)->modelBlock(1, true);
+
+        self::assertNotNull($block);
+        $sent = (string) base64_decode(explode(',', $block['image_url']['url'])[1], true);
+        self::assertStringNotContainsString('TestCam', $sent);
+        self::assertStringNotContainsString('eXIf', $sent);
+        self::assertNotFalse(getimagesizefromstring($sent));
+    }
+
     #[Test]
     public function theCopyForTheModelLeavesTheRequestsProcessingDeferred(): void
     {

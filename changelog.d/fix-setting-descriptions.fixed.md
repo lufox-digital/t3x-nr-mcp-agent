@@ -1,2 +1,1 @@
 - The extension configuration shows the whole description of each setting. TYPO3 cut five of them at the first semicolon.
-- The description of the setting "Image analysis" says that an image attached in the chat is sent to the AI provider as the original file, and that only an alt text proposal sends a scaled copy.

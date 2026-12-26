@@ -22,8 +22,9 @@ use TYPO3\CMS\Core\Resource\StorageRepository;
  * go to the AI provider as it is. With "Nur Kontext verwenden" no image goes;
  * with "Bilder analysieren" every image goes except those in an excluded
  * folder, subfolders included. It applies to every file this extension
- * sends: the scaled copy for an alt text proposal and a file attached in the
- * chat, where a refused document goes as its extracted text only.
+ * sends: the scaled copy of an image, for an alt text proposal or attached in
+ * the chat, and a document attached there. A refused document goes as its
+ * extracted text only.
  *
  * The setting is read on every decision, so a decision follows the
  * configuration of the turn it is made in (ImageAnalysisTurnSettings); the

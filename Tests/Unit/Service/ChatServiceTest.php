@@ -26,6 +26,7 @@ use Netresearch\NrLlm\Service\Agent\AgentRunResult;
 use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
 use Netresearch\NrLlm\Service\Option\ToolOptions;
 use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
+use Netresearch\NrLlm\Service\Tool\Vision\ImageDownscalerInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorInterface;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorRegistry;
@@ -101,6 +102,7 @@ class ChatServiceTest extends TestCase
         ?SkillCatalogueInterface $skills = null,
         ?AltTextConversation $altText = null,
         ?ImageAnalysisPolicy $imagePolicy = null,
+        ?ImageDownscalerInterface $imageDownscaler = null,
     ): ChatService {
         $repository ??= $this->createMock(ConversationRepository::class);
         if (!$config instanceof ExtensionConfiguration) {
@@ -142,7 +144,7 @@ class ChatServiceTest extends TestCase
         $adapterRegistry = $this->createMock(ProviderAdapterRegistryInterface::class);
         $adapterRegistry->method('createAdapterFromModel')->willReturn($provider);
 
-        return new ChatService($repository, $config, $agentRuntime, $this->createMock(PendingApprovalReaderInterface::class), $this->createMock(AgentRunRepositoryInterface::class), $taskRepository, $adapterRegistry, $resourceFactory, $siteFinder, $registry, new UploadMimeTypeMap(), $userContextPrompt ?? $this->createMock(UserContextPrompt::class), $activityRecorder ?? $this->createMock(RunActivityRecorder::class), guidedState: $guidedState, skills: $skills, openPoints: $openPoints, altText: $altText, imagePolicy: $imagePolicy);
+        return new ChatService($repository, $config, $agentRuntime, $this->createMock(PendingApprovalReaderInterface::class), $this->createMock(AgentRunRepositoryInterface::class), $taskRepository, $adapterRegistry, $resourceFactory, $siteFinder, $registry, new UploadMimeTypeMap(), $userContextPrompt ?? $this->createMock(UserContextPrompt::class), $activityRecorder ?? $this->createMock(RunActivityRecorder::class), guidedState: $guidedState, skills: $skills, openPoints: $openPoints, altText: $altText, imagePolicy: $imagePolicy, imageDownscaler: $imageDownscaler);
     }
 
     /**
@@ -1477,15 +1479,17 @@ class ChatServiceTest extends TestCase
         self::assertSame('Hello without file', $userMsg['content']);
     }
 
+    /** The file itself is never read: it holds metadata such as the place of a photo (ADR-036). */
     #[Test]
-    public function buildLlmMessagesConvertsImageFileToMultimodal(): void
+    #[DataProvider('copiesOfAnAttachedImage')]
+    public function anAttachedImageGoesAsNrLlmsCopyOrNotAtAll(?string $copy): void
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'chat_test_');
-        file_put_contents($tempFile, 'fake-image-data');
-
         $mockFile = $this->createMock(File::class);
-        $mockFile->method('getForLocalProcessing')->willReturn($tempFile);
+        $mockFile->expects(self::never())->method('getForLocalProcessing');
+        $mockFile->expects(self::never())->method('getContents');
         $mockFile->method('getMimeType')->willReturn('image/jpeg');
+        $downscaler = $this->createMock(ImageDownscalerInterface::class);
+        $downscaler->expects(self::once())->method('dataUri')->with($mockFile, 2048)->willReturn($copy);
 
         $resourceFactory = $this->createMock(ResourceFactory::class);
         $resourceFactory->method('getFileObject')->with(42)->willReturn($mockFile);
@@ -1504,7 +1508,7 @@ class ChatServiceTest extends TestCase
             'message_count' => 1,
         ]);
 
-        $service = $this->createChatService(resourceFactory: $resourceFactory);
+        $service = $this->createChatService(resourceFactory: $resourceFactory, imageDownscaler: $downscaler);
         $service->processConversation($conversation);
 
         $userMsg = $this->capturedUserMessage();
@@ -1512,10 +1516,21 @@ class ChatServiceTest extends TestCase
         self::assertIsArray($userMsg['content']);
         self::assertSame('text', $userMsg['content'][0]['type']);
         self::assertStringStartsWith('What is in this image?', $userMsg['content'][0]['text']);
-        self::assertSame('image_url', $userMsg['content'][1]['type']);
-        self::assertStringStartsWith('data:image/jpeg;base64,', $userMsg['content'][1]['image_url']['url']);
+        if ($copy === null) {
+            self::assertSame('text', $userMsg['content'][1]['type']);
+            self::assertStringContainsString('say that you cannot see it', $userMsg['content'][1]['text']);
+        } else {
+            self::assertSame(['type' => 'image_url', 'image_url' => ['url' => $copy]], $userMsg['content'][1]);
+        }
+    }
 
-        unlink($tempFile);
+    /**
+     * @return iterable<string, array{string|null}>
+     */
+    public static function copiesOfAnAttachedImage(): iterable
+    {
+        yield 'a copy' => ['data:image/png;base64,QUJD'];
+        yield 'no copy can be made' => [null];
     }
 
     /**

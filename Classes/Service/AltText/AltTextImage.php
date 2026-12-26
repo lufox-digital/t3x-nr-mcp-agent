@@ -9,11 +9,11 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Service\AltText;
 
+use Netresearch\NrLlm\Service\Tool\Vision\ImageDownscalerInterface;
 use Throwable;
-use TYPO3\CMS\Core\Context\AspectInterface;
-use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Context\FileProcessingAspect;
+use TYPO3\CMS\Core\Imaging\ImageManipulation\Area;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantCollection;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
@@ -37,12 +37,6 @@ class AltTextImage
     /** The longest side of the copy the model gets. */
     private const MODEL_SIZE = 1024;
 
-    /** The format of the copy the model gets. */
-    private const MODEL_FORMAT = 'png';
-
-    /** What a provider reads as an image. */
-    private const RASTER_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-
     /** The longest side of the preview in the chat. */
     private const PREVIEW_WIDTH = 320;
 
@@ -51,13 +45,13 @@ class AltTextImage
     public function __construct(
         private readonly ResourceFactory $resourceFactory,
         private readonly AltTextImagePolicyInterface $policy,
-        private readonly Context $context,
+        private readonly ImageDownscalerInterface $downscaler,
     ) {}
 
     /** The URL of the backend preview, empty where there is none. */
     public function previewUrl(int $referenceUid): string
     {
-        $processed = $this->scaled($referenceUid, self::PREVIEW_WIDTH, self::PREVIEW_HEIGHT);
+        $processed = $this->preview($referenceUid);
 
         return $processed instanceof ProcessedFile ? (string) $processed->getPublicUrl() : '';
     }
@@ -67,7 +61,7 @@ class AltTextImage
      * code, empty when it will, and the folder it names where the image lies
      * in a folder whose images are never sent. Asked when the card is
      * written, from what the provider reports, and decided as modelBlock()
-     * decides it: the note is empty exactly when a raster copy can be sent.
+     * decides it: the note is empty exactly when a copy can be sent.
      *
      * @return array{imageNote: string, imageNoteFolder?: string}
      */
@@ -92,9 +86,10 @@ class AltTextImage
     }
 
     /**
-     * The copy for the model and the note that goes with it. The copy is a
-     * raster image (PNG) of at most MODEL_SIZE pixels: a provider reads no
-     * SVG, and an SVG the image processor cannot convert is not sent.
+     * The copy for the model and the note that goes with it. nr-llm makes the
+     * copy: a PNG or JPEG of at most MODEL_SIZE pixels without the metadata of
+     * the file, such as the GPS position of a photo (nr-llm ADR-338). A file
+     * the image processor cannot convert, an SVG for example, is not sent.
      *
      * The privacy setting is asked first: an image the settings keep back
      * is named as such also where the provider could not see it anyway, as
@@ -118,51 +113,25 @@ class AltTextImage
             return ['note' => self::NOTE_UNREADABLE, 'folder' => '', 'block' => null];
         }
 
-        $processed = $this->processedNow(fn (): ?ProcessedFile => $this->scaled($referenceUid, self::MODEL_SIZE, self::MODEL_SIZE, self::MODEL_FORMAT));
-        if (!$processed instanceof ProcessedFile) {
-            return ['note' => self::NOTE_UNREADABLE, 'folder' => '', 'block' => null];
-        }
+        $dataUri = $this->copy($reference);
 
-        try {
-            $contents = $processed->getContents();
-            $mimeType = $processed->getMimeType();
-        } catch (Throwable) {
-            return ['note' => self::NOTE_UNREADABLE, 'folder' => '', 'block' => null];
-        }
-
-        if ($contents === '' || !in_array($mimeType, self::RASTER_TYPES, true)) {
-            return ['note' => self::NOTE_UNREADABLE, 'folder' => '', 'block' => null];
-        }
-
-        return ['note' => '', 'folder' => '', 'block' => ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $mimeType . ';base64,' . base64_encode($contents)]]];
+        return $dataUri === null
+            ? ['note' => self::NOTE_UNREADABLE, 'folder' => '', 'block' => null]
+            : ['note' => '', 'folder' => '', 'block' => ['type' => 'image_url', 'image_url' => ['url' => $dataUri]]];
     }
 
-    /**
-     * The copy processed at once, also in a backend request. There the core's
-     * DeferredBackendImageProcessor only records a processing and leaves the
-     * file to the first request of its URL; the model's copy is read here and
-     * never requested by URL. The core's ImageProcessingService turns the
-     * deferral off the same way; the request's own setting is restored, so the
-     * preview stays deferred.
-     *
-     * @param callable(): ?ProcessedFile $process
-     */
-    private function processedNow(callable $process): ?ProcessedFile
+    private function copy(FileReference $reference): ?string
     {
-        $previous = $this->context->hasAspect('fileProcessing') ? $this->context->getAspect('fileProcessing') : null;
-        $this->context->setAspect('fileProcessing', new FileProcessingAspect(false));
         try {
-            return $process();
-        } finally {
-            if ($previous instanceof AspectInterface) {
-                $this->context->setAspect('fileProcessing', $previous);
-            } else {
-                $this->context->unsetAspect('fileProcessing');
-            }
+            $file = $reference->getOriginalFile();
+
+            return $file->exists() ? $this->downscaler->dataUri($file, self::MODEL_SIZE, $this->crop($reference, $file)) : null;
+        } catch (Throwable) {
+            return null;
         }
     }
 
-    private function scaled(int $referenceUid, int $width, int $height, string $format = ''): ?ProcessedFile
+    private function preview(int $referenceUid): ?ProcessedFile
     {
         $reference = $this->reference($referenceUid);
         if (!$reference instanceof FileReference) {
@@ -175,17 +144,25 @@ class AltTextImage
                 return null;
             }
 
-            $configuration = ['maxWidth' => $width, 'maxHeight' => $height, ...($format !== '' ? ['fileExtension' => $format] : [])];
-            $crop          = $reference->getProperty('crop');
-            $area          = CropVariantCollection::create(is_string($crop) ? $crop : '')->getCropArea();
-            if (!$area->isEmpty()) {
-                $configuration['crop'] = $area->makeAbsoluteBasedOnFile($file);
+            $configuration = ['maxWidth' => self::PREVIEW_WIDTH, 'maxHeight' => self::PREVIEW_HEIGHT];
+            $crop          = $this->crop($reference, $file);
+            if ($crop instanceof Area) {
+                $configuration['crop'] = $crop;
             }
 
             return $file->process(ProcessedFile::CONTEXT_IMAGECROPSCALEMASK, $configuration);
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /** The part of the image the reference shows, in pixels of the file; null for all of it. */
+    private function crop(FileReference $reference, File $file): ?Area
+    {
+        $crop = $reference->getProperty('crop');
+        $area = CropVariantCollection::create(is_string($crop) ? $crop : '')->getCropArea();
+
+        return $area->isEmpty() ? null : $area->makeAbsoluteBasedOnFile($file);
     }
 
     private function reference(int $referenceUid): ?FileReference

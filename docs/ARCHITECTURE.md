@@ -41,7 +41,7 @@ Enforced by phpat; the rules run as part of PHPStan (`Build/phpstan/phpstan.neon
 
 1. User sends a message → `ChatApiController` validates (access control, length, file limits) and enqueues it on the conversation
 2. A processor starts CLI processing (`exec` fork or worker dequeue); the conversation moves `idle → processing`
-3. `ChatService` builds the LLM message list (attachments become base64 images or extracted text) and runs nr-llm's `AgentRuntime`
+3. `ChatService` builds the LLM message list (an attached image becomes a scaled copy without metadata, made by nr-llm's `ImageDownscalerInterface`; a document becomes extracted text or, where the provider reads it natively, the file itself) and runs nr-llm's `AgentRuntime`
 4. The reply is persisted; the conversation returns to `idle` (or `failed` on error; `ai-chat:cleanup` fails conversations stuck > 5 min)
 5. The frontend polls and renders the sanitized result
 

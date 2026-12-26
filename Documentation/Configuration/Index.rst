@@ -522,8 +522,8 @@ Whether images are sent to the AI provider (see :ref:`adr-026`, slice 3).
 Whether an image shows people cannot be told before it is analysed, so the
 setting applies to every image and to every feature of the assistant that
 sends one: the scaled copy for an alt text proposal
-(:ref:`usage-optimise-alt-text`) and a file attached in the chat
-(:ref:`usage-attaching-files`), where a document the provider would read as
+(:ref:`usage-optimise-alt-text`), the scaled copy of an image attached in the
+chat and a document attached there (:ref:`usage-attaching-files`), where a document the provider would read as
 a whole (a PDF carries its photos along) goes as its extracted text instead.
 Sending images needs a data processing agreement with the operator that
 covers the AI provider's processing, images of people included.
@@ -549,7 +549,9 @@ setting on this page.
 
     ``analyse`` (*Analyse images*): an alt text proposal sends a scaled copy
     of the image and considers the image and its context. An image attached in
-    the chat is sent as the original file.
+    the chat is sent as a scaled copy too. The copy has no metadata, such as the
+    GPS position, the time or the author of a photo (:ref:`adr-036`). A document
+    that the provider reads as a whole, such as a PDF, goes with its metadata.
 
     ``contextOnly`` (*Context only*): no image is sent. An alt text
     proposal rests on the page or record, the content element or field and

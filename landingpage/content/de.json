@@ -321,7 +321,7 @@
       "data": [
         "Die Frage der Redaktion, der Gesprächsverlauf des jeweiligen Laufs und die Ergebnisse freigegebener Werkzeuge.",
         "Werkzeuge erhalten die Argumente für die vorgeschlagene Aktion.",
-        "Die Bildanalyse ist standardmäßig aktiv. Für Alttextvorschläge erhält das Modell eine verkleinerte Kopie. Im Chat können das angehängte Bild selbst und bei passenden Modellen die vollständige PDF-Datei übertragen werden. Im Modus „Nur Kontext“ kann weiterhin extrahierter PDF-Text übertragen werden."
+        "Die Bildanalyse ist standardmäßig aktiv. Für Alttextvorschläge und für ein im Chat angehängtes Bild erhält das Modell eine verkleinerte Kopie ohne Metadaten wie die GPS-Position. Modelle, die PDF-Dateien lesen, erhalten die vollständige Datei. Im Modus „Nur Kontext“ kann weiterhin extrahierter PDF-Text übertragen werden."
       ],
       "human_oversight": "Eingebaute Schreibwerkzeuge benötigen eine Freigabe. Bei externen MCP-Werkzeugen bestimmt die Einstellung des Servers, ob der Chat vor einem Aufruf nachfragt. Die Entscheidung gilt für die vorgelegten Aufrufe einer Runde.",
       "permissions": "Der Chat nutzt aktivierte eingebaute Werkzeuge im Rahmen der Benutzerrechte. Aus externen MCP-Servern importierte Werkzeuge sind zunächst deaktiviert und setzen auch nach der Aktivierung ein Administratorkonto voraus.",

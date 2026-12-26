@@ -115,7 +115,7 @@
     "data": [
       "The editor's question, the conversation history of that run, and whatever a released tool returns.",
       "The tools receive the arguments needed for the proposed action.",
-      "Image analysis is enabled by default. For alt text suggestions, the model receives a scaled copy. Chat can send the attached image itself and, for models that support it, the full PDF. Context-only mode can still send extracted PDF text."
+      "Image analysis is enabled by default. For alt text suggestions and for an image attached in the chat, the model receives a scaled copy without metadata such as the GPS position. Models that support it receive the full PDF. Context-only mode can still send extracted PDF text."
     ],
     "processing_location": [
       "own-server",
