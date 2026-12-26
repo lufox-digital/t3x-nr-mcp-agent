@@ -26,7 +26,7 @@ that section conflict as soon as one of them merges; two fragment files do not.
   gets two files.
 
 `composer ci:test:changelog` checks the names and contents. The command is
-`changelog-fragments` from [netresearch/typo3-ci-workflows](https://github.com/netresearch/typo3-ci-workflows#changelog-fragments).
+`changelog-fragments` from [netresearch/typo3-ci-workflows](https://github.com/lufox-digital/typo3-ci-workflows#changelog-fragments).
 
 ## Release
 
