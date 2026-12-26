@@ -21,10 +21,11 @@ use TYPO3\CMS\Core\Resource\ResourceFactory;
 /**
  * The image of one reference as the chat uses it (ADR-026), always with the
  * reference's crop: a small preview for the backend, and a scaled copy for
- * the model, never the original file. The copy goes to the model only where
- * the provider can see images and the image policy (the privacy setting
- * "Bildanalyse") lets it go; otherwise the card says why the image itself was
- * not looked at.
+ * the model. Core keeps the original file where nothing has to change (a PNG
+ * within MODEL_SIZE without a crop) and where it cannot scale the image; the
+ * model gets that file then. The image goes to the model only where the provider
+ * can see images and the image policy (the privacy setting "Bildanalyse") lets it
+ * go; otherwise the card says why the image itself was not looked at.
  */
 class AltTextImage
 {
