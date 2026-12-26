@@ -29,6 +29,7 @@ use Netresearch\NrMcpAgent\Service\PendingApprovalReaderInterface;
 use Netresearch\NrMcpAgent\Service\RunActivityRecorder;
 use Netresearch\NrMcpAgent\Service\UserContextPrompt;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -40,6 +41,13 @@ use TYPO3\CMS\Core\Site\SiteFinder;
  */
 class ChatServiceCapabilitiesTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // What TYPO3 sets by default; HEIC is not in it.
+        $GLOBALS['TYPO3_CONF_VARS']['GFX'] = ['processor_enabled' => true, 'imagefile_ext' => 'gif,jpg,jpeg,tif,tiff,bmp,pcx,tga,png,pdf,ai,svg,webp,avif'];
+    }
+
     private function createChatService(
         ProviderInterface $provider,
         ?DocumentExtractorRegistry $registry = null,
@@ -276,13 +284,36 @@ class ChatServiceCapabilitiesTest extends TestCase
     // The picker and the upload endpoint must agree on the format list.
     // -------------------------------------------------------------------------
 
+    /**
+     * An image goes as a copy (ADR-036), so a format that TYPO3 cannot convert
+     * would never reach the model.
+     *
+     * @param array{processor_enabled: bool, imagefile_ext: string} $gfx
+     * @param list<string>                                          $offered
+     */
+    #[Test]
+    #[TestWith([['processor_enabled' => true, 'imagefile_ext' => 'gif,jpg,jpeg,png,webp,avif'], ['png', 'jpeg', 'jpg', 'gif', 'webp']], 'as installed')]
+    #[TestWith([['processor_enabled' => true, 'imagefile_ext' => 'JPG, jpeg, png, heic'], ['png', 'jpeg', 'jpg', 'heic']], 'with a list of the installation')]
+    #[TestWith([['processor_enabled' => false, 'imagefile_ext' => 'gif,jpg,jpeg,png,webp,avif'], ['png', 'jpeg', 'jpg']], 'without an image processor')]
+    public function offersTheImageFormatsACopyCanBeMadeOf(array $gfx, array $offered): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['GFX'] = $gfx;
+        $provider                          = $this->createMockForIntersectionOfInterfaces([ProviderInterface::class, VisionCapableInterface::class]);
+        $provider->method('supportsVision')->willReturn(true);
+        $provider->method('getMaxImageSize')->willReturn(1024);
+        $provider->method('getSupportedImageFormats')->willReturn(['png', 'jpeg', 'jpg', 'gif', 'webp', 'heic', 'heif']);
+
+        self::assertSame($offered, $this->createChatService($provider)->getProviderCapabilities()['supportedFormats']);
+    }
+
     #[Test]
     public function advertisesHeicWhenTheProviderDoesBecauseTheUploadEndpointAcceptsIt(): void
     {
         // Gemini announces heic/heif. While the controller kept its own
         // extension→MIME map without them, the picker offered .heic and the
         // upload answered 422 "File type not supported".
-        $provider = $this->createMockForIntersectionOfInterfaces([ProviderInterface::class, VisionCapableInterface::class]);
+        $GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext'] = 'jpg,png,heic,heif';
+        $provider                                           = $this->createMockForIntersectionOfInterfaces([ProviderInterface::class, VisionCapableInterface::class]);
         $provider->method('supportsVision')->willReturn(true);
         $provider->method('getMaxImageSize')->willReturn(1024);
         $provider->method('getSupportedImageFormats')->willReturn(['png', 'jpeg', 'jpg', 'gif', 'webp', 'heic', 'heif']);

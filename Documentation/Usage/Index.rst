@@ -630,6 +630,12 @@ a screenshot stays readable at this size. On a very large screen without display
 scaling (3840 × 2160 pixels), attach a part of the screen instead of all of it.
 The stored file does not change.
 
+TYPO3 makes the copy. Without its image processing, the chat accepts only PNG and
+JPEG files, and an image over 2048 pixels does not reach the provider. The assistant
+says then that it cannot see it. A HEIC photo of a phone is accepted if the
+installation can convert it and lists ``heic`` in
+``$GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext']``, and the provider reads HEIC.
+
 When the provider natively supports a document format (e.g. Claude
 natively handles PDFs), the file is sent as-is instead of being
 extracted. The file picker automatically restricts to the formats

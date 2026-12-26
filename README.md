@@ -61,7 +61,7 @@ The AI chat supports file uploads for use as conversation attachments. Supported
 | DOCX | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | Always (text extracted server-side) |
 | TXT | `text/plain` | Always |
 | XLSX | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | Requires `phpoffice/phpspreadsheet` (see below) |
-| Images (JPEG, PNG, GIF, WebP; HEIC/HEIF on Gemini) | various | Requires a vision-capable provider; the exact set is whatever the provider advertises |
+| Images (JPEG, PNG, GIF, WebP) | various | Requires a vision-capable provider that accepts the format, and TYPO3's image processing for formats other than JPEG and PNG |
 | Native PDF/DOCX | various | Requires a DocumentCapable provider (e.g. Anthropic Claude) |
 
 When a provider natively supports a format (e.g. Claude natively handles PDFs), the file is sent as-is. Otherwise, text is extracted server-side and injected into the prompt.

@@ -82,9 +82,8 @@ Key features
         messages. Text is extracted server-side when
         needed, so all formats work regardless of the
         LLM provider. Vision-capable providers also
-        accept images -- which ones depends on the
-        provider (PNG, JPEG, GIF and WebP everywhere,
-        HEIC and HEIF on Gemini).
+        accept images: PNG, JPEG, GIF and WebP. The
+        provider gets a copy without metadata.
 
     ..  card:: Markdown rendering
 

@@ -364,10 +364,10 @@ File attachment flow
         |
         v
     ChatService::buildLlmMessages()
-        | reads file from FAL (getForLocalProcessing)
         | for each file attachment:
-        |   images  → base64 data URI (provider must be VisionCapable)
-        |   documents (PDF/DOCX/XLSX/TXT):
+        |   images  → scaled copy without metadata as base64 data URI
+        |             (nr-llm ImageDownscalerInterface, ADR-036)
+        |   documents (PDF/DOCX/XLSX/TXT), read from FAL:
         |     if provider implements DocumentCapableInterface
         |       → sent as binary (base64-encoded document block)
         |     else

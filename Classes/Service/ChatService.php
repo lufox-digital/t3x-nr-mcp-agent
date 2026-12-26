@@ -92,6 +92,7 @@ use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Runs a backend chat turn through nr-llm's AgentRuntime.
@@ -334,7 +335,7 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                 // a PDF carries its photos along. What only text extraction
                 // covers stays below, from $extractionFormats.
                 $analyses     = !$this->imagePolicy instanceof AltTextImagePolicyInterface || $this->imagePolicy->analysesImages();
-                $imageFormats = $analyses ? $provider->getSupportedImageFormats() : [];
+                $imageFormats = $analyses ? $this->imageFormatsToCopy($provider->getSupportedImageFormats()) : [];
                 if (!$analyses) {
                     $documentFormats = [];
                 }
@@ -366,6 +367,27 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             'maxFileSize'      => 0,
             'supportedFormats' => $extractionFormats,
         ];
+    }
+
+    /**
+     * The formats a copy can be made of (ADR-036): those TYPO3's image
+     * processing reads, and without an image processor the ones nr-llm reads
+     * itself. An image in another format would never reach the model.
+     *
+     * @param array<string> $formats
+     *
+     * @return list<string>
+     */
+    private function imageFormatsToCopy(array $formats): array
+    {
+        $confVars = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        $gfx      = is_array($confVars) && is_array($confVars['GFX'] ?? null) ? $confVars['GFX'] : [];
+        $list     = $gfx['imagefile_ext'] ?? '';
+        $readable = (bool) ($gfx['processor_enabled'] ?? false)
+            ? GeneralUtility::trimExplode(',', is_string($list) ? strtolower($list) : '', true)
+            : ['png', 'jpg', 'jpeg'];
+
+        return array_values(array_intersect($formats, $readable));
     }
 
     /**
@@ -2671,7 +2693,7 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         $dataUri = $this->imageDownscaler?->dataUri($file, self::IMAGE_SIZE);
 
         return $dataUri === null
-            ? ['type' => 'text', 'text' => '[The attached image is not sent to you: no copy of it could be made for you. Do not guess what it shows; say that you cannot see it, and that a PNG or JPEG file may work.]']
+            ? ['type' => 'text', 'text' => '[The attached image is not sent to you: no copy of it could be made for you. Do not guess what it shows; say that you cannot see it, and that a PNG or JPEG file with at most ' . self::IMAGE_SIZE . ' pixels on the longer side may work.]']
             : ['type' => 'image_url', 'image_url' => ['url' => $dataUri]];
     }
 

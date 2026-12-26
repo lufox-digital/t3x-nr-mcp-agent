@@ -1,1 +1,2 @@
 - The extension needs nr-llm 0.55.7 or later, because that version removes the metadata from an image. Update both together: `composer update netresearch/nr-mcp-agent netresearch/nr-llm`.
+- Without an image processor (`GFX/processor_enabled`), the chat accepts only JPEG and PNG images, and one over 2048 pixels does not reach the AI provider.

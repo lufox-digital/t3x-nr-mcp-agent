@@ -77,6 +77,11 @@ Consequences
 *   Text of a very large screen can be too small. Attaching a part of the screen helps.
 *   Without an image processor, a JPEG or PNG within the size still goes, without its
     metadata. A larger one and other formats are not sent.
+*   The chat offers and accepts only the formats a copy can be made of. HEIC and HEIF,
+    which Gemini reads, are not among TYPO3's image formats
+    (``GFX/imagefile_ext``) unless the installation adds them.
+*   A run that waited for an approval during the update holds the message as it was, with
+    the original image, and sends it again when it continues.
 *   A document that the provider reads natively, such as a PDF, still goes as the whole
     file, with its metadata and the images in it.
 
