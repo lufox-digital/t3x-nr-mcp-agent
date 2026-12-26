@@ -2134,6 +2134,76 @@ class ChatApiControllerTest extends TestCase
         self::assertStringContainsString('not supported', (string) $response->getBody());
     }
 
+    /**
+     * The upload answers whether the privacy setting keeps the image back, so
+     * the notice beside the attached image shows only for one that is sent.
+     */
+    #[Test]
+    #[DataProvider('imageWithheldValues')]
+    public function fileUploadSaysWhetherTheImageIsWithheld(bool $withheld): void
+    {
+        $stream = $this->createMock(StreamInterface::class);
+        $stream->method('getMetadata')->with('uri')->willReturn(__DIR__ . '/../../Functional/Fixtures/Frontend/pattern.png');
+
+        $uploadedFile = $this->createMock(UploadedFileInterface::class);
+        $uploadedFile->method('getError')->willReturn(UPLOAD_ERR_OK);
+        $uploadedFile->method('getSize')->willReturn(73);
+        $uploadedFile->method('getStream')->willReturn($stream);
+        $uploadedFile->method('getClientFilename')->willReturn('pattern.png');
+
+        $falFile = $this->createMock(File::class);
+        $falFile->method('getUid')->willReturn(44);
+        $falFile->method('getName')->willReturn('pattern.png');
+        $falFile->method('getMimeType')->willReturn('image/png');
+        $falFile->method('getSize')->willReturn(73);
+
+        $storage = $this->createMock(ResourceStorage::class);
+        $storage->method('hasFolder')->willReturn(true);
+        $storage->method('getFolder')->willReturn($this->createMock(Folder::class));
+        $storage->method('addFile')->willReturn($falFile);
+        $this->storageRepository->method('getDefaultStorage')->willReturn($storage);
+
+        $chatService = $this->createMock(ChatCapabilitiesInterface::class);
+        $chatService->method('getProviderCapabilities')->willReturn([
+            'visionSupported'  => true,
+            'maxFileSize'      => 0,
+            'supportedFormats' => ['png'],
+        ]);
+        $chatService->expects(self::once())->method('withholdsImage')->with($falFile)->willReturn($withheld);
+
+        $subject = new ChatApiController(
+            $this->repository,
+            $this->processor,
+            $this->config,
+            $chatService,
+            $this->chatApproval,
+            $this->resourceFactory,
+            $this->storageRepository,
+            new DocumentExtractorRegistry([]),
+            new UploadMimeTypeMap(),
+            $this->uriBuilder,
+        );
+
+        $request = $this->createMock(ServerRequestInterface::class);
+        $request->method('getUploadedFiles')->willReturn(['file' => $uploadedFile]);
+
+        $response = $subject->fileUpload($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        $data = json_decode((string) $response->getBody(), true);
+        self::assertIsArray($data);
+        self::assertSame($withheld, $data['imageWithheld']);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function imageWithheldValues(): iterable
+    {
+        yield 'sent to the provider' => [false];
+        yield 'kept back' => [true];
+    }
+
     #[Test]
     public function fileUploadReturns422ForUnsupportedMimeType(): void
     {

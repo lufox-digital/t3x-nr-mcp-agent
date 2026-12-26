@@ -347,9 +347,11 @@ File attachment flow
         | validates MIME type + size (max 20 MB)
         v
     FAL storage: fileadmin/ai-chat/<be_user_uid>/
-        | returns fileUid
+        | returns fileUid, name, mimeType, size, imageWithheld
         v
-    Frontend stores {fileUid, name, mimeType} as pendingFile
+    Frontend stores the answer as pendingFile
+        | shows a notice beside an image that is sent
+        | (chat-image-notice.js; not with imageWithheld)
 
     User sends message
         |

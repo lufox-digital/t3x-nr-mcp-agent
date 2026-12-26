@@ -602,6 +602,11 @@ attachments are available.
 To remove a pending attachment before sending, click the **×** on the
 file badge.
 
+For an image, a notice below the badge says that the original file goes to
+the AI provider with your message, including all data embedded in it, for
+example the place and time of a photo. An image from a folder listed in
+:confval:`imageAnalysisExcludedFolders` is not sent and shows no notice.
+
 ..  figure:: /Images/FileAttachmentBadge.png
     :alt: File attachment badge above the chat input
     :class: with-shadow

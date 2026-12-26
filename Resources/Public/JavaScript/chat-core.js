@@ -329,7 +329,7 @@ export class ChatCoreController {
     maxLength = 0;
     /** @type {Set<number>} */
     expandedTools = new Set();
-    /** @type {{fileUid: number, name: string, mimeType: string}|null} */
+    /** @type {{fileUid: number, name: string, mimeType: string, imageWithheld?: boolean}|null} */
     pendingFile = null;
     visionSupported = false;
     maxFileSize = 0;

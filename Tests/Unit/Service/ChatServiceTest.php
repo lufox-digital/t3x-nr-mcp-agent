@@ -1567,6 +1567,34 @@ class ChatServiceTest extends TestCase
         self::assertStringNotContainsString('base64', (string) json_encode($userMsg));
     }
 
+    /**
+     * What the upload tells the chat: only an image the setting refuses is
+     * kept back. A refused document still goes as its extracted text.
+     */
+    #[Test]
+    #[DataProvider('imagesToWithhold')]
+    public function withholdsOnlyAnImageThePrivacySettingKeepsBack(string $mimeType, ?AltTextImageRefusal $refusal, bool $withheld): void
+    {
+        $file = $this->createMock(File::class);
+        $file->method('getMimeType')->willReturn($mimeType);
+        $policy = $this->createMock(ImageAnalysisPolicy::class);
+        $policy->method('refusalForFile')->with($file)->willReturn($refusal);
+
+        self::assertSame($withheld, $this->createChatService(imagePolicy: $policy)->withholdsImage($file));
+    }
+
+    /**
+     * @return iterable<string, array{string, ?AltTextImageRefusal, bool}>
+     */
+    public static function imagesToWithhold(): iterable
+    {
+        $excluded = new AltTextImageRefusal(ImageAnalysisPolicy::NOTE_EXCLUDED_FOLDER, 'fileadmin/ai-chat/');
+
+        yield 'an image that is sent' => ['image/jpeg', null, false];
+        yield 'an image in an excluded folder' => ['image/jpeg', $excluded, true];
+        yield 'a document in an excluded folder' => ['application/pdf', $excluded, false];
+    }
+
     /** A document the setting lets go is read as before. */
     #[Test]
     public function anAttachedDocumentThePolicyLetsGoIsReadAsBefore(): void

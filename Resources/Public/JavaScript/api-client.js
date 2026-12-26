@@ -137,8 +137,11 @@ export class ApiClient {
     }
 
     /**
+     * `imageWithheld`: an image the privacy setting "Image analysis" keeps
+     * from the AI provider.
+     *
      * @param {File} file
-     * @returns {Promise<{fileUid: number, name: string, mimeType: string, size: number}>}
+     * @returns {Promise<{fileUid: number, name: string, mimeType: string, size: number, imageWithheld: boolean}>}
      */
     async uploadFile(file) {
         const formData = new FormData();

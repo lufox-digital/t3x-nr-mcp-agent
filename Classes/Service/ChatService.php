@@ -358,6 +358,13 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         ];
     }
 
+    public function withholdsImage(File $file): bool
+    {
+        return $this->imagePolicy instanceof AltTextImagePolicyInterface
+            && str_starts_with($file->getMimeType(), 'image/')
+            && $this->imagePolicy->refusalForFile($file) instanceof AltTextImageRefusal;
+    }
+
     /**
      * Asked through nr-llm's own policy, the gate the run itself passes, for
      * the configuration the current user's chat runs on. Without the policy,
