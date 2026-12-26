@@ -61,7 +61,7 @@ Checks that run on every pull request in this repository:
 - `.github/workflows/pr-quality.yml`: the pull request quality gate, a size check on non-draft pull requests and the solo-maintainer auto-approval for non-draft pull requests that an owner, member or collaborator opens from a branch of this repository.
 - `.github/workflows/ci.yml`: PHP lint, code style (PHP-CS-Fixer, `.php-cs-fixer.dist.php`), PHPStan (level 10, `Build/phpstan/phpstan.neon`, including the architecture rules in `Tests/Architecture/`), Rector, unit and functional (SQLite) tests on PHP 8.2 to 8.6 with TYPO3 13.4 and 14.3, and the documentation rendering of `Documentation/`; and the aggregate `All CI checks` job, which fails unless every CI job succeeded or was skipped.
 - `.github/workflows/js-tests.yml`: the Jest tests in `Tests/JavaScript/`.
-- `.github/workflows/e2e.yml`: the Playwright tests in `Build/tests/playwright/specs/` against TYPO3 13.4 and 14.3, each in two legs: `ai-chat-module.spec.ts` without an nr-llm Task, every other spec with one (`Build/tests/playwright/seed-and-test.sh`).
+- `.github/workflows/e2e.yml`: the Playwright tests in `Build/tests/playwright/specs/` against TYPO3 13.4 and 14.3, each in two legs: `ai-chat-module.spec.ts` without an nr-llm Task, every other spec with one (`Build/tests/playwright/seed-and-test.sh`); and the aggregate `All E2E checks` job, which fails unless all four legs succeeded.
 - `.github/workflows/mutation.yml`: Infection with the thresholds in `infection.json.dist`.
 - `.github/workflows/harness-verify.yml`: `Build/Scripts/verify-harness.sh`.
 - `.github/workflows/dco.yml`: the `Signed-off-by` trailer on every commit.
