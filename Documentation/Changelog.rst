@@ -11,10 +11,10 @@ Changelog
 
 The changelog is maintained in the repository, not here.
 
-*  `CHANGELOG.md <https://github.com/netresearch/t3x-nr-mcp-agent/blob/main/CHANGELOG.md>`__
+*  `CHANGELOG.md <https://github.com/lufox-digital/t3x-nr-mcp-agent/blob/main/CHANGELOG.md>`__
    — 0.5.0 onwards, in `Keep a Changelog <https://keepachangelog.com/>`__
    format. This is the file the release flow writes.
-*  `Releases <https://github.com/netresearch/t3x-nr-mcp-agent/releases>`__
+*  `Releases <https://github.com/lufox-digital/t3x-nr-mcp-agent/releases>`__
    — one entry per tag, back to 0.1.0, each with its diff. The releases before
    0.5.0 are only here.
 

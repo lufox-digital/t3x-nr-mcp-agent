@@ -7,7 +7,7 @@
 
 ## Overview
 
-CI/CD is built from thin callers of shared reusable workflows (`netresearch/typo3-ci-workflows` and `netresearch/.github`). Most files here are governed by the `typo3-extension` template in `netresearch/.github/templates/` and drift-checked; per-extension values live only where `.github/template.yaml` declares intentional drift.
+CI/CD is built from thin callers of shared reusable workflows (`lufox-digital/typo3-ci-workflows` and `lufox-digital/.github`). Most files here are governed by the `typo3-extension` template in `lufox-digital/.github/templates/` and drift-checked; per-extension values live only where `.github/template.yaml` declares intentional drift.
 
 ## Workflow files
 
@@ -33,7 +33,7 @@ CI/CD is built from thin callers of shared reusable workflows (`netresearch/typo
 ## Conventions
 
 - New jobs in `checks.yml` must also be added to `gate.needs` — the gate job is the only required context, a job missing there cannot block a merge
-- Template-governed files are edited in `netresearch/.github/templates/typo3-extension/`, then synced — never patched locally (except the `intentional-drift` list in `template.yaml`)
+- Template-governed files are edited in `lufox-digital/.github/templates/typo3-extension/`, then synced — never patched locally (except the `intentional-drift` list in `template.yaml`)
 - Every job declares explicit least-privilege `permissions:`; actions are SHA-pinned
 
 ## Security
@@ -56,5 +56,5 @@ CI/CD is built from thin callers of shared reusable workflows (`netresearch/typo
 ## When stuck
 
 - Drift model documentation: `../template.yaml` (comment header)
-- Reusable workflow sources: `netresearch/typo3-ci-workflows` and `netresearch/.github` on GitHub
+- Reusable workflow sources: `lufox-digital/typo3-ci-workflows` and `lufox-digital/.github` on GitHub
 - Repo-wide rules: `../../AGENTS.md`
