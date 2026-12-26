@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.2] - 2026-12-27
+
+### Added
+
+- The chat shows a notice beside an attached image: the original file goes to the AI provider with the message, including all data embedded in it, for example the place and time of a photo. The notice appears before the message is sent, and a screen reader announces it. An image from a folder in `imageAnalysisExcludedFolders` is not sent and shows no notice.
+
+### Changed
+
+- `ChatCapabilitiesInterface` has the new method `withholdsImage()`. A class of your own that implements this interface needs it too. The extension itself has the only implementation that we know.
+- Skip the additional MariaDB matrix for isolated Renovate updates to harden-runner in checks.yml. The main SQLite matrix and security checks still run.
+- Keep PHP 8.2 and 8.4 in the `ci` test matrix for isolated Renovate updates to harden-runner in checks.yml. Other changes keep the full matrix.
+- The tests use the `#[DoesNotPerformAssertions]` attribute instead of the soft-deprecated `expectNotToPerformAssertions()`.
+
+### Fixed
+
+- The setting "Image analysis" and the manual say which image goes to the AI provider. An image attached in the chat is sent as the original file. An alt text proposal sends a scaled copy, or the original file for a PNG of at most 1024 pixels without a crop and for an image that TYPO3 cannot scale. The setting promised a scaled copy for every image.
+- The manual says that the chat sends the earlier images of a conversation again with each message, and that the setting "Image analysis" applies anew each time.
+- The extension configuration shows the whole description of each setting. TYPO3 cut five of them at the first semicolon.
+
 ## [0.40.1] - 2026-12-09
 
 ### Changed

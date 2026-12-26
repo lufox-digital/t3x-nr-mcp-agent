@@ -1,1 +1,0 @@
-- Skip the additional MariaDB matrix for isolated Renovate updates to harden-runner in checks.yml. The main SQLite matrix and security checks still run.
