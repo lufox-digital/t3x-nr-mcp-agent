@@ -316,9 +316,10 @@ class ExtensionConfiguration
     /**
      * The privacy setting "Bildanalyse" (ADR-026, slice 3): whether images go
      * to the AI provider at all. `analyse`, the specification's default, sends
-     * a scaled copy; `contextOnly` sends none. An empty value is the default;
-     * any other value sends none, so a setting written by hand that is not one
-     * of the two never sends an image by mistake.
+     * a scaled copy for an alt text proposal and the original file for an image
+     * attached in the chat; `contextOnly` sends none. An empty value is the
+     * default; any other value sends none, so a setting written by hand that is
+     * not one of the two never sends an image by mistake.
      */
     public function isImageAnalysisEnabled(): bool
     {
