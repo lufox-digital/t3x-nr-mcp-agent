@@ -994,9 +994,10 @@ The assistant changes nothing but the alt text of this one use of the
 image, and only after you confirm it; a proposal for another image cannot
 be confirmed in this chat. It sees the image where the AI
 provider supports images and the privacy setting lets it go
-(:ref:`configuration-image-analysis`), as a scaled copy or, for a small PNG,
-as the original file. Otherwise the card says that the proposal rests on the
-page, the element and the file name only, and why: image analysis is switched off in the settings, the image
+(:ref:`configuration-image-analysis`). It gets a scaled copy, or the original
+file for a small PNG without a crop and for an image that TYPO3 cannot scale.
+Otherwise the card says that the proposal rests on the page, the element and
+the file name only, and why: image analysis is switched off in the settings, the image
 lies in a folder whose images are never sent (the card names the folder),
 the provider cannot see images, or the image cannot be read. The preview of
 the image in the chat and in the list stays; it is shown in the backend

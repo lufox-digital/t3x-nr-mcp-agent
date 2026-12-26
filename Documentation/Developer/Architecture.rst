@@ -351,7 +351,9 @@ File attachment flow
         v
     Frontend stores the answer as pendingFile
         | shows a notice beside an image that is sent
-        | (chat-image-notice.js; not with imageWithheld)
+        | (chat-image-notice.js; not with imageWithheld,
+        | which states the privacy setting at the time of
+        | the upload)
 
     User sends message
         |

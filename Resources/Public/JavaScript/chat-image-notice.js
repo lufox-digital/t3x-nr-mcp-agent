@@ -47,7 +47,8 @@ export const imageNoticeStyles = css`
  * A status region that is always present, so a screen reader announces the
  * notice when an image is attached, without moving the focus. It stays empty
  * for a document and for an image the privacy setting "Image analysis" keeps
- * back (`imageWithheld`), which is not sent.
+ * back (`imageWithheld`), which is not sent. The field states the setting at
+ * the time of the upload; the server checks the setting again when it sends.
  */
 export function renderImageNotice(chat) {
     const file = chat.pendingFile;
