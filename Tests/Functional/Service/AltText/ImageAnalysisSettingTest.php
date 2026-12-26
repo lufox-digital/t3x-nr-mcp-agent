@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Tests\Functional\Service\AltText;
 
+use Netresearch\NrLlm\Service\Tool\Vision\ImageDownscalerInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Configuration\ImageAnalysisTurnSettings;
 use Netresearch\NrMcpAgent\Domain\Repository\ConversationRepository;
@@ -17,7 +18,6 @@ use Netresearch\NrMcpAgent\Service\AltText\ImageAnalysisPolicy;
 use Netresearch\NrMcpAgent\Service\ChatService;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionProperty;
-use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -76,7 +76,7 @@ final class ImageAnalysisSettingTest extends FunctionalTestCase
         return new AltTextImage(
             $this->get(ResourceFactory::class),
             new ImageAnalysisPolicy(new ExtensionConfiguration(), $this->get(StorageRepository::class)),
-            $this->get(Context::class),
+            $this->get(ImageDownscalerInterface::class),
         );
     }
 
@@ -102,6 +102,7 @@ final class ImageAnalysisSettingTest extends FunctionalTestCase
 
         self::assertInstanceOf(ImageAnalysisPolicy::class, (new ReflectionProperty(ChatService::class, 'imagePolicy'))->getValue($chat));
         self::assertInstanceOf(ImageAnalysisTurnSettings::class, (new ReflectionProperty(ChatService::class, 'turnSettings'))->getValue($chat));
+        self::assertInstanceOf(ImageDownscalerInterface::class, (new ReflectionProperty(ChatService::class, 'imageDownscaler'))->getValue($chat));
         self::assertInstanceOf(ImageAnalysisTurnSettings::class, (new ReflectionProperty(ConversationRepository::class, 'imageAnalysis'))->getValue($this->get(ConversationRepository::class)));
     }
 

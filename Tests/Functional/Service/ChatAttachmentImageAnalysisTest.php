@@ -23,6 +23,7 @@ use Netresearch\NrLlm\Service\Agent\AgentRunRequest;
 use Netresearch\NrLlm\Service\Agent\AgentRunResult;
 use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
 use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
+use Netresearch\NrLlm\Service\Tool\Vision\ImageDownscalerInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Configuration\ImageAnalysisTurnSettings;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorRegistry;
@@ -37,6 +38,8 @@ use Netresearch\NrMcpAgent\Service\PendingApprovalReaderInterface;
 use Netresearch\NrMcpAgent\Service\RunActivityRecorder;
 use Netresearch\NrMcpAgent\Service\UserContextPrompt;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -137,6 +140,7 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
             $this->createMock(RunActivityRecorder::class),
             imagePolicy: $this->get(AltTextImagePolicyInterface::class),
             turnSettings: $this->get(ImageAnalysisTurnSettings::class),
+            imageDownscaler: $this->get(ImageDownscalerInterface::class),
         );
     }
 
@@ -170,6 +174,36 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
             'text'     => str_starts_with((string) $block['text'], '[Extracted from') ? 'extracted' : 'withheld',
             default    => (string) $block['type'],
         };
+    }
+
+    /**
+     * A photo goes without the place it was taken at (ADR-036). It needs no
+     * scaling, so TYPO3 has no reason to make another file of it.
+     */
+    #[Test]
+    #[TestWith(['photo-with-place.jpg', 'image/jpeg'])]
+    #[TestWith(['photo-with-place.png', 'image/png'])]
+    public function anAttachedPhotoGoesWithoutItsMetadata(string $name, string $type): void
+    {
+        $original = (string) file_get_contents(__DIR__ . '/../Fixtures/Images/' . $name);
+        self::assertStringContainsString('TestCam', $original);
+        file_put_contents($this->instancePath . '/fileadmin/news/' . $name, $original);
+        $file = $this->get(ResourceFactory::class)->getFileObjectFromCombinedIdentifier('1:/news/' . $name);
+        self::assertInstanceOf(File::class, $file);
+
+        $this->chat()->processConversation($this->conversation($file->getUid()));
+
+        self::assertNotNull($this->captured);
+        $message = $this->captured->messages[count($this->captured->messages) - 1];
+        self::assertIsArray($message);
+        self::assertIsArray($message['content']);
+        $url = $message['content'][1]['image_url']['url'] ?? '';
+        self::assertStringStartsWith('data:' . $type . ';base64,', $url);
+        $sent = (string) base64_decode(explode(',', $url)[1], true);
+        self::assertStringNotContainsString('TestCam', $sent);
+        self::assertStringNotContainsString('Exif', $sent);
+        self::assertStringNotContainsString('eXIf', $sent);
+        self::assertNotFalse(getimagesizefromstring($sent));
     }
 
     /** The positive direction: analysed and not excluded, the PDF goes as the provider's native document. */

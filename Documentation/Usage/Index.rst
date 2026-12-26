@@ -624,6 +624,12 @@ accept images:
 
 *   PNG, JPEG, WebP
 
+An image goes to the provider as a copy with at most 2048 pixels on the longer
+side, and without its metadata, such as the GPS position of a photo. The text of
+a screenshot stays readable at this size. On a very large screen without display
+scaling (3840 × 2160 pixels), attach a part of the screen instead of all of it.
+The stored file does not change.
+
 When the provider natively supports a document format (e.g. Claude
 natively handles PDFs), the file is sent as-is instead of being
 extracted. The file picker automatically restricts to the formats

@@ -51,6 +51,7 @@ use Netresearch\NrLlm\Service\ConfigurationResolver;
 use Netresearch\NrLlm\Service\Option\ToolOptions;
 use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrLlm\Service\Tool\ToolCallPolicyInterface;
+use Netresearch\NrLlm\Service\Tool\Vision\ImageDownscalerInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Configuration\ImageAnalysisTurnSettings;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorRegistry;
@@ -204,6 +205,12 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
      */
     public const CALLER_SOURCE_EXTENSION = 'nr_mcp_agent';
 
+    /**
+     * The longest side, in pixels, of the copy the model gets of an attached
+     * image (ADR-036). The text of a screenshot stays readable at this size.
+     */
+    private const IMAGE_SIZE = 2048;
+
     /** A turn taken on a queued conversation — the ordinary chat request. */
     private const OPERATION_CHAT_TURN = 'chatTurn';
 
@@ -299,6 +306,9 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         // What a conversation's runs changed (ADR-034); without it the change
         // view is empty.
         private readonly ?ConversationChangeReader $changeReader = null,
+        // Makes the copy of an attached image that the model gets; without it
+        // no image is sent.
+        private readonly ?ImageDownscalerInterface $imageDownscaler = null,
     ) {}
 
     /**
@@ -2463,6 +2473,8 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                     $block = ['type' => 'text', 'text' => $this->withheldFile($refusal, true)];
                 } elseif ($refusal instanceof AltTextImageRefusal) {
                     $block = $this->extractedOrWithheld($mimeType, $file->getForLocalProcessing(false), $refusal, $provider);
+                } elseif (str_starts_with($mimeType, 'image/')) {
+                    $block = $this->imageBlock($file);
                 } else {
                     $localPath = $file->getForLocalProcessing(false);
                     $block     = $this->buildFileContentBlock($mimeType, base64_encode((string) file_get_contents($localPath)), $localPath, $provider);
@@ -2647,6 +2659,23 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
     }
 
     /**
+     * An image as the model gets it: nr-llm's copy, never the file. A photo
+     * holds more than the picture, for example the place and the time it was
+     * taken (nr-llm ADR-338). Without a copy nothing is sent, and the model is
+     * told so.
+     *
+     * @return array<string, mixed>
+     */
+    private function imageBlock(File $file): array
+    {
+        $dataUri = $this->imageDownscaler?->dataUri($file, self::IMAGE_SIZE);
+
+        return $dataUri === null
+            ? ['type' => 'text', 'text' => '[The attached image is not sent to you: no copy of it could be made for you. Do not guess what it shows; say that you cannot see it, and that a PNG or JPEG file may work.]']
+            : ['type' => 'image_url', 'image_url' => ['url' => $dataUri]];
+    }
+
+    /**
      * A document the privacy setting keeps back as a file: never sent as the
      * provider's native document, which would carry its images along, but as
      * its extracted text, as for a provider that reads no documents. The
@@ -2704,13 +2733,6 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         ProviderInterface $provider,
         bool $nativeDocument = true,
     ): array {
-        if (str_starts_with($mimeType, 'image/')) {
-            return [
-                'type'      => 'image_url',
-                'image_url' => ['url' => 'data:' . $mimeType . ';base64,' . $base64],
-            ];
-        }
-
         if ($nativeDocument && $provider instanceof DocumentCapableInterface && $provider->supportsDocuments()) {
             return [
                 'type'   => 'document',

@@ -1,0 +1,1 @@
+- The extension needs nr-llm 0.55.7 or later, because that version removes the metadata from an image. Update both together: `composer update netresearch/nr-mcp-agent netresearch/nr-llm`.

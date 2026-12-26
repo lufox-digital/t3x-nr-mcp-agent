@@ -15,7 +15,8 @@ ADR-026: A Site-Wide Check for Missing Alt Texts
 
 **Amended by:** :ref:`adr-032` — an editor in a draft workspace optimises
 there, and the decorative mark is written into the workspace the run
-recorded.
+recorded; :ref:`adr-036` — nr-llm makes the copy of the image, without its
+metadata, and an image attached in the chat goes as such a copy too.
 
 Context
 =======
