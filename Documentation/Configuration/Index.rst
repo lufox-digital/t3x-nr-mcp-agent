@@ -547,8 +547,9 @@ setting on this page.
     :type: options
     :default: analyse
 
-    ``analyse`` (*Analyse images*): a scaled copy of the image is sent;
-    proposals consider the image and its context.
+    ``analyse`` (*Analyse images*): an alt text proposal sends a scaled copy
+    of the image and considers the image and its context. An image attached in
+    the chat is sent as the original file.
 
     ``contextOnly`` (*Context only*): no image is sent. An alt text
     proposal rests on the page or record, the content element or field and
