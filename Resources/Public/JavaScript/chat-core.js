@@ -2074,8 +2074,8 @@ export class ChatCoreController {
     }
 
     // Reserved for the TYPO3 Element Browser (FAL picker) flow — not yet wired to UI.
-    handleFileSelect(fileUid, name, mimeType) {
-        this.pendingFile = {fileUid, name, mimeType};
+    handleFileSelect(fileUid, name, mimeType, imageWithheld = false) {
+        this.pendingFile = {fileUid, name, mimeType, imageWithheld};
         this.host.requestUpdate();
     }
 
@@ -2223,7 +2223,7 @@ export class ChatCoreController {
     async _onFalFileSelected(fileUid) {
         try {
             const result = await this._api.getFileInfo(fileUid);
-            this.handleFileSelect(result.fileUid, result.name, result.mimeType);
+            this.handleFileSelect(result.fileUid, result.name, result.mimeType, result.imageWithheld);
         } catch (e) {
             this._setError(e.message);
         }

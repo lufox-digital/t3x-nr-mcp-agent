@@ -19,7 +19,9 @@ use Netresearch\NrMcpAgent\Domain\Repository\ConversationRepository;
 use Netresearch\NrMcpAgent\Service\ChatApprovalInterface;
 use Netresearch\NrMcpAgent\Service\ChatCapabilitiesInterface;
 use Netresearch\NrMcpAgent\Service\ChatProcessorInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use stdClass;
@@ -35,14 +37,16 @@ class ChatApiControllerFileInfoTest extends TestCase
 
     private ResourceFactory $resourceFactory;
 
+    private ChatCapabilitiesInterface&MockObject $chatService;
+
     protected function setUp(): void
     {
         parent::setUp();
         $config = $this->createMock(ExtensionConfiguration::class);
         $config->method('getAllowedGroupIds')->willReturn([]);
 
-        $chatService = $this->createMock(ChatCapabilitiesInterface::class);
-        $chatService->method('getProviderCapabilities')->willReturn([
+        $this->chatService = $this->createMock(ChatCapabilitiesInterface::class);
+        $this->chatService->method('getProviderCapabilities')->willReturn([
             'visionSupported'  => false,
             'maxFileSize'      => 0,
             'supportedFormats' => [],
@@ -52,14 +56,14 @@ class ChatApiControllerFileInfoTest extends TestCase
 
         $extractor = $this->createMock(DocumentExtractorInterface::class);
         $extractor->method('isAvailable')->willReturn(true);
-        $extractor->method('getSupportedMimeTypes')->willReturn(['application/pdf']);
-        $extractor->method('getSupportedFileExtensions')->willReturn(['pdf']);
+        $extractor->method('getSupportedMimeTypes')->willReturn(['application/pdf', 'image/jpeg']);
+        $extractor->method('getSupportedFileExtensions')->willReturn(['pdf', 'jpg']);
 
         $this->subject = new ChatApiController(
             $this->createMock(ConversationRepository::class),
             $this->createMock(ChatProcessorInterface::class),
             $config,
-            $chatService,
+            $this->chatService,
             $this->createMock(ChatApprovalInterface::class),
             $this->resourceFactory,
             $this->createMock(StorageRepository::class),
@@ -168,5 +172,32 @@ class ChatApiControllerFileInfoTest extends TestCase
         self::assertSame('report.pdf', $body['name']);
         self::assertSame('application/pdf', $body['mimeType']);
         self::assertSame(102400, $body['size']);
+    }
+
+    /** The notice beside the image depends on this field, as after an upload. */
+    #[Test]
+    #[DataProvider('imageWithheldValues')]
+    public function fileInfoSaysWhetherThePrivacySettingKeepsTheImageBack(bool $withheld): void
+    {
+        $file = $this->createMock(File::class);
+        $file->method('checkActionPermission')->with('read')->willReturn(true);
+        $file->method('getExtension')->willReturn('jpg');
+        $file->method('getMimeType')->willReturn('image/jpeg');
+
+        $this->resourceFactory->method('getFileObject')->willReturn($file);
+        $this->chatService->expects(self::once())->method('withholdsImage')->with($file)->willReturn($withheld);
+
+        $body = json_decode((string) $this->subject->fileInfo($this->makeRequest(['fileUid' => '42']))->getBody(), true);
+        self::assertIsArray($body);
+        self::assertSame($withheld, $body['imageWithheld']);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function imageWithheldValues(): iterable
+    {
+        yield 'sent to the provider' => [false];
+        yield 'kept back' => [true];
     }
 }

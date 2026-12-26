@@ -23,7 +23,8 @@ use TYPO3\CMS\Core\Resource\ResourceFactory;
  * reference's crop: a small preview for the backend, and a scaled copy for
  * the model. Core keeps the original file where nothing has to change (a PNG
  * within MODEL_SIZE without a crop) and where it cannot scale the image; the
- * model gets that file then. The image goes to the model only where the provider
+ * model gets that file then if it is one of the RASTER_TYPES, so an SVG that was
+ * not converted is not sent. The image goes to the model only where the provider
  * can see images and the image policy (the privacy setting "Bildanalyse") lets it
  * go; otherwise the card says why the image itself was not looked at.
  */

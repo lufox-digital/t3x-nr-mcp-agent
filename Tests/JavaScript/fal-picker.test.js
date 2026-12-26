@@ -49,13 +49,13 @@ describe('_onFalFileSelected', () => {
         const ctrl = makeController(host);
         ctrl.handleFileSelect = jest.fn();
         ctrl._api.getFileInfo.mockResolvedValue({
-            fileUid: 42, name: 'doc.pdf', mimeType: 'application/pdf', size: 1024,
+            fileUid: 42, name: 'doc.pdf', mimeType: 'application/pdf', size: 1024, imageWithheld: false,
         });
 
         await ctrl._onFalFileSelected(42);
 
         expect(ctrl._api.getFileInfo).toHaveBeenCalledWith(42);
-        expect(ctrl.handleFileSelect).toHaveBeenCalledWith(42, 'doc.pdf', 'application/pdf');
+        expect(ctrl.handleFileSelect).toHaveBeenCalledWith(42, 'doc.pdf', 'application/pdf', false);
     });
 
     test('calls _setError when getFileInfo rejects', async () => {

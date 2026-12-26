@@ -82,6 +82,16 @@ describe.each(SURFACES)('$name notice beside an attached image', ({module: modul
         expect(occurrences(el)).toBe(1);
     });
 
+    test('an image from the file list that the privacy setting keeps back shows no notice', async () => {
+        const el = await render(modulePath, tag, open);
+        el.chat._api.getFileInfo = jest.fn().mockResolvedValue({...PHOTO, imageWithheld: true});
+        await el.chat._onFalFileSelected(7);
+        await el.updateComplete;
+
+        expect(el.shadowRoot.querySelector('.file-badge').textContent).toContain('photo.jpg');
+        expect(region(el).textContent).toBe('');
+    });
+
     test('a document shows no notice', async () => {
         const el = await render(modulePath, tag, open);
         await upload(el, PDF);

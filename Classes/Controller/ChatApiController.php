@@ -1741,10 +1741,11 @@ final readonly class ChatApiController
         }
 
         return new JsonResponse([
-            'fileUid'  => $file->getUid(),
-            'name'     => $file->getName(),
-            'mimeType' => $file->getMimeType(),
-            'size'     => $file->getSize(),
+            'fileUid'       => $file->getUid(),
+            'name'          => $file->getName(),
+            'mimeType'      => $file->getMimeType(),
+            'size'          => $file->getSize(),
+            'imageWithheld' => $this->chatService->withholdsImage($file),
         ]);
     }
 
