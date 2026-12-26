@@ -374,13 +374,12 @@ ever read by the assistant, deny direct HTTP access to the folder:
     # fileadmin/ai-chat/.htaccess
     Require all denied
 
-This rule does not cover the copy that the assistant gets of an attached
-image. TYPO3 stores the copy in its folder for processed files,
+The rule is enough for what the chat does: the copy of an image that the
+assistant gets is made in TYPO3's private folder for temporary files and
+deleted at once. It does not cover the small preview images that TYPO3 makes
+when somebody opens the folder in the file module. They are in
 ``fileadmin/_processed_/``, which has to stay public for the images of your
-pages. The name of the copy holds ten characters that TYPO3 computes from the
-number and the time of the file, so the name of the attachment alone does not
-lead to it. TYPO3 deletes the copy together with the attachment. The file
-module stores its preview images in the same folder.
+pages.
 
 Where editors are meant to place an attached image or PDF into a content
 element — the file is already in FAL, so this needs no second upload — the

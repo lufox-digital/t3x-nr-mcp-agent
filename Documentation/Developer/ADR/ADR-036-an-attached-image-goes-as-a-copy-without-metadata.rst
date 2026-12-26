@@ -84,8 +84,11 @@ Consequences
     the original image, and sends it again when it continues.
 *   A document that the provider reads natively, such as a PDF, still goes as the whole
     file, with its metadata and the images in it.
-*   TYPO3 keeps the copy in its public folder for processed files until the attachment is
-    deleted. A rule of the web server that blocks the attachment folder does not cover it.
+*   No copy stays: nr-llm makes it in ``var/transient`` and deletes it as soon as it is
+    read (nr-llm ADR-338). A web server rule that blocks the attachment folder is enough
+    for the chat. When the PHP process is killed while it makes the copy, the file stays
+    there. That folder is not public.
+*   Each turn makes the copies again, because a turn sends the images of the conversation.
 
 Alternatives considered
 =======================

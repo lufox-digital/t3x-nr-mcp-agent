@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Tests\Functional\Service;
 
+use FilesystemIterator;
 use Netresearch\NrLlm\Domain\Enum\AgentRunOutcome;
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
 use Netresearch\NrLlm\Domain\Model\Model as LlmModel;
@@ -39,6 +40,8 @@ use Netresearch\NrMcpAgent\Service\RunActivityRecorder;
 use Netresearch\NrMcpAgent\Service\UserContextPrompt;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -204,6 +207,47 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
         self::assertStringNotContainsString('Exif', $sent);
         self::assertStringNotContainsString('eXIf', $sent);
         self::assertNotFalse(getimagesizefromstring($sent));
+    }
+
+    /**
+     * An administrator can block the folder of the attachments in the web
+     * server. TYPO3's public folder for processed files is not blocked then, so
+     * nothing of the image may get there (nr-llm ADR-338).
+     */
+    #[Test]
+    #[TestWith(['photo-with-place.jpg'])]
+    #[TestWith(['photo-with-place.png'])]
+    public function noCopyOfAnAttachedPhotoStays(string $name): void
+    {
+        copy(__DIR__ . '/../Fixtures/Images/' . $name, $this->instancePath . '/fileadmin/news/' . $name);
+        $file = $this->get(ResourceFactory::class)->getFileObjectFromCombinedIdentifier('1:/news/' . $name);
+        self::assertInstanceOf(File::class, $file);
+        $before = $this->publicFiles();
+
+        $this->chat()->processConversation($this->conversation($file->getUid()));
+
+        self::assertNotNull($this->captured);
+        self::assertSame($before, $this->publicFiles());
+        self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('sys_file_processedfile')->count('*', 'sys_file_processedfile', []));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function publicFiles(): array
+    {
+        $files = [];
+        foreach (['fileadmin', 'typo3temp/assets'] as $folder) {
+            if (is_dir($this->instancePath . '/' . $folder)) {
+                foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->instancePath . '/' . $folder, FilesystemIterator::SKIP_DOTS)) as $entry) {
+                    $files[] = (string) $entry;
+                }
+            }
+        }
+
+        sort($files);
+
+        return $files;
     }
 
     /** The positive direction: analysed and not excluded, the PDF goes as the provider's native document. */

@@ -50,7 +50,7 @@ Users cannot expect:
 - Restricted links in answers. A link in an answer can point to any `http(s)` address and carry data the model put into it; opening it is the user's decision. Images from other hosts do not load while TYPO3's backend Content-Security-Policy applies (`img-src` allows the backend's own host, `data:` and two video thumbnail hosts in TYPO3 13.4 and 14.3).
 - Access control by group when `allowedGroups` is empty, which is the default: then every backend user can use the chat.
 - Isolation from the document parsers. PDF, DOCX and XLSX files are parsed in the PHP process by smalot/pdfparser, PHPWord and, if installed, PhpSpreadsheet; their security depends on those libraries.
-- That blocking the attachment folder in the web server covers the copies of attached images. TYPO3 stores the copy that is sent to the provider in its public folder for processed files (`fileadmin/_processed_/`), under a name with ten computed characters, and deletes it together with the attachment.
+- That blocking the attachment folder in the web server covers the preview images of the file module. TYPO3 makes them in its public folder for processed files (`fileadmin/_processed_/`) when somebody opens the folder there. The chat itself leaves no copy: the one that is sent to the provider is made in `var/transient` and deleted at once.
 - Protection against a misconfigured installation. The extension trusts its extension configuration, nr-llm's configuration and the host (see below).
 
 ## Threat model and trust boundaries
