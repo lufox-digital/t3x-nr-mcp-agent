@@ -117,7 +117,7 @@ async function mockConversationTitles(page: Page): Promise<void> {
 
 /** Inject a mock Markdown assistant message into the nr-chat-app shadow DOM (inside iframe). */
 async function injectMarkdownMessage(page: Page): Promise<void> {
-    await page.evaluate(`(function() {
+    await page.evaluate(String.raw`(function() {
         var iframes = document.querySelectorAll('typo3-iframe-module iframe, iframe');
         var app = null;
         for (var i = 0; i < iframes.length; i++) {
@@ -139,7 +139,7 @@ async function injectMarkdownMessage(page: Page): Promise<void> {
             '<li>Avoid duplicate titles across the site tree</li>' +
             '</ul>' +
             '<p style="margin:0 0 8px">Check for duplicates with this SQL query:</p>' +
-            '<pre style="background:#1e1e2e;color:#cdd6f4;border-radius:4px;padding:8px 12px;font-size:.82em;overflow:auto;margin:0">SELECT title, COUNT(*) c FROM pages\\nGROUP BY title HAVING c &gt; 1;</pre>' +
+            '<pre style="background:#1e1e2e;color:#cdd6f4;border-radius:4px;padding:8px 12px;font-size:.82em;overflow:auto;margin:0">SELECT title, COUNT(*) c FROM pages\nGROUP BY title HAVING c &gt; 1;</pre>' +
             '</div></div>' +
             '</div>';
 
