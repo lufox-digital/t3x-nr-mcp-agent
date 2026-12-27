@@ -1,1 +1,0 @@
-- The setting "Image analysis" and the manual say which image an alt text proposal sends: a scaled copy, or the original file for a PNG of at most 1024 pixels without a crop and for an image that TYPO3 cannot scale. They promised a scaled copy for every image.
