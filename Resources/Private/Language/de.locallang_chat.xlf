@@ -681,6 +681,10 @@
                 <source>Remove attachment</source>
                 <target>Anhang entfernen</target>
             </trans-unit>
+            <trans-unit id="attachment.originalImageNotice" resname="attachment.originalImageNotice">
+                <source>The original file goes to the AI provider with your message, including all data embedded in it, for example the place and time of a photo.</source>
+                <target>Die Originaldatei geht mit deiner Nachricht an den KI-Anbieter, einschließlich aller darin eingebetteten Daten, zum Beispiel Ort und Zeit eines Fotos.</target>
+            </trans-unit>
             <trans-unit id="attachment.uploading" resname="attachment.uploading">
                 <source>Uploading...</source>
                 <target>Wird hochgeladen...</target>

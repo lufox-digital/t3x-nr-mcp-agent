@@ -137,8 +137,11 @@ export class ApiClient {
     }
 
     /**
+     * `imageWithheld`: an image the privacy setting "Image analysis" keeps
+     * from the AI provider.
+     *
      * @param {File} file
-     * @returns {Promise<{fileUid: number, name: string, mimeType: string, size: number}>}
+     * @returns {Promise<{fileUid: number, name: string, mimeType: string, size: number, imageWithheld: boolean}>}
      */
     async uploadFile(file) {
         const formData = new FormData();
@@ -158,8 +161,10 @@ export class ApiClient {
     }
 
     /**
+     * `imageWithheld` as in the answer of uploadFile().
+     *
      * @param {number} fileUid
-     * @returns {Promise<{fileUid: number, name: string, mimeType: string, size: number}>}
+     * @returns {Promise<{fileUid: number, name: string, mimeType: string, size: number, imageWithheld: boolean}>}
      */
     async getFileInfo(fileUid) {
         return this._get('ai_chat_file_info', {fileUid});

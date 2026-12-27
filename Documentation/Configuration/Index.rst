@@ -521,7 +521,7 @@ Image analysis (privacy)
 Whether images are sent to the AI provider (see :ref:`adr-026`, slice 3).
 Whether an image shows people cannot be told before it is analysed, so the
 setting applies to every image and to every feature of the assistant that
-sends one: the scaled copy for an alt text proposal
+sends one: the image of an alt text proposal
 (:ref:`usage-optimise-alt-text`) and a file attached in the chat
 (:ref:`usage-attaching-files`), where a document the provider would read as
 a whole (a PDF carries its photos along) goes as its extracted text instead.
@@ -547,9 +547,17 @@ setting on this page.
     :type: options
     :default: analyse
 
-    ``analyse`` (*Analyse images*): an alt text proposal sends a scaled copy
-    of the image and considers the image and its context. An image attached in
-    the chat is sent as the original file.
+    ``analyse`` (*Analyse images*): an alt text proposal sends the image and
+    considers the image and its context. The AI provider gets a PNG copy of at
+    most 1024 pixels on the longer side, cropped as on the website. Two kinds
+    of images are sent as the original file: a PNG that has at most this size
+    and no crop, and an image that TYPO3 cannot scale, for example because no
+    image processor is installed. An SVG file that TYPO3 cannot convert is not
+    sent. An image attached in the chat is sent as the
+    original file, and the chat says so before you send the message.
+
+    The original file includes all data embedded in it, for example the place
+    and time of a photo.
 
     ``contextOnly`` (*Context only*): no image is sent. An alt text
     proposal rests on the page or record, the content element or field and
@@ -582,7 +590,9 @@ setting on this page.
     process and configured value; so is a folder that does not exist (yet),
     which is excluded all the same. A document attached in the chat from such a folder goes as its
     extracted text only. Applies while :confval:`imageAnalysis` is
-    ``analyse``; the image card names the folder.
+    ``analyse``; the image card names the folder. If you remove a folder, the
+    next message in a conversation also sends the images of this folder that
+    were attached before (:ref:`usage-attaching-files`).
 
 Worker mode production setup
 ============================

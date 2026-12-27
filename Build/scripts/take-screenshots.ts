@@ -117,7 +117,7 @@ async function mockConversationTitles(page: Page): Promise<void> {
 
 /** Inject a mock Markdown assistant message into the nr-chat-app shadow DOM (inside iframe). */
 async function injectMarkdownMessage(page: Page): Promise<void> {
-    await page.evaluate(`(function() {
+    await page.evaluate(String.raw`(function() {
         var iframes = document.querySelectorAll('typo3-iframe-module iframe, iframe');
         var app = null;
         for (var i = 0; i < iframes.length; i++) {
@@ -169,32 +169,6 @@ async function selectPanelConversation(page: Page): Promise<void> {
         }
     })()`);
     await page.waitForTimeout(800);
-}
-
-/** Inject a mock file attachment badge into the ai-chat-panel shadow DOM. */
-async function injectFileBadge(page: Page): Promise<void> {
-    await page.evaluate(`(function() {
-        var panel = document.querySelector('ai-chat-panel');
-        if (!panel || !panel.shadowRoot) return;
-
-        var badgeHtml = '<div class="file-badge mock-screenshot-badge" style="display:inline-flex;align-items:center;gap:6px;background:#f8f9fa;border:1px solid #dee2e6;border-radius:6px;padding:4px 10px;font-size:.8rem;margin:0 0 6px 0;max-width:280px;">' +
-            '<span>📄</span>' +
-            '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">annual-report-2025.pdf — 1.4 MB</span>' +
-            '<span style="cursor:pointer;opacity:.6;font-size:16px;line-height:1">×</span>' +
-            '</div>';
-
-        // Insert before .input-wrap (inside .panel-input, above the textarea row)
-        var inputWrap = panel.shadowRoot.querySelector('.input-wrap');
-        if (inputWrap) {
-            inputWrap.insertAdjacentHTML('beforebegin', badgeHtml);
-            return;
-        }
-        // Fallback: before the textarea
-        var textarea = panel.shadowRoot.querySelector('textarea');
-        if (textarea && textarea.parentElement) {
-            textarea.parentElement.insertAdjacentHTML('beforebegin', badgeHtml);
-        }
-    })()`);
 }
 
 // ---------------------------------------------------------------------------
@@ -308,42 +282,29 @@ async function screenshotFileAttachmentBadge(page: Page): Promise<void> {
         await page.locator('.ai-chat-toolbar-btn').click();
         await panel.waitFor({ state: 'visible', timeout: 5000 });
         await page.waitForTimeout(400);
-        // Ensure a conversation is selected so the input area is visible
-        await selectPanelConversation(page);
     }
 
-    // Always inject the mock badge (real uploads aren't possible in automation)
-    console.log('  ℹ injecting mock file badge');
-    await injectFileBadge(page);
-    await page.waitForTimeout(300);
-
-    // Crop to the .panel-input area (bottom section with + button, badge, textarea)
-    // Get its bounding box via evaluate since it's inside shadow DOM
-    const inputBox = await page.evaluate(`(function() {
-        var panel = document.querySelector('ai-chat-panel');
-        if (!panel || !panel.shadowRoot) return null;
-        var el = panel.shadowRoot.querySelector('.panel-input');
-        if (!el) return null;
-        var r = el.getBoundingClientRect();
-        return { x: r.left, y: r.top, width: r.width, height: r.height };
+    // The panel draws the badge and the notice itself, from the pending file
+    // of a new conversation. No file is uploaded and no message is sent.
+    await page.evaluate(`(async function() {
+        var chat = document.querySelector('ai-chat-panel').chat;
+        if (await chat.handleNewConversation() === null) {
+            throw new Error('FileAttachmentBadge.png not saved: no new conversation, ' + chat.errorMessage);
+        }
+        chat.handleFileSelect(0, 'photo.jpg', 'image/jpeg');
     })()`);
 
-    if (inputBox && (inputBox as any).width > 0) {
-        const ib = inputBox as { x: number; y: number; width: number; height: number };
-        // Include 40px above the input area to show the badge
-        await page.screenshot({
-            path: path.join(OUT_DIR, 'FileAttachmentBadge.png'),
-            clip: {
-                x: ib.x,
-                y: Math.max(0, ib.y - 40),
-                width: ib.width,
-                height: ib.height + 40,
-            },
-        });
-    } else {
-        // Fallback: screenshot the panel element directly
-        await panel.screenshot({ path: path.join(OUT_DIR, 'FileAttachmentBadge.png') });
+    // In a panel too low for the notice, its region scrolls and cuts it off.
+    const notice = panel.locator('.image-notice');
+    const complete = await notice.waitFor({ state: 'visible', timeout: 5000 }).then(
+        () => notice.evaluate((el) => el.parentElement!.scrollHeight <= el.parentElement!.clientHeight),
+        () => false,
+    );
+    if (!complete) {
+        throw new Error('FileAttachmentBadge.png not saved: the panel does not show the whole notice beside the attached image');
     }
+
+    await panel.screenshot({ path: path.join(OUT_DIR, 'FileAttachmentBadge.png') });
     console.log('  ✓ saved FileAttachmentBadge.png');
 }
 

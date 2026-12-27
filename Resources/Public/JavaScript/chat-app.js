@@ -16,6 +16,7 @@ import {chatReplyOptionsStyles, decisionLabel, renderDenyButtons, renderReplyOpt
 import {chatProposalStyles, isProposal, renderProposal} from '@netresearch/nr-mcp-agent/chat-proposal.js';
 import {approveBlockedLabel, chatAltTextStyles, isAltTextCard, renderAltTextCard, renderAltTextMessage, renderAltTextNext} from '@netresearch/nr-mcp-agent/chat-alt-text.js';
 import {contextChipsStyles, renderContextChips} from '@netresearch/nr-mcp-agent/chat-context-chips.js';
+import {imageNoticeStyles, renderImageNotice} from '@netresearch/nr-mcp-agent/chat-image-notice.js';
 import {chatOutcomesStyles, renderOutcomeLines, renderSummary} from '@netresearch/nr-mcp-agent/chat-outcomes.js';
 import {renderAgentWait} from '@netresearch/nr-mcp-agent/chat-agent-wait.js';
 import {chatChangesStyles, renderCallPage, renderCallRefusal, renderChanges, renderDraftWorkspaceNote} from '@netresearch/nr-mcp-agent/chat-changes.js';
@@ -35,7 +36,7 @@ export class ChatApp extends LitElement {
         _attachMenuOpen: {type: Boolean, state: true},
     };
 
-    static styles = [themeStyles, markdownStyles, chatEditingStyles, chatActivityStyles, chatGuidedStyles, chatReplyOptionsStyles, chatSlashStyles, chatProposalStyles, chatOutcomesStyles, chatChangesStyles, chatAltTextStyles, contextChipsStyles, conversationListStyles, css`
+    static styles = [themeStyles, markdownStyles, chatEditingStyles, chatActivityStyles, chatGuidedStyles, chatReplyOptionsStyles, chatSlashStyles, chatProposalStyles, chatOutcomesStyles, chatChangesStyles, chatAltTextStyles, contextChipsStyles, imageNoticeStyles, conversationListStyles, css`
         :host {
             display: flex;
             flex-direction: column;
@@ -825,6 +826,7 @@ export class ChatApp extends LitElement {
             ${renderContextChips(this.chat)}
             ${renderSlashList(this.chat)}
             ${this._renderFileBadge()}
+            ${renderImageNotice(this.chat)}
             <div class="input-area">
                 ${this._renderAttachmentMenu()}
                 <div class="input-wrap">

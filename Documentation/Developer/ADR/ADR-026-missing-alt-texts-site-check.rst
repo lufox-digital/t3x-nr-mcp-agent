@@ -378,11 +378,13 @@ reload unfolds it as well.
 
 **The image goes to the model as a scaled copy, where it may see it.** A
 provider that supports vision gets a PNG copy of at most 1024 pixels with
-the reference's crop; an image that does not come out as a raster image
-(an SVG the image processor does not convert) is not sent. The card's note
-is decided with the copy: wherever no copy goes to the model — no vision, a
-file that cannot be read or converted — the card says that the proposal
-rests on the page, the element and the file name.
+the reference's crop. TYPO3 keeps the original file where nothing has to
+change, a PNG of that size without a crop, and where it cannot scale the
+image; the provider gets that file then. An image that does not come out as
+a raster image (an SVG the image processor does not convert) is not sent.
+The card's note is decided with the copy: wherever no image goes to the
+model — no vision, a file that cannot be read or converted — the card says
+that the proposal rests on the page, the element and the file name.
 Whether an image may be sent at all is ``AltTextImagePolicyInterface``,
 where slice 3's setting plugs in (below).
 

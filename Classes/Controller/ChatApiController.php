@@ -1700,10 +1700,11 @@ final readonly class ChatApiController
         }
 
         return new JsonResponse([
-            'fileUid'  => $falFile->getUid(),
-            'name'     => $falFile->getName(),
-            'mimeType' => $falFile->getMimeType(),
-            'size'     => $falFile->getSize(),
+            'fileUid'       => $falFile->getUid(),
+            'name'          => $falFile->getName(),
+            'mimeType'      => $falFile->getMimeType(),
+            'size'          => $falFile->getSize(),
+            'imageWithheld' => $this->chatService->withholdsImage($falFile),
         ]);
     }
 
@@ -1740,10 +1741,11 @@ final readonly class ChatApiController
         }
 
         return new JsonResponse([
-            'fileUid'  => $file->getUid(),
-            'name'     => $file->getName(),
-            'mimeType' => $file->getMimeType(),
-            'size'     => $file->getSize(),
+            'fileUid'       => $file->getUid(),
+            'name'          => $file->getName(),
+            'mimeType'      => $file->getMimeType(),
+            'size'          => $file->getSize(),
+            'imageWithheld' => $this->chatService->withholdsImage($file),
         ]);
     }
 

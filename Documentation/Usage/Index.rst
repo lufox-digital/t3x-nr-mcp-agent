@@ -602,11 +602,21 @@ attachments are available.
 To remove a pending attachment before sending, click the **×** on the
 file badge.
 
+For an image, a notice below the badge says that the original file goes to
+the AI provider with your message, including all data embedded in it, for
+example the place and time of a photo. An image from a folder listed in
+:confval:`imageAnalysisExcludedFolders` is not sent and shows no notice.
+
+With each message, the chat also sends the earlier messages of the conversation
+and their images again. The privacy setting applies anew each time. If an administrator removes a folder from the setting, the next
+message also sends the images of that folder that were attached before.
+
 ..  figure:: /Images/FileAttachmentBadge.png
-    :alt: File attachment badge above the chat input
+    :alt: The badge of an attached photo above the chat input, and below it the notice that the original file goes to the AI provider with all data embedded in it
     :class: with-shadow
 
-    A selected file is shown as a badge above the input field.
+    A selected file is shown as a badge above the input field. An image has a
+    notice below the badge.
 
 **Supported file types:**
 
@@ -988,9 +998,10 @@ The assistant changes nothing but the alt text of this one use of the
 image, and only after you confirm it; a proposal for another image cannot
 be confirmed in this chat. It sees the image where the AI
 provider supports images and the privacy setting lets it go
-(:ref:`configuration-image-analysis`), as a scaled copy. Otherwise the card
-says that the proposal rests on the page, the element and the file name
-only, and why: image analysis is switched off in the settings, the image
+(:ref:`configuration-image-analysis`). It gets a scaled copy, or the original
+file for a small PNG without a crop and for an image that TYPO3 cannot scale.
+Otherwise the card says that the proposal rests on the page, the element and
+the file name only, and why: image analysis is switched off in the settings, the image
 lies in a folder whose images are never sent (the card names the folder),
 the provider cannot see images, or the image cannot be read. The preview of
 the image in the chat and in the list stays; it is shown in the backend

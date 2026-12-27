@@ -18,6 +18,7 @@ import {chatReplyOptionsStyles, decisionLabel, renderDenyButtons, renderReplyOpt
 import {chatProposalStyles, isProposal, renderProposal} from '@netresearch/nr-mcp-agent/chat-proposal.js';
 import {approveBlockedLabel, chatAltTextStyles, isAltTextCard, renderAltTextCard, renderAltTextMessage, renderAltTextNext} from '@netresearch/nr-mcp-agent/chat-alt-text.js';
 import {contextChipsStyles, renderContextChips} from '@netresearch/nr-mcp-agent/chat-context-chips.js';
+import {imageNoticeStyles, renderImageNotice} from '@netresearch/nr-mcp-agent/chat-image-notice.js';
 import {chatOutcomesStyles, renderOutcomeLines, renderSummary} from '@netresearch/nr-mcp-agent/chat-outcomes.js';
 import {renderAgentWait} from '@netresearch/nr-mcp-agent/chat-agent-wait.js';
 import {chatChangesStyles, renderCallPage, renderCallRefusal, renderChanges, renderDraftWorkspaceNote} from '@netresearch/nr-mcp-agent/chat-changes.js';
@@ -92,7 +93,7 @@ export class AiChatPanel extends LitElement {
         _moreIndex: {state: true},
     };
 
-    static styles = [themeStyles, markdownStyles, chatEditingStyles, chatActivityStyles, chatGuidedStyles, chatReplyOptionsStyles, chatSlashStyles, chatProposalStyles, chatOutcomesStyles, chatChangesStyles, chatAltTextStyles, contextChipsStyles, conversationListStyles, css`
+    static styles = [themeStyles, markdownStyles, chatEditingStyles, chatActivityStyles, chatGuidedStyles, chatReplyOptionsStyles, chatSlashStyles, chatProposalStyles, chatOutcomesStyles, chatChangesStyles, chatAltTextStyles, contextChipsStyles, imageNoticeStyles, conversationListStyles, css`
         :host {
             position: fixed;
             z-index: calc(var(--typo3-zindex-modal-backdrop, 1050) - 10);
@@ -3706,6 +3707,7 @@ export class AiChatPanel extends LitElement {
             ${renderContextChips(this.chat, {win: this.ownerDocument?.defaultView ?? globalThis})}
             ${renderSlashList(this.chat)}
             ${this._renderFileBadge()}
+            ${renderImageNotice(this.chat)}
             <div class="panel-input">
                 ${this._renderAttachmentMenu()}
                 <div class="input-wrap">

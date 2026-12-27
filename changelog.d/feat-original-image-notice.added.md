@@ -1,0 +1,1 @@
+- The chat shows a notice beside an attached image: the original file goes to the AI provider with the message, including all data embedded in it, for example the place and time of a photo. The notice appears before the message is sent, and a screen reader announces it. An image from a folder in `imageAnalysisExcludedFolders` is not sent and shows no notice.

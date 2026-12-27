@@ -106,6 +106,8 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
 {
     private const DECISION_APPROVE = 'approve';
 
+    private const IMAGE_MIME_TYPE_PREFIX = 'image/';
+
     /**
      * The notice an assistant message carries when it reads like a completed
      * change and the run recorded no write (ADR-017). The chat renders it as a
@@ -356,6 +358,13 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             'maxFileSize'      => 0,
             'supportedFormats' => $extractionFormats,
         ];
+    }
+
+    public function withholdsImage(File $file): bool
+    {
+        return $this->imagePolicy instanceof AltTextImagePolicyInterface
+            && str_starts_with($file->getMimeType(), self::IMAGE_MIME_TYPE_PREFIX)
+            && $this->imagePolicy->refusalForFile($file) instanceof AltTextImageRefusal;
     }
 
     /**
@@ -2459,7 +2468,7 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                 // Every attachment is asked about, not only images: a document
                 // the provider reads natively carries its images along.
                 $refusal = $this->imagePolicy instanceof AltTextImagePolicyInterface ? $this->imagePolicy->refusalForFile($file) : null;
-                if ($refusal instanceof AltTextImageRefusal && str_starts_with($mimeType, 'image/')) {
+                if ($refusal instanceof AltTextImageRefusal && str_starts_with($mimeType, self::IMAGE_MIME_TYPE_PREFIX)) {
                     $block = ['type' => 'text', 'text' => $this->withheldFile($refusal, true)];
                 } elseif ($refusal instanceof AltTextImageRefusal) {
                     $block = $this->extractedOrWithheld($mimeType, $file->getForLocalProcessing(false), $refusal, $provider);
@@ -2704,7 +2713,7 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         ProviderInterface $provider,
         bool $nativeDocument = true,
     ): array {
-        if (str_starts_with($mimeType, 'image/')) {
+        if (str_starts_with($mimeType, self::IMAGE_MIME_TYPE_PREFIX)) {
             return [
                 'type'      => 'image_url',
                 'image_url' => ['url' => 'data:' . $mimeType . ';base64,' . $base64],
