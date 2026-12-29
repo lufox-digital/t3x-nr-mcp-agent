@@ -244,8 +244,8 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
 
     /**
      * The name, the stored type and the content can disagree, and one of them
-     * saying image is enough to keep the file back. TYPO3 stores an SVG as a
-     * drawing tool writes it as text/plain, so its source would go out as text.
+     * saying image is enough to keep the file back. TYPO3 can store an SVG that
+     * starts with a comment as text/plain, so its source would go out as text.
      *
      * @param string|null $storedType null for the type that TYPO3 stores itself
      */

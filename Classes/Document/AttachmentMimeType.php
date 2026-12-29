@@ -58,9 +58,9 @@ final readonly class AttachmentMimeType
 
     /**
      * The image type of a file, or null if it is no image. The stored type, the
-     * name and the content each count, because one alone misses some: TYPO3 and
-     * PHP read many an SVG as text/plain, and a remote storage can report a
-     * photo as binary data.
+     * name and the content each count, because one alone misses some: an SVG that
+     * starts with a comment can read as text/plain, and a remote storage can
+     * report a photo as binary data.
      */
     public static function image(File $file): ?string
     {
