@@ -44,8 +44,9 @@ Add a document format
 =====================
 
 ``Netresearch\NrMcpAgent\Document\DocumentExtractorInterface`` turns a file
-into text before the message goes to the AI provider. A format that the
-provider reads itself goes as the file, for example PDF with Claude and Gemini.
+into text before the message goes to the AI provider. A PDF goes as the file to
+a provider that declares PDF as a document format, such as Claude and Gemini. It
+goes as text there too when :confval:`imageAnalysis` keeps its images back.
 
 The chat offers the file extensions of each extractor whose ``isAvailable()``
 returns ``true``, and the upload accepts its MIME types. The first extractor
@@ -103,6 +104,10 @@ The upload checks the MIME type that PHP detects from the content of the file.
 Name every type that PHP can report for the format. A format that PHP reports
 as ``text/plain``, for example Markdown, already goes through the extractor
 for text files.
+
+TYPO3 compares this type with the extension, and refuses the file when they do
+not fit. Where PHP reports another type than TYPO3 expects, map it in
+``$GLOBALS['TYPO3_CONF_VARS']['SYS']['FileInfo']['mimeTypeCompatibility']``.
 
 If the TYPO3 feature ``security.system.enforceAllowedFileExtensions`` is on,
 TYPO3 stores a file only when its extension is in one of the lists
