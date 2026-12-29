@@ -53,6 +53,7 @@ use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrLlm\Service\Tool\ToolCallPolicyInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Configuration\ImageAnalysisTurnSettings;
+use Netresearch\NrMcpAgent\Document\AttachmentMimeType;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorRegistry;
 use Netresearch\NrMcpAgent\Document\UploadMimeTypeMap;
 use Netresearch\NrMcpAgent\Domain\Model\Conversation;
@@ -363,8 +364,8 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
     public function withholdsImage(File $file): bool
     {
         return $this->imagePolicy instanceof AltTextImagePolicyInterface
-            && str_starts_with($file->getMimeType(), self::IMAGE_MIME_TYPE_PREFIX)
-            && $this->imagePolicy->refusalForFile($file) instanceof AltTextImageRefusal;
+            && $this->imagePolicy->refusalForFile($file) instanceof AltTextImageRefusal
+            && AttachmentMimeType::image($file) !== null;
     }
 
     /**
@@ -2463,12 +2464,15 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                     $fileUid = is_numeric($msg['fileUid']) ? (int) $msg['fileUid'] : 0;
                 }
 
-                $file     = $this->resourceFactory->getFileObject($fileUid);
-                $mimeType = $file->getMimeType();
+                $file = $this->resourceFactory->getFileObject($fileUid);
                 // Every attachment is asked about, not only images: a document
                 // the provider reads natively carries its images along.
-                $refusal = $this->imagePolicy instanceof AltTextImagePolicyInterface ? $this->imagePolicy->refusalForFile($file) : null;
-                if ($refusal instanceof AltTextImageRefusal && str_starts_with($mimeType, self::IMAGE_MIME_TYPE_PREFIX)) {
+                $refusal  = $this->imagePolicy instanceof AltTextImagePolicyInterface ? $this->imagePolicy->refusalForFile($file) : null;
+                $mimeType = AttachmentMimeType::of($file, [
+                    ...$this->uploadMimeTypeMap->mimeTypes(),
+                    ...$this->documentExtractorRegistry->getAvailableMimeTypes(),
+                ]) ?? $file->getMimeType();
+                if ($refusal instanceof AltTextImageRefusal && AttachmentMimeType::image($file) !== null) {
                     $block = ['type' => 'text', 'text' => $this->withheldFile($refusal, true)];
                 } elseif ($refusal instanceof AltTextImageRefusal) {
                     $block = $this->extractedOrWithheld($mimeType, $file->getForLocalProcessing(false), $refusal, $provider);
@@ -2720,7 +2724,13 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             ];
         }
 
-        if ($nativeDocument && $provider instanceof DocumentCapableInterface && $provider->supportsDocuments()) {
+        // Natively only in a format the provider names. The rest goes as text
+        // (ADR-013).
+        if ($nativeDocument
+            && $provider instanceof DocumentCapableInterface
+            && $provider->supportsDocuments()
+            && in_array($mimeType, $this->uploadMimeTypeMap->toMimeTypes($provider->getSupportedDocumentFormats()), true)
+        ) {
             return [
                 'type'   => 'document',
                 'source' => ['type' => 'base64', 'media_type' => $mimeType, 'data' => $base64],

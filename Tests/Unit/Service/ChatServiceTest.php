@@ -1699,6 +1699,7 @@ class ChatServiceTest extends TestCase
 
         $provider = $this->createMockForIntersectionOfInterfaces([ProviderInterface::class, DocumentCapableInterface::class]);
         $provider->method('supportsDocuments')->willReturn(true);
+        $provider->method('getSupportedDocumentFormats')->willReturn(['pdf']);
 
         $conversation = Conversation::fromRow([
             'uid'      => 1,

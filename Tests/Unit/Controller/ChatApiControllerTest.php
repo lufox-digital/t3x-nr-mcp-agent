@@ -59,6 +59,9 @@ class ChatApiControllerTest extends TestCase
 
     private ChatCapabilitiesInterface $chatService;
 
+    /** @var list<string> */
+    private array $supportedFormats = [];
+
     private ResourceFactory $resourceFactory;
 
     private StorageRepository $storageRepository;
@@ -80,10 +83,10 @@ class ChatApiControllerTest extends TestCase
         $this->config->method('getMaxActiveConversationsPerUser')->willReturn(3);
         $this->config->method('getAttachmentFolder')->willReturn('ai-chat');
         $this->chatService = $this->createMock(ChatCapabilitiesInterface::class);
-        $this->chatService->method('getProviderCapabilities')->willReturn([
+        $this->chatService->method('getProviderCapabilities')->willReturnCallback(fn (): array => [
             'visionSupported'  => false,
             'maxFileSize'      => 0,
-            'supportedFormats' => [],
+            'supportedFormats' => $this->supportedFormats,
         ]);
         $this->resourceFactory   = $this->createMock(ResourceFactory::class);
         $this->storageRepository = $this->createMock(StorageRepository::class);
@@ -1469,6 +1472,8 @@ class ChatApiControllerTest extends TestCase
     #[Test]
     public function sendMessageWithFileUidStoresFileMetadata(): void
     {
+        $this->supportedFormats = ['png'];
+
         $conversation = new Conversation();
         $this->repository->method('findOneByUidAndBeUser')->willReturn($conversation);
         $this->repository->method('countActiveByBeUser')->willReturn(0);
@@ -1510,6 +1515,8 @@ class ChatApiControllerTest extends TestCase
     #[Test]
     public function sendMessageAcceptsFalFileOutsideUploadFolder(): void
     {
+        $this->supportedFormats = ['pdf'];
+
         $conversation = new Conversation();
         $this->repository->method('findOneByUidAndBeUser')->willReturn($conversation);
         $this->repository->method('countActiveByBeUser')->willReturn(0);
@@ -1524,6 +1531,40 @@ class ChatApiControllerTest extends TestCase
         $response = $this->subject->sendMessage($request);
 
         self::assertSame(202, $response->getStatusCode());
+    }
+
+    /** What the file list refuses is refused here too, for a request that skips the list. */
+    #[Test]
+    #[DataProvider('filesToSend')]
+    public function sendMessageTakesOnlyAFileThatTheChatAccepts(string $mimeType, int $size, int $expectedStatus): void
+    {
+        $this->supportedFormats = ['jpg'];
+
+        $conversation = new Conversation();
+        $this->repository->method('findOneByUidAndBeUser')->willReturn($conversation);
+        $this->repository->method('countActiveByBeUser')->willReturn(0);
+
+        $file = $this->createMock(File::class);
+        $file->method('checkActionPermission')->with('read')->willReturn(true);
+        $file->method('getName')->willReturn('file');
+        $file->method('getMimeType')->willReturn($mimeType);
+        $file->method('getSize')->willReturn($size);
+        $this->resourceFactory->method('getFileObject')->willReturn($file);
+
+        $response = $this->subject->sendMessage($this->createRequest('POST', '{"conversationUid": 1, "content": "Look", "fileUid": 42}'));
+
+        self::assertSame($expectedStatus, $response->getStatusCode());
+        self::assertCount($expectedStatus === 202 ? 1 : 0, $conversation->getDecodedMessages());
+    }
+
+    /**
+     * @return iterable<string, array{string, int, int}>
+     */
+    public static function filesToSend(): iterable
+    {
+        yield 'an accepted image' => ['image/jpeg', 1024, 202];
+        yield 'a type nobody reads' => ['application/zip', 1024, 422];
+        yield 'an image above the limit' => ['image/jpeg', 20 * 1024 * 1024 + 1, 400];
     }
 
     #[Test]

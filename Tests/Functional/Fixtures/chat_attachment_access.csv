@@ -1,0 +1,12 @@
+"be_groups"
+,"uid","pid","title","file_mountpoints","file_permissions"
+,7,0,"News editors",1,"readFile,readFolder"
+"be_users"
+,"uid","pid","username","password","admin","usergroup","tstamp","crdate"
+,21,0,"news_editor","$2y$12$xxx",0,"7",1710000000,1710000000
+"sys_filemounts"
+,"uid","pid","title","identifier"
+,1,0,"News","1:/news/"
+"tx_nrmcpagent_conversation"
+,"uid","pid","be_user","title","messages","message_count","status","current_request_id","archived","pinned","deleted","tstamp","crdate"
+,21,0,21,"Mine","[]",0,"idle","",0,0,0,1710000000,1710000000

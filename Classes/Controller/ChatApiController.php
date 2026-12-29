@@ -17,6 +17,7 @@ use Netresearch\NrLlm\Controller\Backend\AgentRunController;
 use Netresearch\NrLlm\Service\Agent\Inbox\PendingCallView;
 use Netresearch\NrLlm\Service\Agent\Inbox\WaitingRunView;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
+use Netresearch\NrMcpAgent\Document\AttachmentMimeType;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorRegistry;
 use Netresearch\NrMcpAgent\Document\UploadMimeTypeMap;
 use Netresearch\NrMcpAgent\Domain\Model\Conversation;
@@ -73,6 +74,7 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
+use TYPO3\CMS\Core\Resource\Exception\IllegalFileExtensionException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderWritePermissionsException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientUserPermissionsException;
@@ -84,10 +86,16 @@ use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Validation\ResultException;
 
 final readonly class ChatApiController
 {
     private const ERROR_FILE_NOT_FOUND = 'File not found';
+
+    private const ERROR_FILE_TOO_LARGE = 'File too large (max 20 MB)';
+
+    /** Largest attachment in bytes, for an upload and for a file from the file list. */
+    private const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
     private const ERROR_MESSAGE_TOO_LONG = 'Message too long (max %d characters)';
 
@@ -1341,8 +1349,13 @@ final readonly class ChatApiController
                     return new JsonResponse(['error' => self::ERROR_FILE_NOT_FOUND], 404);
                 }
 
+                $refusal = $this->refuseAttachment($file);
+                if ($refusal instanceof ResponseInterface) {
+                    return $refusal;
+                }
+
                 $fileName     = $file->getName();
-                $fileMimeType = $file->getMimeType();
+                $fileMimeType = $this->shownMimeType($file);
             } catch (Exception) {
                 return new JsonResponse(['error' => self::ERROR_FILE_NOT_FOUND], 404);
             }
@@ -1649,19 +1662,10 @@ final readonly class ChatApiController
             return new JsonResponse(['error' => 'No file uploaded'], 400);
         }
 
-        $capabilities = $this->chatService->getProviderCapabilities();
-        // $capabilities['supportedFormats'] contains file extensions (e.g. 'png', 'jpg') because
-        // the frontend uses them for the <input accept> filter.  finfo returns MIME types, so we
-        // map extensions to MIME types before comparing — through the same UploadMimeTypeMap
-        // getProviderCapabilities() filters with, so the picker and this check cannot disagree.
-        $allowedMimeTypes = array_values(array_unique(array_merge(
-            $this->uploadMimeTypeMap->toMimeTypes($capabilities['supportedFormats']),
-            $this->documentExtractorRegistry->getAvailableMimeTypes(),
-        )));
+        $allowedMimeTypes = $this->acceptedMimeTypes($this->chatService->getProviderCapabilities()['supportedFormats']);
 
-        $maxSize = 20 * 1024 * 1024; // 20 MB
-        if ($file->getSize() > $maxSize) {
-            return new JsonResponse(['error' => 'File too large (max 20 MB)'], 400);
+        if ($file->getSize() > self::MAX_FILE_SIZE) {
+            return new JsonResponse(['error' => self::ERROR_FILE_TOO_LARGE], 400);
         }
 
         // Validate MIME type server-side via finfo — client-supplied Content-Type is untrusted
@@ -1697,12 +1701,15 @@ final readonly class ChatApiController
             // the decision inside addFile()/createFolder(). Answer it as the
             // refusal it is instead of letting it surface as a 500.
             return new JsonResponse(['error' => 'Not allowed to store files in the chat attachment folder'], 403);
+        } catch (IllegalFileExtensionException|ResultException) {
+            // Core decides which extensions it stores, and whether they fit the content.
+            return new JsonResponse(['error' => 'This file name is not allowed, or it does not fit the content of the file'], 422);
         }
 
         return new JsonResponse([
             'fileUid'       => $falFile->getUid(),
             'name'          => $falFile->getName(),
-            'mimeType'      => $falFile->getMimeType(),
+            'mimeType'      => $this->shownMimeType($falFile),
             'size'          => $falFile->getSize(),
             'imageWithheld' => $this->chatService->withholdsImage($falFile),
         ]);
@@ -1736,17 +1743,64 @@ final readonly class ChatApiController
             return new JsonResponse(['error' => 'Access denied'], 403);
         }
 
-        if (!in_array($file->getExtension(), $this->documentExtractorRegistry->getAvailableExtensions(), true)) {
-            return new JsonResponse(['error' => 'Unsupported file type'], 422);
+        $refusal = $this->refuseAttachment($file);
+        if ($refusal instanceof ResponseInterface) {
+            return $refusal;
         }
 
         return new JsonResponse([
             'fileUid'       => $file->getUid(),
             'name'          => $file->getName(),
-            'mimeType'      => $file->getMimeType(),
+            'mimeType'      => $this->shownMimeType($file),
             'size'          => $file->getSize(),
             'imageWithheld' => $this->chatService->withholdsImage($file),
         ]);
+    }
+
+    /**
+     * The refusal for a stored file the chat cannot take, or null.
+     */
+    private function refuseAttachment(File $file): ?ResponseInterface
+    {
+        // Before the type, which may have to be read from the file itself.
+        if ($file->getSize() > self::MAX_FILE_SIZE) {
+            return new JsonResponse(['error' => self::ERROR_FILE_TOO_LARGE], 400);
+        }
+
+        $accepted = $this->acceptedMimeTypes($this->chatService->getProviderCapabilities()['supportedFormats']);
+        if (AttachmentMimeType::of($file, $accepted) === null) {
+            return new JsonResponse(['error' => 'Unsupported file type'], 422);
+        }
+
+        return null;
+    }
+
+    /**
+     * The type the chat shows for a file. The privacy notice goes by it, so an
+     * image is named as one also where it is stored or read as something else.
+     */
+    private function shownMimeType(File $file): string
+    {
+        return AttachmentMimeType::image($file) ?? $file->getMimeType();
+    }
+
+    /**
+     * The formats are file extensions (e.g. 'png', 'jpg') because the frontend
+     * uses them for the <input accept> filter, and finfo returns MIME types.
+     * They are mapped through the same UploadMimeTypeMap that
+     * getProviderCapabilities() filters with, so the picker and this check
+     * cannot disagree.
+     *
+     * @param list<string> $formats
+     *
+     * @return list<string>
+     */
+    private function acceptedMimeTypes(array $formats): array
+    {
+        return array_values(array_unique(array_merge(
+            $this->uploadMimeTypeMap->toMimeTypes($formats),
+            $this->documentExtractorRegistry->getAvailableMimeTypes(),
+        )));
     }
 
     /**

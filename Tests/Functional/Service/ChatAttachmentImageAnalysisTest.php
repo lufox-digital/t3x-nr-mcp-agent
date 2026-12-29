@@ -36,10 +36,13 @@ use Netresearch\NrMcpAgent\Service\ChatService;
 use Netresearch\NrMcpAgent\Service\PendingApprovalReaderInterface;
 use Netresearch\NrMcpAgent\Service\RunActivityRecorder;
 use Netresearch\NrMcpAgent\Service\UserContextPrompt;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use ZipArchive;
 
 /**
  * The privacy setting "Bildanalyse" (ADR-026, slice 3) for a document
@@ -168,8 +171,125 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
         return match ($block['type']) {
             'document' => 'document',
             'text'     => str_starts_with((string) $block['text'], '[Extracted from') ? 'extracted' : 'withheld',
-            default    => (string) $block['type'],
+            // 'data:image/jpeg', the type the provider is told.
+            'image_url' => (string) strstr((string) $block['image_url']['url'], ';', true),
+            default     => (string) $block['type'],
         };
+    }
+
+    /**
+     * Every file the chat accepts reaches the provider in a form it reads
+     * (ADR-013). This one reads PDFs natively and no other document, as Claude
+     * and Gemini do. TYPO3 refines the type it detects by the file name and
+     * stores notes.md as text/markdown and photo.jfif as image/pjpeg, which
+     * nobody here reads.
+     */
+    #[Test]
+    #[DataProvider('attachedFiles')]
+    public function anAttachedFileGoesInAFormTheProviderReads(string $name, string $expected): void
+    {
+        $path = $this->instancePath . '/fileadmin/news/' . $name;
+        match (pathinfo($name, PATHINFO_EXTENSION)) {
+            'docx'  => $this->writeWordFile($path),
+            'jfif'  => imagejpeg(imagecreatetruecolor(8, 8), $path),
+            'csv'   => file_put_contents($path, "Day;From;To\nMonday;9;17\nTuesday;9;17\n"),
+            'txt'   => file_put_contents($path, "Day,From,To\nMonday,9,17\nTuesday,9,17\n"),
+            default => file_put_contents($path, "# Opening hours\n\nMonday, 9 to 17\n"),
+        };
+        $file = $this->get(ResourceFactory::class)->retrieveFileOrFolderObject('1:/news/' . $name);
+        self::assertInstanceOf(File::class, $file);
+
+        $chat = $this->chat();
+        self::assertSame($expected, $this->attachmentBlock($chat, $this->conversation($file->getUid())));
+
+        // The privacy setting keeps images back, and text goes out as before.
+        $this->configure('contextOnly', '');
+        self::assertSame($expected === 'extracted' ? 'extracted' : 'withheld', $this->attachmentBlock($chat, $this->conversation($file->getUid())));
+    }
+
+    /**
+     * sample.docx with its entries in the order Word writes them. PHP tells a
+     * Word file by the first ones; the order of the library that wrote the
+     * fixture reads as application/octet-stream.
+     */
+    private function writeWordFile(string $path): void
+    {
+        $source = new ZipArchive();
+        self::assertTrue($source->open(__DIR__ . '/../../Fixtures/Documents/sample.docx'));
+        $names = array_map(static fn (int $i): string => (string) $source->getNameIndex($i), range(0, $source->numFiles - 1));
+        $first = ['[Content_Types].xml', '_rels/.rels', 'word/document.xml'];
+
+        $target = new ZipArchive();
+        self::assertTrue($target->open($path, ZipArchive::CREATE));
+        foreach ([...$first, ...array_diff($names, $first)] as $name) {
+            $target->addFromString($name, (string) $source->getFromName($name));
+        }
+
+        $target->close();
+        $source->close();
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function attachedFiles(): iterable
+    {
+        yield 'Word, which the provider does not read natively' => ['letter.docx', 'extracted'];
+        yield 'a text file whose content reads as text/csv' => ['export.txt', 'extracted'];
+        yield 'text without an extension' => ['README', 'extracted'];
+        yield 'text stored as text/markdown' => ['notes.md', 'extracted'];
+        yield 'text with semicolons stored as text/csv' => ['table.csv', 'extracted'];
+        yield 'a JPEG stored as image/pjpeg' => ['photo.jfif', 'data:image/jpeg'];
+    }
+
+    /**
+     * The name, the stored type and the content can disagree, and one of them
+     * saying image is enough to keep the file back. TYPO3 can store an SVG that
+     * starts with a comment as text/plain, so its source would go out as text.
+     *
+     * @param string|null $storedType null for the type that TYPO3 stores itself
+     */
+    #[Test]
+    #[DataProvider('imagesThatNotEverySourceCallsOne')]
+    public function anImageStaysBackWhicheverSourceSaysSo(string $name, string $content, ?string $storedType, string $analysed): void
+    {
+        $path = $this->instancePath . '/fileadmin/news/' . $name;
+        if ($content === '') {
+            imagepng(imagecreatetruecolor(8, 8), $path);
+        } else {
+            file_put_contents($path, $content);
+        }
+
+        $file = $this->get(ResourceFactory::class)->retrieveFileOrFolderObject('1:/news/' . $name);
+        self::assertInstanceOf(File::class, $file);
+        if ($storedType === null) {
+            self::assertSame('text/plain', $file->getMimeType());
+        } else {
+            $file->updateProperties(['mime_type' => $storedType]);
+        }
+
+        $chat = $this->chat();
+
+        self::assertSame($analysed, $this->attachmentBlock($chat, $this->conversation($file->getUid())));
+        self::assertFalse($chat->withholdsImage($file));
+
+        $this->configure('contextOnly', '');
+        self::assertSame('withheld', $this->attachmentBlock($chat, $this->conversation($file->getUid())));
+        self::assertTrue($chat->withholdsImage($file));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string|null, string}>
+     */
+    public static function imagesThatNotEverySourceCallsOne(): iterable
+    {
+        $readsAsText = "<!-- Logo -->\n\n<svg\n  xmlns=\"http://www.w3.org/2000/svg\">\n  <text>Secret</text>\n</svg>\n";
+        $readsAsSvg  = "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>Secret</text></svg>\n";
+
+        yield 'only the name says image' => ['logo.svg', $readsAsText, null, 'extracted'];
+        yield 'the stored type and the name say image' => ['logo.svg', $readsAsText, 'image/svg+xml', 'extracted'];
+        yield 'only the content says image, in a text file' => ['drawing.txt', $readsAsSvg, 'text/plain', 'extracted'];
+        yield 'only the content says image, stored as binary data' => ['photo.bin', '', 'application/octet-stream', 'data:image/png'];
     }
 
     /** The positive direction: analysed and not excluded, the PDF goes as the provider's native document. */
