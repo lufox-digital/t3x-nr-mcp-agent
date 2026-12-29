@@ -17,6 +17,8 @@ use Netresearch\NrMcpAgent\Enum\DenyReason;
 /**
  * Records and closes open points from the chat's own card decisions
  * (nr-llm ADR-214, item 9; ADR-022).
+ *
+ * @internal
  */
 interface OpenPointTrackerInterface
 {

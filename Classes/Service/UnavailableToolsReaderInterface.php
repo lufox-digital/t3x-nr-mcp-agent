@@ -19,6 +19,8 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
  * A seam of its own because the answer comes from an nr-llm service that older
  * nr-llm versions do not have: the implementation detects it, and everything
  * else in the chat only sees a list that may be empty.
+ *
+ * @internal
  */
 interface UnavailableToolsReaderInterface
 {

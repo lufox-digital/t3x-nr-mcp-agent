@@ -21,6 +21,8 @@ use Netresearch\NrLlm\Service\Tool\RunAugmentation;
  * already has. Swapping that is a change here and nowhere else, and an
  * nr-llm without either answers "not available" and every skill degrades to
  * none.
+ *
+ * @internal
  */
 interface SkillCatalogueInterface
 {

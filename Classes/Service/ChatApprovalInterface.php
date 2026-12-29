@@ -20,6 +20,8 @@ use Netresearch\NrMcpAgent\Service\ChangeList\ChangeCollection;
  * Separate from ChatCapabilitiesInterface because the controller needs exactly
  * these two operations and nothing else of the chat service, and because a
  * narrow seam is easier to stub in a test than the whole service.
+ *
+ * @internal
  */
 interface ChatApprovalInterface
 {

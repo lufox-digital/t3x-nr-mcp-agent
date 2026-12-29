@@ -9,6 +9,11 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Service;
 
+/**
+ * Dispatches the turn of a conversation: a process per request, or the worker.
+ *
+ * @internal
+ */
 interface ChatProcessorInterface
 {
     /**

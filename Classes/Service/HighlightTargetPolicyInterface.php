@@ -21,6 +21,8 @@ use Netresearch\NrMcpAgent\Domain\Model\Conversation;
  * keeps the chat's rule — an element on the conversation's page — and an
  * implementation reading the run's registered targets replaces it once the
  * invocation exists.
+ *
+ * @internal
  */
 interface HighlightTargetPolicyInterface
 {

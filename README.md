@@ -156,7 +156,7 @@ All settings are in **Admin Tools > Settings > Extension Configuration > nr_mcp_
 A site that names its own LLM configuration in the nr-llm site setting `nrllm.configuration` runs the chat on that configuration instead of the Task's. A site configuration whose model cannot call tools is refused with a message, never replaced (ADR-033).
 
 For the full documentation, see the [Documentation/](Documentation/) folder or
-the rendered docs on [docs.typo3.org](https://docs.typo3.org/).
+the [rendered manual](https://lufox-digital.github.io/t3x-nr-mcp-agent/docs/).
 
 Architectural decisions are documented as ADRs in [Documentation/Developer/ADR/](Documentation/Developer/ADR/).
 

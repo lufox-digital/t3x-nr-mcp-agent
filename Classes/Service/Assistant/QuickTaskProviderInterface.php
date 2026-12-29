@@ -13,6 +13,8 @@ namespace Netresearch\NrMcpAgent\Service\Assistant;
  * The entries of the "Frequent tasks" dashboard widget.
  *
  * Bound to ConfiguredQuickTaskProvider in Configuration/Services.yaml.
+ *
+ * @internal
  */
 interface QuickTaskProviderInterface
 {

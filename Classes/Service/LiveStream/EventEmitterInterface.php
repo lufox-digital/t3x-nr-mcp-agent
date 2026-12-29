@@ -11,6 +11,8 @@ namespace Netresearch\NrMcpAgent\Service\LiveStream;
 
 /**
  * Where the events of a conversation's stream go.
+ *
+ * @internal
  */
 interface EventEmitterInterface
 {

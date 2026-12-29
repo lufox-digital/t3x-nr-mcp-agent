@@ -1,0 +1,2 @@
+- Every interface now says whether another extension may implement it. Three are extension points, and the manual describes them: `DocumentExtractorInterface`, `GuidedSkillProviderInterface` and `OpenPointReaderInterface`. The other 20 are marked `@internal` and can change in any version.
+- The README links the published manual.

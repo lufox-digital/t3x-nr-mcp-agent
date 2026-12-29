@@ -19,6 +19,8 @@ use TYPO3\CMS\Core\Localization\LanguageService;
  * only when this says so. A first line that is a summary or a refusal ("Page
  * not found or not permitted.") must never end up on the approve button, and
  * nothing about the line itself says which kind it is.
+ *
+ * @internal
  */
 interface PreviewHeadingRecogniserInterface
 {

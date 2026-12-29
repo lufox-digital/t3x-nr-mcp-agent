@@ -18,6 +18,8 @@ namespace Netresearch\NrMcpAgent\Service\Assistant;
  * attached to the chat, or cannot run on this installation is left out rather
  * than offered as a link the chat would refuse. Bound to
  * CatalogueSkillResolver in Configuration/Services.yaml.
+ *
+ * @internal
  */
 interface SkillResolverInterface
 {

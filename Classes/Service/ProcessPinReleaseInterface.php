@@ -19,6 +19,8 @@ use Netresearch\NrMcpAgent\Domain\Model\Conversation;
  * `AgentRuntimeInterface::endProcess()` (nr-llm ADR-228) for the
  * conversation's last run. A failure there is logged; the chat has ended the
  * process either way.
+ *
+ * @internal
  */
 interface ProcessPinReleaseInterface
 {

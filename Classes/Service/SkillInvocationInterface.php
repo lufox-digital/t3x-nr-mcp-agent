@@ -20,6 +20,8 @@ use Netresearch\NrLlm\Service\Agent\AgentRunRequest;
  * out once, on the turn that starts the process; every later turn names the
  * previous run as its predecessor and nr-llm derives the process from it
  * (ADR-228). {@see NrLlmSkillInvocation} is the nr-llm side.
+ *
+ * @internal
  */
 interface SkillInvocationInterface
 {

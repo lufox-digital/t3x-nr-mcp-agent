@@ -14,6 +14,8 @@ namespace Netresearch\NrMcpAgent\Service;
  * in the configuration's tool groups and the trust zone, and not for admins
  * only where the user is none (nr-llm's ToolCallPolicyInterface). Asked for
  * the current backend user and the configuration their chat runs on.
+ *
+ * @internal
  */
 interface ToolAvailabilityInterface
 {

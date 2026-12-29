@@ -19,6 +19,8 @@ use Netresearch\NrLlm\Service\Agent\Inbox\WaitingRunView;
  * is final, so a test cannot double it, and building a real one means building
  * its three collaborators as well. Everything behind this interface is nr-llm's;
  * the interface exists so the chat service can be tested without it.
+ *
+ * @internal
  */
 interface PendingApprovalReaderInterface
 {

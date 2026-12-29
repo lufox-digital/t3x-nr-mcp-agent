@@ -11,6 +11,11 @@ namespace Netresearch\NrMcpAgent\Service;
 
 use TYPO3\CMS\Core\Resource\File;
 
+/**
+ * What the AI provider and the privacy setting let the chat take as an attachment.
+ *
+ * @internal
+ */
 interface ChatCapabilitiesInterface
 {
     /**
