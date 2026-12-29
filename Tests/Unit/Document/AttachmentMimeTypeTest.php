@@ -87,6 +87,26 @@ final class AttachmentMimeTypeTest extends TestCase
         self::assertNull(AttachmentMimeType::of($file, ['text/plain']));
     }
 
+    #[Test]
+    #[DataProvider('imageSources')]
+    public function theStoredTypeTheNameAndTheContentEachMakeAnImage(string $mimeType, string $extension, string $path, ?string $expected): void
+    {
+        self::assertSame($expected, AttachmentMimeType::image($this->stored($mimeType, $path, $extension)));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string|null}>
+     */
+    public static function imageSources(): iterable
+    {
+        yield 'the stored type' => ['image/webp', 'bin', self::TEXT, 'image/webp'];
+        yield 'the name' => ['text/plain', 'svg', self::TEXT, 'image/svg+xml'];
+        yield 'an upper-case name' => ['text/plain', 'SVG', self::TEXT, 'image/svg+xml'];
+        yield 'the content' => ['application/octet-stream', 'bin', __DIR__ . '/../../../Documentation/Images/ToolbarButton.png', 'image/png'];
+        yield 'none of them' => ['text/plain', 'txt', self::TEXT, null];
+        yield 'a missing file' => ['text/plain', 'txt', self::TEXT . '.gone', null];
+    }
+
     /** A record whose file is gone. */
     #[Test]
     public function aMissingFileHasNone(): void

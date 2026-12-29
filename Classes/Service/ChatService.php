@@ -365,21 +365,7 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
     {
         return $this->imagePolicy instanceof AltTextImagePolicyInterface
             && $this->imagePolicy->refusalForFile($file) instanceof AltTextImageRefusal
-            && ($this->isImage($file->getMimeType()) || $this->isImage($this->attachmentMimeType($file)));
-    }
-
-    private function isImage(string $mimeType): bool
-    {
-        return str_starts_with($mimeType, self::IMAGE_MIME_TYPE_PREFIX);
-    }
-
-    /** The type the attachment is read as: the stored one where nothing better is known. */
-    private function attachmentMimeType(File $file): string
-    {
-        return AttachmentMimeType::of($file, [
-            ...$this->uploadMimeTypeMap->mimeTypes(),
-            ...$this->documentExtractorRegistry->getAvailableMimeTypes(),
-        ]) ?? $file->getMimeType();
+            && AttachmentMimeType::image($file) !== null;
     }
 
     /**
@@ -2481,12 +2467,12 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                 $file = $this->resourceFactory->getFileObject($fileUid);
                 // Every attachment is asked about, not only images: a document
                 // the provider reads natively carries its images along.
-                $refusal = $this->imagePolicy instanceof AltTextImagePolicyInterface ? $this->imagePolicy->refusalForFile($file) : null;
-                // An SVG can read as text, so the stored type counts here too.
-                $mimeType = $refusal instanceof AltTextImageRefusal && $this->isImage($file->getMimeType())
-                    ? $file->getMimeType()
-                    : $this->attachmentMimeType($file);
-                if ($refusal instanceof AltTextImageRefusal && $this->isImage($mimeType)) {
+                $refusal  = $this->imagePolicy instanceof AltTextImagePolicyInterface ? $this->imagePolicy->refusalForFile($file) : null;
+                $mimeType = AttachmentMimeType::of($file, [
+                    ...$this->uploadMimeTypeMap->mimeTypes(),
+                    ...$this->documentExtractorRegistry->getAvailableMimeTypes(),
+                ]) ?? $file->getMimeType();
+                if ($refusal instanceof AltTextImageRefusal && AttachmentMimeType::image($file) !== null) {
                     $block = ['type' => 'text', 'text' => $this->withheldFile($refusal, true)];
                 } elseif ($refusal instanceof AltTextImageRefusal) {
                     $block = $this->extractedOrWithheld($mimeType, $file->getForLocalProcessing(false), $refusal, $provider);

@@ -243,24 +243,31 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
     }
 
     /**
-     * The stored type and the content can disagree, and one of the two saying
-     * image is enough to keep the file back. An SVG as a drawing tool writes it
-     * can read as text/plain, so its source would go out as extracted text.
+     * The name, the stored type and the content can disagree, and one of them
+     * saying image is enough to keep the file back. TYPO3 stores an SVG as a
+     * drawing tool writes it as text/plain, so its source would go out as text.
+     *
+     * @param string|null $storedType null for the type that TYPO3 stores itself
      */
     #[Test]
-    #[DataProvider('imagesWhoseStoredTypeAndContentDisagree')]
-    public function anImageStaysBackWhicheverOfTheTwoTypesSaysSo(string $name, string $storedType, string $analysed): void
+    #[DataProvider('imagesThatNotEverySourceCallsOne')]
+    public function anImageStaysBackWhicheverSourceSaysSo(string $name, string $content, ?string $storedType, string $analysed): void
     {
         $path = $this->instancePath . '/fileadmin/news/' . $name;
-        if (str_ends_with($name, '.svg')) {
-            file_put_contents($path, "<!-- Logo -->\n\n<svg\n  xmlns=\"http://www.w3.org/2000/svg\">\n  <text>Secret</text>\n</svg>\n");
-        } else {
+        if ($content === '') {
             imagepng(imagecreatetruecolor(8, 8), $path);
+        } else {
+            file_put_contents($path, $content);
         }
 
         $file = $this->get(ResourceFactory::class)->retrieveFileOrFolderObject('1:/news/' . $name);
         self::assertInstanceOf(File::class, $file);
-        $file->updateProperties(['mime_type' => $storedType]);
+        if ($storedType === null) {
+            self::assertSame('text/plain', $file->getMimeType());
+        } else {
+            $file->updateProperties(['mime_type' => $storedType]);
+        }
+
         $chat = $this->chat();
 
         self::assertSame($analysed, $this->attachmentBlock($chat, $this->conversation($file->getUid())));
@@ -272,12 +279,17 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string}>
+     * @return iterable<string, array{string, string, string|null, string}>
      */
-    public static function imagesWhoseStoredTypeAndContentDisagree(): iterable
+    public static function imagesThatNotEverySourceCallsOne(): iterable
     {
-        yield 'stored as an image, content reads as text' => ['logo.svg', 'image/svg+xml', 'extracted'];
-        yield 'stored as binary data, content is an image' => ['photo.bin', 'application/octet-stream', 'data:image/png'];
+        $readsAsText = "<!-- Logo -->\n\n<svg\n  xmlns=\"http://www.w3.org/2000/svg\">\n  <text>Secret</text>\n</svg>\n";
+        $readsAsSvg  = "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>Secret</text></svg>\n";
+
+        yield 'only the name says image' => ['logo.svg', $readsAsText, null, 'extracted'];
+        yield 'the stored type and the name say image' => ['logo.svg', $readsAsText, 'image/svg+xml', 'extracted'];
+        yield 'only the content says image, in a text file' => ['drawing.txt', $readsAsSvg, 'text/plain', 'extracted'];
+        yield 'only the content says image, stored as binary data' => ['photo.bin', '', 'application/octet-stream', 'data:image/png'];
     }
 
     /** The positive direction: analysed and not excluded, the PDF goes as the provider's native document. */

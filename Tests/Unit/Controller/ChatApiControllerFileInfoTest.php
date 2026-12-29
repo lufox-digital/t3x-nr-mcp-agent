@@ -194,10 +194,10 @@ class ChatApiControllerFileInfoTest extends TestCase
 
     /**
      * The privacy notice shows for a type that starts with image/, so the
-     * response names the type the file is read as and not the stored one.
+     * response names an image as one also where it is stored as binary data.
      */
     #[Test]
-    public function fileInfoNamesTheTypeTheFileIsReadAs(): void
+    public function fileInfoNamesAnImageAsOne(): void
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'nr_test_');
         // The smallest PNG, a transparent pixel.

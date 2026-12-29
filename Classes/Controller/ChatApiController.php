@@ -1349,12 +1349,13 @@ final readonly class ChatApiController
                     return new JsonResponse(['error' => self::ERROR_FILE_NOT_FOUND], 404);
                 }
 
-                $fileMimeType = $this->acceptAttachment($file);
-                if ($fileMimeType instanceof ResponseInterface) {
-                    return $fileMimeType;
+                $refusal = $this->refuseAttachment($file);
+                if ($refusal instanceof ResponseInterface) {
+                    return $refusal;
                 }
 
-                $fileName = $file->getName();
+                $fileName     = $file->getName();
+                $fileMimeType = $this->shownMimeType($file);
             } catch (Exception) {
                 return new JsonResponse(['error' => self::ERROR_FILE_NOT_FOUND], 404);
             }
@@ -1701,14 +1702,14 @@ final readonly class ChatApiController
             // refusal it is instead of letting it surface as a 500.
             return new JsonResponse(['error' => 'Not allowed to store files in the chat attachment folder'], 403);
         } catch (IllegalFileExtensionException|ResultException) {
-            // Core stores no file whose name does not fit its content.
-            return new JsonResponse(['error' => 'The file name does not fit the content of the file'], 422);
+            // Core decides which extensions it stores, and whether they fit the content.
+            return new JsonResponse(['error' => 'This file name is not allowed, or it does not fit the content of the file'], 422);
         }
 
         return new JsonResponse([
             'fileUid'       => $falFile->getUid(),
             'name'          => $falFile->getName(),
-            'mimeType'      => $falFile->getMimeType(),
+            'mimeType'      => $this->shownMimeType($falFile),
             'size'          => $falFile->getSize(),
             'imageWithheld' => $this->chatService->withholdsImage($falFile),
         ]);
@@ -1742,25 +1743,24 @@ final readonly class ChatApiController
             return new JsonResponse(['error' => 'Access denied'], 403);
         }
 
-        $mimeType = $this->acceptAttachment($file);
-        if ($mimeType instanceof ResponseInterface) {
-            return $mimeType;
+        $refusal = $this->refuseAttachment($file);
+        if ($refusal instanceof ResponseInterface) {
+            return $refusal;
         }
 
         return new JsonResponse([
             'fileUid'       => $file->getUid(),
             'name'          => $file->getName(),
-            'mimeType'      => $mimeType,
+            'mimeType'      => $this->shownMimeType($file),
             'size'          => $file->getSize(),
             'imageWithheld' => $this->chatService->withholdsImage($file),
         ]);
     }
 
     /**
-     * The MIME type the chat reads a stored file as, or the refusal of a file
-     * it cannot take.
+     * The refusal for a stored file the chat cannot take, or null.
      */
-    private function acceptAttachment(File $file): string|ResponseInterface
+    private function refuseAttachment(File $file): ?ResponseInterface
     {
         // Before the type, which may have to be read from the file itself.
         if ($file->getSize() > self::MAX_FILE_SIZE) {
@@ -1768,9 +1768,20 @@ final readonly class ChatApiController
         }
 
         $accepted = $this->acceptedMimeTypes($this->chatService->getProviderCapabilities()['supportedFormats']);
+        if (AttachmentMimeType::of($file, $accepted) === null) {
+            return new JsonResponse(['error' => 'Unsupported file type'], 422);
+        }
 
-        return AttachmentMimeType::of($file, $accepted)
-            ?? new JsonResponse(['error' => 'Unsupported file type'], 422);
+        return null;
+    }
+
+    /**
+     * The type the chat shows for a file. The privacy notice goes by it, so an
+     * image is named as one also where it is stored or read as something else.
+     */
+    private function shownMimeType(File $file): string
+    {
+        return AttachmentMimeType::image($file) ?? $file->getMimeType();
     }
 
     /**
