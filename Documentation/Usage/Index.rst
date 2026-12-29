@@ -556,6 +556,14 @@ Click any conversation in the sidebar to resume it.
 The full message history is loaded, and you can continue
 where you left off.
 
+Renaming a conversation
+-----------------------
+
+The **Rename conversation** button (a pencil above the chat in the expanded
+panel) opens the title of the open conversation for editing; so does a double
+click on the title in its tab. :kbd:`Enter` or leaving the field saves the new
+title, :kbd:`Escape` keeps the old one.
+
 Pinning conversations
 ---------------------
 

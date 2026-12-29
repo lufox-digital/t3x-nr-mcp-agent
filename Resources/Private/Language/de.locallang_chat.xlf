@@ -149,6 +149,10 @@
                 <source>Unpin</source>
                 <target>Lösen</target>
             </trans-unit>
+            <trans-unit id="conversations.rename" resname="conversations.rename">
+                <source>Rename conversation</source>
+                <target>Unterhaltung umbenennen</target>
+            </trans-unit>
             <trans-unit id="conversations.archive" resname="conversations.archive">
                 <source>Archive</source>
                 <target>Archivieren</target>

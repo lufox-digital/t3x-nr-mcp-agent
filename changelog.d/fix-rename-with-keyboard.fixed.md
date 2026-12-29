@@ -1,0 +1,1 @@
+- The open conversation in the chat panel can be renamed with the keyboard. The new button "Rename conversation" in the row of tabs opens the title for editing; Enter saves, Escape cancels, and the focus returns to the button. Before, only a double click on the title in the tab started a rename.

@@ -114,6 +114,9 @@
             <trans-unit id="conversations.unpin" resname="conversations.unpin">
                 <source>Unpin</source>
             </trans-unit>
+            <trans-unit id="conversations.rename" resname="conversations.rename">
+                <source>Rename conversation</source>
+            </trans-unit>
             <trans-unit id="conversations.archive" resname="conversations.archive">
                 <source>Archive</source>
             </trans-unit>
