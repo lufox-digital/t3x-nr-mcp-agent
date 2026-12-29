@@ -1,1 +1,0 @@
-- The README and the manual create the database tables with `extension:setup`. They named `database:updateschema`, a command that TYPO3 13.4 and 14.3 do not have.

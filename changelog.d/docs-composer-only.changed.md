@@ -1,2 +1,0 @@
-- The README, the manual and the description of the extension say that it needs a Composer-based TYPO3 installation. The TER package contains no PHP libraries, so the extension cannot run in classic mode.
-- The manual says that an attached file stays part of its conversation, also when the user loses access to the file later.

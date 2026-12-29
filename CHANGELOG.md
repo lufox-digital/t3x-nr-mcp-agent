@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.3] - 2026-12-29
+
+### Changed
+
+- The README, the manual and the description of the extension say that it needs a Composer-based TYPO3 installation. The TER package contains no PHP libraries, so the extension cannot run in classic mode.
+- The manual says that an attached file stays part of its conversation, also when the user loses access to the file later.
+- Every interface now says whether another extension may implement it. Three are extension points, and the manual describes them: `DocumentExtractorInterface`, `GuidedSkillProviderInterface` and `OpenPointReaderInterface`. The other 20 are marked `@internal` and can change in any version.
+- The README links the published manual.
+- TER gets the keywords of `composer.json` as tags and a link to the manual. It listed tags of another package and no manual.
+
+### Fixed
+
+- The README and the manual create the database tables with `extension:setup`. They named `database:updateschema`, a command that TYPO3 13.4 and 14.3 do not have.
+- The chat accepts an image from the file list when the AI provider sees images. The list offered these images, and the chat then answered "Unsupported file type".
+- With Claude and Gemini the chat sends the text of a Word, Excel or text file. It sent the file itself, although only PDF is declared as a document format for both, and Claude reads no Word or Excel file that way.
+- An attached file that TYPO3 stores with a more specific type is read by its content, for example `notes.md`. The upload accepted such a file, and the AI provider got it in a form that it does not read, or not at all.
+- With image analysis off, an SVG stays back also where TYPO3 stores it as plain text. Its source went to the AI provider as text.
+- The upload of a file that TYPO3 does not store, for example a JPEG named `photo.png`, gets an answer. It ended in a server error.
+- A file from the file list may have at most 20 MB, as an upload. The chat checks the type and the size also when the message is sent.
+- The open conversation in the chat panel can be renamed with the keyboard. The new button "Rename conversation" in the row of tabs opens the title for editing; Enter saves, Escape cancels, and the focus returns to the button. Before, only a double click on the title in the tab started a rename.
+
 ## [0.40.2] - 2026-12-27
 
 ### Added
