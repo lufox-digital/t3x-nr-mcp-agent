@@ -45,6 +45,16 @@ final readonly class UploadMimeTypeMap
         'pdf'  => 'application/pdf',
     ];
 
+    /**
+     * Every MIME type this map knows, whatever the provider in use takes.
+     *
+     * @return list<string>
+     */
+    public function mimeTypes(): array
+    {
+        return array_values(array_unique(self::EXTENSION_TO_MIME));
+    }
+
     public function resolve(string $extension): ?string
     {
         return self::EXTENSION_TO_MIME[strtolower($extension)] ?? null;

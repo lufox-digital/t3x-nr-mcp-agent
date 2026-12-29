@@ -53,6 +53,7 @@ use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrLlm\Service\Tool\ToolCallPolicyInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Configuration\ImageAnalysisTurnSettings;
+use Netresearch\NrMcpAgent\Document\AttachmentMimeType;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorRegistry;
 use Netresearch\NrMcpAgent\Document\UploadMimeTypeMap;
 use Netresearch\NrMcpAgent\Domain\Model\Conversation;
@@ -2464,7 +2465,10 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                 }
 
                 $file     = $this->resourceFactory->getFileObject($fileUid);
-                $mimeType = $file->getMimeType();
+                $mimeType = AttachmentMimeType::of($file, [
+                    ...$this->uploadMimeTypeMap->mimeTypes(),
+                    ...$this->documentExtractorRegistry->getAvailableMimeTypes(),
+                ]) ?? $file->getMimeType();
                 // Every attachment is asked about, not only images: a document
                 // the provider reads natively carries its images along.
                 $refusal = $this->imagePolicy instanceof AltTextImagePolicyInterface ? $this->imagePolicy->refusalForFile($file) : null;
@@ -2720,7 +2724,13 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             ];
         }
 
-        if ($nativeDocument && $provider instanceof DocumentCapableInterface && $provider->supportsDocuments()) {
+        // Natively only in a format the provider names: Claude and Gemini read
+        // PDFs and no other document, so the rest goes as text (ADR-013).
+        if ($nativeDocument
+            && $provider instanceof DocumentCapableInterface
+            && $provider->supportsDocuments()
+            && in_array($mimeType, $this->uploadMimeTypeMap->toMimeTypes($provider->getSupportedDocumentFormats()), true)
+        ) {
             return [
                 'type'   => 'document',
                 'source' => ['type' => 'base64', 'media_type' => $mimeType, 'data' => $base64],

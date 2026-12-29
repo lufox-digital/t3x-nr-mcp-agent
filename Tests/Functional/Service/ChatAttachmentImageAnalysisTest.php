@@ -36,10 +36,13 @@ use Netresearch\NrMcpAgent\Service\ChatService;
 use Netresearch\NrMcpAgent\Service\PendingApprovalReaderInterface;
 use Netresearch\NrMcpAgent\Service\RunActivityRecorder;
 use Netresearch\NrMcpAgent\Service\UserContextPrompt;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use ZipArchive;
 
 /**
  * The privacy setting "Bildanalyse" (ADR-026, slice 3) for a document
@@ -168,8 +171,68 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
         return match ($block['type']) {
             'document' => 'document',
             'text'     => str_starts_with((string) $block['text'], '[Extracted from') ? 'extracted' : 'withheld',
-            default    => (string) $block['type'],
+            // 'data:image/jpeg', the type the provider is told.
+            'image_url' => (string) strstr((string) $block['image_url']['url'], ';', true),
+            default     => (string) $block['type'],
         };
+    }
+
+    /**
+     * Every file the chat accepts reaches the provider in a form it reads
+     * (ADR-013). This one reads PDFs natively and no other document, as Claude
+     * and Gemini do. TYPO3 refines the type it detects by the file name and
+     * stores notes.md as text/markdown and photo.jfif as image/pjpeg, which
+     * nobody here reads.
+     */
+    #[Test]
+    #[DataProvider('attachedFiles')]
+    public function anAttachedFileGoesInAFormTheProviderReads(string $name, string $expected): void
+    {
+        $path = $this->instancePath . '/fileadmin/news/' . $name;
+        match (pathinfo($name, PATHINFO_EXTENSION)) {
+            'docx'  => $this->writeWordFile($path),
+            'jfif'  => imagejpeg(imagecreatetruecolor(8, 8), $path),
+            default => file_put_contents($path, "# Opening hours\n\nMonday; 9 to 17\n"),
+        };
+        $file = $this->get(ResourceFactory::class)->retrieveFileOrFolderObject('1:/news/' . $name);
+        self::assertInstanceOf(File::class, $file);
+
+        self::assertSame($expected, $this->attachmentBlock($this->chat(), $this->conversation($file->getUid())));
+    }
+
+    /**
+     * sample.docx with its entries in the order Word writes them. PHP tells a
+     * Word file by the first ones; the order of the library that wrote the
+     * fixture reads as application/octet-stream.
+     */
+    private function writeWordFile(string $path): void
+    {
+        $source = new ZipArchive();
+        self::assertTrue($source->open(__DIR__ . '/../../Fixtures/Documents/sample.docx'));
+        $names = array_map(static fn (int $i): string => (string) $source->getNameIndex($i), range(0, $source->numFiles - 1));
+        $first = ['[Content_Types].xml', '_rels/.rels', 'word/document.xml'];
+
+        $target = new ZipArchive();
+        self::assertTrue($target->open($path, ZipArchive::CREATE));
+        foreach ([...$first, ...array_diff($names, $first)] as $name) {
+            $target->addFromString($name, (string) $source->getFromName($name));
+        }
+
+        $target->close();
+        $source->close();
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function attachedFiles(): iterable
+    {
+        yield 'Word, which the provider does not read natively' => ['letter.docx', 'extracted'];
+        yield 'plain text' => ['notes.txt', 'extracted'];
+        yield 'text without an extension' => ['README', 'extracted'];
+        yield 'text stored as text/markdown' => ['notes.md', 'extracted'];
+        yield 'text stored as text/csv' => ['table.csv', 'extracted'];
+        yield 'a JPEG stored as image/pjpeg' => ['photo.jfif', 'data:image/jpeg'];
     }
 
     /** The positive direction: analysed and not excluded, the PDF goes as the provider's native document. */

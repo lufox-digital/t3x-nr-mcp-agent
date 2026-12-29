@@ -1,2 +1,4 @@
 - The chat accepts an image from the file list when the AI provider sees images. The list offered these images, and the chat then answered "Unsupported file type".
+- With Claude and Gemini the chat sends the text of a Word, Excel or text file. It sent the file itself as a document, and both read only PDF files that way.
+- An attached file that TYPO3 stores with a more specific type is read by its content, for example `notes.md`, `table.csv` or `photo.jfif`. The upload accepted such a file, and the AI provider got it in a form that it does not read, or not at all.
 - A file from the file list may have at most 20 MB, as an upload. The chat checks the type and the size also when the message is sent.

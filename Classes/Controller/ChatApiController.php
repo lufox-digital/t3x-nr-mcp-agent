@@ -17,6 +17,7 @@ use Netresearch\NrLlm\Controller\Backend\AgentRunController;
 use Netresearch\NrLlm\Service\Agent\Inbox\PendingCallView;
 use Netresearch\NrLlm\Service\Agent\Inbox\WaitingRunView;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
+use Netresearch\NrMcpAgent\Document\AttachmentMimeType;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorRegistry;
 use Netresearch\NrMcpAgent\Document\UploadMimeTypeMap;
 use Netresearch\NrMcpAgent\Domain\Model\Conversation;
@@ -1752,24 +1753,19 @@ final readonly class ChatApiController
     }
 
     /**
-     * The refusal for a stored file the chat cannot take, or null.
-     *
-     * The file list offers files by their extension, and the upload accepts
-     * them by the MIME type whatever their name says, so a match of either one
-     * is enough.
+     * The refusal for a stored file the chat cannot take, or null. It takes
+     * what the upload takes.
      */
     private function refuseAttachment(File $file): ?ResponseInterface
     {
-        $formats    = $this->chatService->getProviderCapabilities()['supportedFormats'];
-        $extensions = [...$formats, ...$this->documentExtractorRegistry->getAvailableExtensions()];
-        if (!in_array($file->getExtension(), $extensions, true)
-            && !in_array($file->getMimeType(), $this->acceptedMimeTypes($formats), true)
-        ) {
-            return new JsonResponse(['error' => 'Unsupported file type'], 422);
-        }
-
+        // Before the type, which may have to be read from the file itself.
         if ($file->getSize() > self::MAX_FILE_SIZE) {
             return new JsonResponse(['error' => self::ERROR_FILE_TOO_LARGE], 400);
+        }
+
+        $accepted = $this->acceptedMimeTypes($this->chatService->getProviderCapabilities()['supportedFormats']);
+        if (AttachmentMimeType::of($file, $accepted) === null) {
+            return new JsonResponse(['error' => 'Unsupported file type'], 422);
         }
 
         return null;

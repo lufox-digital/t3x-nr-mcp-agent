@@ -1536,9 +1536,9 @@ class ChatApiControllerTest extends TestCase
     /** What the file list refuses is refused here too, for a request that skips the list. */
     #[Test]
     #[DataProvider('filesToSend')]
-    public function sendMessageTakesOnlyAFileThatTheChatAccepts(string $extension, string $mimeType, int $size, int $expectedStatus): void
+    public function sendMessageTakesOnlyAFileThatTheChatAccepts(string $mimeType, int $size, int $expectedStatus): void
     {
-        $this->supportedFormats = ['jpg', 'docx'];
+        $this->supportedFormats = ['jpg'];
 
         $conversation = new Conversation();
         $this->repository->method('findOneByUidAndBeUser')->willReturn($conversation);
@@ -1546,8 +1546,7 @@ class ChatApiControllerTest extends TestCase
 
         $file = $this->createMock(File::class);
         $file->method('checkActionPermission')->with('read')->willReturn(true);
-        $file->method('getName')->willReturn('file.' . $extension);
-        $file->method('getExtension')->willReturn($extension);
+        $file->method('getName')->willReturn('file');
         $file->method('getMimeType')->willReturn($mimeType);
         $file->method('getSize')->willReturn($size);
         $this->resourceFactory->method('getFileObject')->willReturn($file);
@@ -1559,15 +1558,13 @@ class ChatApiControllerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, int, int}>
+     * @return iterable<string, array{string, int, int}>
      */
     public static function filesToSend(): iterable
     {
-        yield 'an accepted image' => ['jpg', 'image/jpeg', 1024, 202];
-        yield 'an uploaded image with an unusual extension' => ['jfif', 'image/jpeg', 1024, 202];
-        yield 'a document with a generic MIME type' => ['docx', 'application/octet-stream', 1024, 202];
-        yield 'a type nobody reads' => ['zip', 'application/zip', 1024, 422];
-        yield 'an image above the limit' => ['jpg', 'image/jpeg', 20 * 1024 * 1024 + 1, 400];
+        yield 'an accepted image' => ['image/jpeg', 1024, 202];
+        yield 'a type nobody reads' => ['application/zip', 1024, 422];
+        yield 'an image above the limit' => ['image/jpeg', 20 * 1024 * 1024 + 1, 400];
     }
 
     #[Test]
