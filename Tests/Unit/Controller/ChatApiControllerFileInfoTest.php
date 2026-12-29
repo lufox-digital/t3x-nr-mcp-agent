@@ -39,6 +39,9 @@ class ChatApiControllerFileInfoTest extends TestCase
 
     private ChatCapabilitiesInterface&MockObject $chatService;
 
+    /** @var list<string> */
+    private array $supportedFormats = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,10 +49,10 @@ class ChatApiControllerFileInfoTest extends TestCase
         $config->method('getAllowedGroupIds')->willReturn([]);
 
         $this->chatService = $this->createMock(ChatCapabilitiesInterface::class);
-        $this->chatService->method('getProviderCapabilities')->willReturn([
-            'visionSupported'  => false,
+        $this->chatService->method('getProviderCapabilities')->willReturnCallback(fn (): array => [
+            'visionSupported'  => $this->supportedFormats !== [],
             'maxFileSize'      => 0,
-            'supportedFormats' => [],
+            'supportedFormats' => $this->supportedFormats,
         ]);
 
         $this->resourceFactory = $this->createMock(ResourceFactory::class);
@@ -172,6 +175,66 @@ class ChatApiControllerFileInfoTest extends TestCase
         self::assertSame('report.pdf', $body['name']);
         self::assertSame('application/pdf', $body['mimeType']);
         self::assertSame(102400, $body['size']);
+    }
+
+    /** The file list offers the formats of the provider, so each of them is accepted. */
+    #[Test]
+    public function fileInfoAcceptsAnImageFormatOfTheProvider(): void
+    {
+        $this->supportedFormats = ['png', 'webp'];
+        $this->resourceFactory->method('getFileObject')->willReturn($this->imageFile('webp', 'image/webp', 1024));
+
+        $response = $this->subject->fileInfo($this->makeRequest(['fileUid' => '42']));
+        self::assertSame(200, $response->getStatusCode());
+
+        $body = json_decode((string) $response->getBody(), true);
+        self::assertIsArray($body);
+        self::assertSame('image/webp', $body['mimeType']);
+    }
+
+    /** Without a provider that sees images the list holds none, and a forged request gets none in. */
+    #[Test]
+    public function fileInfoRefusesAnImageThatTheProviderDoesNotTake(): void
+    {
+        $this->resourceFactory->method('getFileObject')->willReturn($this->imageFile('webp', 'image/webp', 1024));
+
+        $response = $this->subject->fileInfo($this->makeRequest(['fileUid' => '42']));
+        self::assertSame(422, $response->getStatusCode());
+    }
+
+    /** The manual states one limit for every file, and the upload applies the same one. */
+    #[Test]
+    #[DataProvider('fileSizes')]
+    public function fileInfoAppliesTheSizeLimitOfTheUpload(int $size, int $expectedStatus): void
+    {
+        $this->supportedFormats = ['webp'];
+        $this->resourceFactory->method('getFileObject')->willReturn($this->imageFile('webp', 'image/webp', $size));
+
+        $response = $this->subject->fileInfo($this->makeRequest(['fileUid' => '42']));
+        self::assertSame($expectedStatus, $response->getStatusCode());
+        if ($expectedStatus === 400) {
+            self::assertStringContainsString('File too large (max 20 MB)', (string) $response->getBody());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int, int}>
+     */
+    public static function fileSizes(): iterable
+    {
+        yield 'exactly 20 MB' => [20 * 1024 * 1024, 200];
+        yield 'one byte more' => [20 * 1024 * 1024 + 1, 400];
+    }
+
+    private function imageFile(string $extension, string $mimeType, int $size): File
+    {
+        $file = $this->createMock(File::class);
+        $file->method('checkActionPermission')->with('read')->willReturn(true);
+        $file->method('getExtension')->willReturn($extension);
+        $file->method('getMimeType')->willReturn($mimeType);
+        $file->method('getSize')->willReturn($size);
+
+        return $file;
     }
 
     /** The notice beside the image depends on this field, as after an upload. */

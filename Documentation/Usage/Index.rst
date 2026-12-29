@@ -601,10 +601,10 @@ A **+** button appears to the left of the input field whenever file
 attachments are available.
 
 1.  Click **+** to open the attachment menu.
-2.  Select **Upload file** to open a file picker and choose a file from
-    your computer.
-3.  The selected file is uploaded immediately and shown as a badge above
-    the input field (file name and size).
+2.  Select **Upload file** to choose a file from your computer, or
+    **From file list** to choose a file that TYPO3 already has.
+3.  The file is shown as a badge above the input field (file name and
+    size). A file from your computer is uploaded immediately.
 4.  Type your message and send — the file is included in the request.
 
 To remove a pending attachment before sending, click the **×** on the
@@ -665,14 +665,14 @@ error message is shown above the input. A file the logged-in user may not
 store in the attachment folder is refused as well — the file mounts and
 permissions that apply in the file module apply here too.
 
-**What happens to an attached file:** it is not a throwaway copy. The
-upload puts it straight into the file storage — ``fileadmin/ai-chat/``
-by default, see :confval:`attachmentFolder` — where it is indexed like
-any other file, and the assistant is told its file uid and path. So you
-can ask it to reference the attachment from a content element in the same
-breath as you attach it, without uploading the file a second time through
-the file module, and you can ask it to describe the image for the
-alternative text. Which of those it can actually carry out depends on the
+**What happens to an attached file:** it is not a throwaway copy. A file
+from the file list stays where it is. An uploaded file goes straight into the
+file storage — ``fileadmin/ai-chat/`` by default, see
+:confval:`attachmentFolder` — where it is indexed like any other file. The
+assistant is told the uid and path of each attached file. So you can ask it to
+reference the attachment from a content element in the same breath as you
+attach it, without uploading the file a second time through the file module,
+and you can ask it to describe the image for the alternative text. Which of those it can actually carry out depends on the
 file tools enabled in nr-llm, and every write waits for your approval.
 Placing a file in a *different* folder afterwards is not something the
 assistant can do — there is no tool for moving a file — so choose the

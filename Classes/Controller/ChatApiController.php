@@ -89,6 +89,11 @@ final readonly class ChatApiController
 {
     private const ERROR_FILE_NOT_FOUND = 'File not found';
 
+    private const ERROR_FILE_TOO_LARGE = 'File too large (max 20 MB)';
+
+    /** Largest attachment in bytes, for an upload and for a file from the file list. */
+    private const MAX_FILE_SIZE = 20 * 1024 * 1024;
+
     private const ERROR_MESSAGE_TOO_LONG = 'Message too long (max %d characters)';
 
     /**
@@ -1659,9 +1664,8 @@ final readonly class ChatApiController
             $this->documentExtractorRegistry->getAvailableMimeTypes(),
         )));
 
-        $maxSize = 20 * 1024 * 1024; // 20 MB
-        if ($file->getSize() > $maxSize) {
-            return new JsonResponse(['error' => 'File too large (max 20 MB)'], 400);
+        if ($file->getSize() > self::MAX_FILE_SIZE) {
+            return new JsonResponse(['error' => self::ERROR_FILE_TOO_LARGE], 400);
         }
 
         // Validate MIME type server-side via finfo — client-supplied Content-Type is untrusted
@@ -1736,8 +1740,18 @@ final readonly class ChatApiController
             return new JsonResponse(['error' => 'Access denied'], 403);
         }
 
-        if (!in_array($file->getExtension(), $this->documentExtractorRegistry->getAvailableExtensions(), true)) {
+        // The file list offers the formats of the provider, so the check asks for
+        // the same ones as the upload: an image counts when the provider sees images.
+        $acceptedExtensions = [
+            ...$this->chatService->getProviderCapabilities()['supportedFormats'],
+            ...$this->documentExtractorRegistry->getAvailableExtensions(),
+        ];
+        if (!in_array($file->getExtension(), $acceptedExtensions, true)) {
             return new JsonResponse(['error' => 'Unsupported file type'], 422);
+        }
+
+        if ($file->getSize() > self::MAX_FILE_SIZE) {
+            return new JsonResponse(['error' => self::ERROR_FILE_TOO_LARGE], 400);
         }
 
         return new JsonResponse([

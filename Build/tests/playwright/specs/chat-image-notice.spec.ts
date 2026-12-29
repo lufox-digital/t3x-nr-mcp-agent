@@ -55,6 +55,31 @@ test.describe('Notice beside an attached image', () => {
         await expect(notice).toHaveCount(0);
     });
 
+    test('an image that TYPO3 already has can be attached from the file list', async ({ page }) => {
+        const panel = await openChat(page);
+        await attach(page, panel, IMAGE, /pattern.*\.png/);
+        const fileUid = await panel.evaluate((element) => (element as any).chat.pendingFile.fileUid);
+        await panel.locator('.file-badge .remove').click();
+        await expect(panel.locator('.file-badge')).toHaveCount(0);
+
+        await panel.getByRole('button', { name: 'Attach file' }).click();
+        await panel.getByRole('menuitem', { name: 'From file list' }).click();
+        const list = page.locator('body > [aria-modal="true"] iframe.t3js-modal-iframe');
+        const offered = new URL(await list.getAttribute('src') ?? '', page.url()).searchParams.get('bparams') ?? '';
+        expect(offered.split('|').pop()?.split(',')).toContain('png');
+
+        // What the list posts for a selected file.
+        await page.evaluate((uid) => {
+            globalThis.dispatchEvent(new MessageEvent('message', {
+                origin: globalThis.location.origin,
+                data: { actionName: 'typo3:elementBrowser:elementAdded', fieldName: 'nr_mcp_agent_fal_picker', value: String(uid) },
+            }));
+        }, fileUid);
+
+        await expect(panel.locator('.file-badge')).toContainText(/pattern.*\.png/);
+        await expect(panel.getByRole('status').filter({ hasText: 'The original file goes to the AI provider' })).toHaveCount(1);
+    });
+
     test('a PDF shows no notice', async ({ page }) => {
         const panel = await openChat(page);
         await attach(page, panel, PDF, /sample.*\.pdf/);
