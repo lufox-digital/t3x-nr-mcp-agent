@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrMcpAgent\Document;
 
 use finfo;
+use Throwable;
 use TYPO3\CMS\Core\Resource\File;
 
 /**
@@ -19,9 +20,14 @@ use TYPO3\CMS\Core\Resource\File;
  * text/markdown and photo.jfif as image/pjpeg. The upload checks what the
  * content is, and so do the extractors and the AI providers. Where nobody
  * reads the stored type, the content decides.
+ *
+ * A .txt file is plain text whatever format PHP recognises in it, such as
+ * text/csv for lines with commas: the file list offers it by its extension.
  */
 final readonly class AttachmentMimeType
 {
+    private const PLAIN_TEXT = 'text/plain';
+
     /**
      * @param list<string> $accepted
      *
@@ -34,9 +40,25 @@ final readonly class AttachmentMimeType
             return $stored;
         }
 
-        $path     = $file->getForLocalProcessing(false);
-        $detected = is_file($path) ? (new finfo(FILEINFO_MIME_TYPE))->file($path) : false;
+        try {
+            $path = $file->getForLocalProcessing(false);
+        } catch (Throwable) {
+            // The storage does not hand the file out, so nobody can read it.
+            return null;
+        }
 
-        return is_string($detected) && in_array($detected, $accepted, true) ? $detected : null;
+        if (!is_file($path)) {
+            return null;
+        }
+
+        $detected = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        if (is_string($detected) && in_array($detected, $accepted, true)) {
+            return $detected;
+        }
+
+        $isText = strtolower($file->getExtension()) === 'txt'
+            && (new finfo(FILEINFO_MIME_ENCODING))->file($path) !== 'binary';
+
+        return $isText && in_array(self::PLAIN_TEXT, $accepted, true) ? self::PLAIN_TEXT : null;
     }
 }

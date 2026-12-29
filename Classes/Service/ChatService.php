@@ -364,8 +364,22 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
     public function withholdsImage(File $file): bool
     {
         return $this->imagePolicy instanceof AltTextImagePolicyInterface
-            && str_starts_with($file->getMimeType(), self::IMAGE_MIME_TYPE_PREFIX)
-            && $this->imagePolicy->refusalForFile($file) instanceof AltTextImageRefusal;
+            && $this->imagePolicy->refusalForFile($file) instanceof AltTextImageRefusal
+            && ($this->isImage($file->getMimeType()) || $this->isImage($this->attachmentMimeType($file)));
+    }
+
+    private function isImage(string $mimeType): bool
+    {
+        return str_starts_with($mimeType, self::IMAGE_MIME_TYPE_PREFIX);
+    }
+
+    /** The type the attachment is read as: the stored one where nothing better is known. */
+    private function attachmentMimeType(File $file): string
+    {
+        return AttachmentMimeType::of($file, [
+            ...$this->uploadMimeTypeMap->mimeTypes(),
+            ...$this->documentExtractorRegistry->getAvailableMimeTypes(),
+        ]) ?? $file->getMimeType();
     }
 
     /**
@@ -2464,15 +2478,15 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                     $fileUid = is_numeric($msg['fileUid']) ? (int) $msg['fileUid'] : 0;
                 }
 
-                $file     = $this->resourceFactory->getFileObject($fileUid);
-                $mimeType = AttachmentMimeType::of($file, [
-                    ...$this->uploadMimeTypeMap->mimeTypes(),
-                    ...$this->documentExtractorRegistry->getAvailableMimeTypes(),
-                ]) ?? $file->getMimeType();
+                $file = $this->resourceFactory->getFileObject($fileUid);
                 // Every attachment is asked about, not only images: a document
                 // the provider reads natively carries its images along.
                 $refusal = $this->imagePolicy instanceof AltTextImagePolicyInterface ? $this->imagePolicy->refusalForFile($file) : null;
-                if ($refusal instanceof AltTextImageRefusal && str_starts_with($mimeType, self::IMAGE_MIME_TYPE_PREFIX)) {
+                // An SVG can read as text, so the stored type counts here too.
+                $mimeType = $refusal instanceof AltTextImageRefusal && $this->isImage($file->getMimeType())
+                    ? $file->getMimeType()
+                    : $this->attachmentMimeType($file);
+                if ($refusal instanceof AltTextImageRefusal && $this->isImage($mimeType)) {
                     $block = ['type' => 'text', 'text' => $this->withheldFile($refusal, true)];
                 } elseif ($refusal instanceof AltTextImageRefusal) {
                     $block = $this->extractedOrWithheld($mimeType, $file->getForLocalProcessing(false), $refusal, $provider);
@@ -2724,8 +2738,8 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             ];
         }
 
-        // Natively only in a format the provider names: Claude and Gemini read
-        // PDFs and no other document, so the rest goes as text (ADR-013).
+        // Natively only in a format the provider names. The rest goes as text
+        // (ADR-013).
         if ($nativeDocument
             && $provider instanceof DocumentCapableInterface
             && $provider->supportsDocuments()

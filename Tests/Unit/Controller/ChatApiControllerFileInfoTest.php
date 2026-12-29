@@ -192,6 +192,33 @@ class ChatApiControllerFileInfoTest extends TestCase
         self::assertSame('image/webp', $body['mimeType']);
     }
 
+    /**
+     * The privacy notice shows for a type that starts with image/, so the
+     * response names the type the file is read as and not the stored one.
+     */
+    #[Test]
+    public function fileInfoNamesTheTypeTheFileIsReadAs(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'nr_test_');
+        // The smallest PNG, a transparent pixel.
+        file_put_contents($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', true));
+        $file = $this->createMock(File::class);
+        $file->method('checkActionPermission')->with('read')->willReturn(true);
+        $file->method('getMimeType')->willReturn('application/octet-stream');
+        $file->method('getForLocalProcessing')->with(false)->willReturn($path);
+        $this->supportedFormats = ['png'];
+        $this->resourceFactory->method('getFileObject')->willReturn($file);
+
+        try {
+            $body = json_decode((string) $this->subject->fileInfo($this->makeRequest(['fileUid' => '42']))->getBody(), true);
+        } finally {
+            unlink($path);
+        }
+
+        self::assertIsArray($body);
+        self::assertSame('image/png', $body['mimeType'] ?? $body);
+    }
+
     /** Without a provider that sees images the list holds none, and a forged request gets none in. */
     #[Test]
     public function fileInfoRefusesAnImageThatTheProviderDoesNotTake(): void

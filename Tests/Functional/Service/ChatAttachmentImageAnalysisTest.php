@@ -192,12 +192,19 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
         match (pathinfo($name, PATHINFO_EXTENSION)) {
             'docx'  => $this->writeWordFile($path),
             'jfif'  => imagejpeg(imagecreatetruecolor(8, 8), $path),
-            default => file_put_contents($path, "# Opening hours\n\nMonday; 9 to 17\n"),
+            'csv'   => file_put_contents($path, "Day;From;To\nMonday;9;17\nTuesday;9;17\n"),
+            'txt'   => file_put_contents($path, "Day,From,To\nMonday,9,17\nTuesday,9,17\n"),
+            default => file_put_contents($path, "# Opening hours\n\nMonday, 9 to 17\n"),
         };
         $file = $this->get(ResourceFactory::class)->retrieveFileOrFolderObject('1:/news/' . $name);
         self::assertInstanceOf(File::class, $file);
 
-        self::assertSame($expected, $this->attachmentBlock($this->chat(), $this->conversation($file->getUid())));
+        $chat = $this->chat();
+        self::assertSame($expected, $this->attachmentBlock($chat, $this->conversation($file->getUid())));
+
+        // The privacy setting keeps images back, and text goes out as before.
+        $this->configure('contextOnly', '');
+        self::assertSame($expected === 'extracted' ? 'extracted' : 'withheld', $this->attachmentBlock($chat, $this->conversation($file->getUid())));
     }
 
     /**
@@ -228,11 +235,49 @@ final class ChatAttachmentImageAnalysisTest extends FunctionalTestCase
     public static function attachedFiles(): iterable
     {
         yield 'Word, which the provider does not read natively' => ['letter.docx', 'extracted'];
-        yield 'plain text' => ['notes.txt', 'extracted'];
+        yield 'a text file whose content reads as text/csv' => ['export.txt', 'extracted'];
         yield 'text without an extension' => ['README', 'extracted'];
         yield 'text stored as text/markdown' => ['notes.md', 'extracted'];
-        yield 'text stored as text/csv' => ['table.csv', 'extracted'];
+        yield 'text with semicolons stored as text/csv' => ['table.csv', 'extracted'];
         yield 'a JPEG stored as image/pjpeg' => ['photo.jfif', 'data:image/jpeg'];
+    }
+
+    /**
+     * The stored type and the content can disagree, and one of the two saying
+     * image is enough to keep the file back. An SVG as a drawing tool writes it
+     * can read as text/plain, so its source would go out as extracted text.
+     */
+    #[Test]
+    #[DataProvider('imagesWhoseStoredTypeAndContentDisagree')]
+    public function anImageStaysBackWhicheverOfTheTwoTypesSaysSo(string $name, string $storedType, string $analysed): void
+    {
+        $path = $this->instancePath . '/fileadmin/news/' . $name;
+        if (str_ends_with($name, '.svg')) {
+            file_put_contents($path, "<!-- Logo -->\n\n<svg\n  xmlns=\"http://www.w3.org/2000/svg\">\n  <text>Secret</text>\n</svg>\n");
+        } else {
+            imagepng(imagecreatetruecolor(8, 8), $path);
+        }
+
+        $file = $this->get(ResourceFactory::class)->retrieveFileOrFolderObject('1:/news/' . $name);
+        self::assertInstanceOf(File::class, $file);
+        $file->updateProperties(['mime_type' => $storedType]);
+        $chat = $this->chat();
+
+        self::assertSame($analysed, $this->attachmentBlock($chat, $this->conversation($file->getUid())));
+        self::assertFalse($chat->withholdsImage($file));
+
+        $this->configure('contextOnly', '');
+        self::assertSame('withheld', $this->attachmentBlock($chat, $this->conversation($file->getUid())));
+        self::assertTrue($chat->withholdsImage($file));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function imagesWhoseStoredTypeAndContentDisagree(): iterable
+    {
+        yield 'stored as an image, content reads as text' => ['logo.svg', 'image/svg+xml', 'extracted'];
+        yield 'stored as binary data, content is an image' => ['photo.bin', 'application/octet-stream', 'data:image/png'];
     }
 
     /** The positive direction: analysed and not excluded, the PDF goes as the provider's native document. */

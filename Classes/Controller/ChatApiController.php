@@ -74,6 +74,7 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
+use TYPO3\CMS\Core\Resource\Exception\IllegalFileExtensionException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderWritePermissionsException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientUserPermissionsException;
@@ -85,6 +86,7 @@ use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Validation\ResultException;
 
 final readonly class ChatApiController
 {
@@ -1347,13 +1349,12 @@ final readonly class ChatApiController
                     return new JsonResponse(['error' => self::ERROR_FILE_NOT_FOUND], 404);
                 }
 
-                $refusal = $this->refuseAttachment($file);
-                if ($refusal instanceof ResponseInterface) {
-                    return $refusal;
+                $fileMimeType = $this->acceptAttachment($file);
+                if ($fileMimeType instanceof ResponseInterface) {
+                    return $fileMimeType;
                 }
 
-                $fileName     = $file->getName();
-                $fileMimeType = $file->getMimeType();
+                $fileName = $file->getName();
             } catch (Exception) {
                 return new JsonResponse(['error' => self::ERROR_FILE_NOT_FOUND], 404);
             }
@@ -1699,6 +1700,9 @@ final readonly class ChatApiController
             // the decision inside addFile()/createFolder(). Answer it as the
             // refusal it is instead of letting it surface as a 500.
             return new JsonResponse(['error' => 'Not allowed to store files in the chat attachment folder'], 403);
+        } catch (IllegalFileExtensionException|ResultException) {
+            // Core stores no file whose name does not fit its content.
+            return new JsonResponse(['error' => 'The file name does not fit the content of the file'], 422);
         }
 
         return new JsonResponse([
@@ -1738,25 +1742,25 @@ final readonly class ChatApiController
             return new JsonResponse(['error' => 'Access denied'], 403);
         }
 
-        $refusal = $this->refuseAttachment($file);
-        if ($refusal instanceof ResponseInterface) {
-            return $refusal;
+        $mimeType = $this->acceptAttachment($file);
+        if ($mimeType instanceof ResponseInterface) {
+            return $mimeType;
         }
 
         return new JsonResponse([
             'fileUid'       => $file->getUid(),
             'name'          => $file->getName(),
-            'mimeType'      => $file->getMimeType(),
+            'mimeType'      => $mimeType,
             'size'          => $file->getSize(),
             'imageWithheld' => $this->chatService->withholdsImage($file),
         ]);
     }
 
     /**
-     * The refusal for a stored file the chat cannot take, or null. It takes
-     * what the upload takes.
+     * The MIME type the chat reads a stored file as, or the refusal of a file
+     * it cannot take.
      */
-    private function refuseAttachment(File $file): ?ResponseInterface
+    private function acceptAttachment(File $file): string|ResponseInterface
     {
         // Before the type, which may have to be read from the file itself.
         if ($file->getSize() > self::MAX_FILE_SIZE) {
@@ -1764,11 +1768,9 @@ final readonly class ChatApiController
         }
 
         $accepted = $this->acceptedMimeTypes($this->chatService->getProviderCapabilities()['supportedFormats']);
-        if (AttachmentMimeType::of($file, $accepted) === null) {
-            return new JsonResponse(['error' => 'Unsupported file type'], 422);
-        }
 
-        return null;
+        return AttachmentMimeType::of($file, $accepted)
+            ?? new JsonResponse(['error' => 'Unsupported file type'], 422);
     }
 
     /**
