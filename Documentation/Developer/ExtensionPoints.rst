@@ -35,17 +35,22 @@ code and the tests, and it can change in any version.
         -   Service alias
 
 The extension that registers one of them must require
-``netresearch/nr-mcp-agent`` in its ``composer.json``. TYPO3 then loads its
-services later, and a service alias of this extension can be replaced.
+``netresearch/nr-mcp-agent`` in its ``composer.json``, and in an installation
+without Composer ``nr_mcp_agent`` in the ``depends`` of its ``ext_emconf.php``.
+TYPO3 then loads its services later, and a service alias of this extension can
+be replaced.
 
 Add a document format
 =====================
 
 ``Netresearch\NrMcpAgent\Document\DocumentExtractorInterface`` turns a file
-into text before the message goes to the AI provider. The chat offers the file
-extensions of each extractor whose ``isAvailable()`` returns ``true``, and the
-upload accepts its MIME types. The first extractor that supports a MIME type
-is used.
+into text before the message goes to the AI provider. A format that the
+provider reads itself goes as the file, for example PDF with Claude and Gemini.
+
+The chat offers the file extensions of each extractor whose ``isAvailable()``
+returns ``true``, and the upload accepts its MIME types. The first extractor
+that supports a MIME type is used. The attachment menu itself appears only with
+a provider that sees images.
 
 ..  code-block:: php
     :caption: EXT:my_extension/Classes/Document/JsonExtractor.php
@@ -109,13 +114,18 @@ Offer other guided tours
 ``Netresearch\NrMcpAgent\Service\Assistant\GuidedSkillProviderInterface``
 returns the tours in the order in which the widget shows them. Without a
 replacement they come from the extension setting
-:confval:`dashboardGuidedSkills`. The identifier of a tour must be one that
-the chat can start.
+:confval:`dashboardGuidedSkills`.
+
+The widget shows each returned tour as it is. The identifier must be the full
+one that the chat can start: the uid of the skill source, a colon and the slug,
+for example ``3:seo-optimieren``. The uid differs between installations.
 
 ..  code-block:: yaml
     :caption: EXT:my_extension/Configuration/Services.yaml
 
     services:
+      MyVendor\MyExtension\Assistant\MyGuidedSkillProvider:
+        autowire: true
       Netresearch\NrMcpAgent\Service\Assistant\GuidedSkillProviderInterface:
         alias: MyVendor\MyExtension\Assistant\MyGuidedSkillProvider
 
@@ -123,9 +133,11 @@ Show other open points, or none
 ===============================
 
 ``Netresearch\NrMcpAgent\Service\Assistant\OpenPointReaderInterface`` returns
-the open points of the widget, newest first. The widget checks for each point
-that the user may see the page. ``NullOpenPointReader`` is part of this
-extension and returns none:
+the open points of the widget, newest first. The widget leaves out a point when
+the user may not work on its page in that language, when its skill has no title
+in ``locallang_dashboard.xlf``, or when the chat cannot start the skill.
+
+``NullOpenPointReader`` is part of this extension and returns none:
 
 ..  code-block:: yaml
     :caption: EXT:my_extension/Configuration/Services.yaml

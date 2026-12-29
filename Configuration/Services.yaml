@@ -12,8 +12,8 @@ services:
     # Registered in Services.php, and only when EXT:dashboard is installed.
     exclude: '../Classes/Dashboard/*'
 
-  # Seams of the AI assistant dashboard widgets. Each alias is the point to
-  # re-bind.
+  # Seams of the AI assistant dashboard widgets. The manual names the ones that
+  # another extension may replace (Documentation/Developer/ExtensionPoints.rst).
   # Open points come from the chat's store (OpenPointVisibility).
   Netresearch\NrMcpAgent\Service\Assistant\OpenPointReaderInterface:
     alias: Netresearch\NrMcpAgent\Service\Assistant\VisibleOpenPointReader
