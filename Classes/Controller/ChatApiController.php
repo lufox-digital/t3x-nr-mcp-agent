@@ -1346,6 +1346,11 @@ final readonly class ChatApiController
                     return new JsonResponse(['error' => self::ERROR_FILE_NOT_FOUND], 404);
                 }
 
+                $refusal = $this->refuseAttachment($file);
+                if ($refusal instanceof ResponseInterface) {
+                    return $refusal;
+                }
+
                 $fileName     = $file->getName();
                 $fileMimeType = $file->getMimeType();
             } catch (Exception) {
@@ -1654,15 +1659,7 @@ final readonly class ChatApiController
             return new JsonResponse(['error' => 'No file uploaded'], 400);
         }
 
-        $capabilities = $this->chatService->getProviderCapabilities();
-        // $capabilities['supportedFormats'] contains file extensions (e.g. 'png', 'jpg') because
-        // the frontend uses them for the <input accept> filter.  finfo returns MIME types, so we
-        // map extensions to MIME types before comparing — through the same UploadMimeTypeMap
-        // getProviderCapabilities() filters with, so the picker and this check cannot disagree.
-        $allowedMimeTypes = array_values(array_unique(array_merge(
-            $this->uploadMimeTypeMap->toMimeTypes($capabilities['supportedFormats']),
-            $this->documentExtractorRegistry->getAvailableMimeTypes(),
-        )));
+        $allowedMimeTypes = $this->acceptedMimeTypes($this->chatService->getProviderCapabilities()['supportedFormats']);
 
         if ($file->getSize() > self::MAX_FILE_SIZE) {
             return new JsonResponse(['error' => self::ERROR_FILE_TOO_LARGE], 400);
@@ -1740,18 +1737,9 @@ final readonly class ChatApiController
             return new JsonResponse(['error' => 'Access denied'], 403);
         }
 
-        // The file list offers the formats of the provider, so the check asks for
-        // the same ones as the upload: an image counts when the provider sees images.
-        $acceptedExtensions = [
-            ...$this->chatService->getProviderCapabilities()['supportedFormats'],
-            ...$this->documentExtractorRegistry->getAvailableExtensions(),
-        ];
-        if (!in_array($file->getExtension(), $acceptedExtensions, true)) {
-            return new JsonResponse(['error' => 'Unsupported file type'], 422);
-        }
-
-        if ($file->getSize() > self::MAX_FILE_SIZE) {
-            return new JsonResponse(['error' => self::ERROR_FILE_TOO_LARGE], 400);
+        $refusal = $this->refuseAttachment($file);
+        if ($refusal instanceof ResponseInterface) {
+            return $refusal;
         }
 
         return new JsonResponse([
@@ -1761,6 +1749,49 @@ final readonly class ChatApiController
             'size'          => $file->getSize(),
             'imageWithheld' => $this->chatService->withholdsImage($file),
         ]);
+    }
+
+    /**
+     * The refusal for a stored file the chat cannot take, or null.
+     *
+     * The file list offers files by their extension, and the upload accepts
+     * them by the MIME type whatever their name says, so a match of either one
+     * is enough.
+     */
+    private function refuseAttachment(File $file): ?ResponseInterface
+    {
+        $formats    = $this->chatService->getProviderCapabilities()['supportedFormats'];
+        $extensions = [...$formats, ...$this->documentExtractorRegistry->getAvailableExtensions()];
+        if (!in_array($file->getExtension(), $extensions, true)
+            && !in_array($file->getMimeType(), $this->acceptedMimeTypes($formats), true)
+        ) {
+            return new JsonResponse(['error' => 'Unsupported file type'], 422);
+        }
+
+        if ($file->getSize() > self::MAX_FILE_SIZE) {
+            return new JsonResponse(['error' => self::ERROR_FILE_TOO_LARGE], 400);
+        }
+
+        return null;
+    }
+
+    /**
+     * The formats are file extensions (e.g. 'png', 'jpg') because the frontend
+     * uses them for the <input accept> filter, and finfo returns MIME types.
+     * They are mapped through the same UploadMimeTypeMap that
+     * getProviderCapabilities() filters with, so the picker and this check
+     * cannot disagree.
+     *
+     * @param list<string> $formats
+     *
+     * @return list<string>
+     */
+    private function acceptedMimeTypes(array $formats): array
+    {
+        return array_values(array_unique(array_merge(
+            $this->uploadMimeTypeMap->toMimeTypes($formats),
+            $this->documentExtractorRegistry->getAvailableMimeTypes(),
+        )));
     }
 
     /**

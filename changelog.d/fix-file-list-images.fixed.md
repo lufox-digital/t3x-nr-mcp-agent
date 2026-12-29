@@ -1,1 +1,2 @@
-- The chat accepts an image from the file list when the AI provider sees images. The list offered these images, and the chat then answered "Unsupported file type". A file from the file list may have at most 20 MB, as an upload.
+- The chat accepts an image from the file list when the AI provider sees images. The list offered these images, and the chat then answered "Unsupported file type".
+- A file from the file list may have at most 20 MB, as an upload. The chat checks the type and the size also when the message is sent.
