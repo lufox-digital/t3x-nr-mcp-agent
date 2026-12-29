@@ -1,6 +1,6 @@
 {
     "name": "netresearch/nr-mcp-agent",
-    "description": "AI Chat - AI chat assistant for the TYPO3 backend, using nr-llm and an MCP server for tool calling.",
+    "description": "AI Chat - AI chat assistant for the TYPO3 backend, using nr-llm and an MCP server for tool calling. Needs a Composer-based TYPO3 installation.",
     "license": "GPL-2.0-or-later",
     "type": "typo3-cms-extension",
     "keywords": [
