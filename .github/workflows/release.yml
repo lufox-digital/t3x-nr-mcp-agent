@@ -24,5 +24,7 @@ jobs:
       # workflow does not notify it. Remove a skip when its channel is set up.
       skip-packagist: true
       skip-docs: true
+      # TER lists the keywords of composer.json as tags.
+      derive-tags-from-composer: true
     secrets:
       TYPO3_TER_ACCESS_TOKEN: ${{ secrets.TYPO3_TER_ACCESS_TOKEN }}
