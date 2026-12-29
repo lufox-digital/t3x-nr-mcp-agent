@@ -19,6 +19,8 @@ use TYPO3\CMS\Core\Resource\FileReference;
  * in the chat (ChatService, its upload formats included). "Nur Kontext
  * verwenden" sends no image, and no file from a folder whose images are
  * never sent goes as it is (ImageAnalysisPolicy).
+ *
+ * @internal
  */
 interface AltTextImagePolicyInterface
 {

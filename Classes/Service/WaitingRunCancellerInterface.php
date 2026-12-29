@@ -20,6 +20,8 @@ use Netresearch\NrLlm\Domain\ValueObject\AiActorContext;
  * `AgentRuntimeInterface::cancelIfWaiting()` (nr-llm PR 1024). A chat service
  * built without a canceller reads the run's status and calls `cancel()`,
  * which settles a run in any state that has not finished.
+ *
+ * @internal
  */
 interface WaitingRunCancellerInterface
 {

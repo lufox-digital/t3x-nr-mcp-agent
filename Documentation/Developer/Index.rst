@@ -14,5 +14,6 @@ Developer information
     Architecture
     AgentLoop
     Commands
+    ExtensionPoints
     Testing
     ADR/Index

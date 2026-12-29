@@ -27,6 +27,8 @@ namespace Netresearch\NrMcpAgent\Service\Assistant;
  *   suggested language: content-edit permission, not locked for editing,
  *   a language they may edit and the page's site has.
  * - A tour the provider has no checks for gets its open points only.
+ *
+ * @internal
  */
 interface PageSuggestionProviderInterface
 {

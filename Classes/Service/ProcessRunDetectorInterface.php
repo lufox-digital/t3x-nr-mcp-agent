@@ -19,6 +19,8 @@ use Netresearch\NrMcpAgent\Domain\Model\Conversation;
  * (ADR-018). Nothing in this extension implements it yet: a conversation
  * learns which skill it runs when it is started with one, and that is where
  * an implementation belongs. Without one, no conversation is a process run.
+ *
+ * @internal
  */
 interface ProcessRunDetectorInterface
 {

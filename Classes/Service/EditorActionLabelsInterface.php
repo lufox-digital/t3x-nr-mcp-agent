@@ -17,6 +17,8 @@ namespace Netresearch\NrMcpAgent\Service;
  * translatable label per writing tool, written for an editor rather than for
  * the model. A tool without one is simply absent, and the card then falls
  * back to a generic wording.
+ *
+ * @internal
  */
 interface EditorActionLabelsInterface
 {
