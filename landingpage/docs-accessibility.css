@@ -6,7 +6,8 @@
  * OS preference while the manual still uses light surfaces. */
 .breadcrumb-item.active,
 .page-main figcaption,
-.page-main figcaption p {
+.page-main figcaption p,
+.code-block-caption .caption-text {
     color: light-dark(#4D4F57, #D3D8DF);
 }
 
