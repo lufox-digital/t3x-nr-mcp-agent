@@ -10,7 +10,7 @@ import {conversationTitle, conversationTooltip, filterConversations, listedConve
 import {conversationListStyles, conversationTime, renderConversationSummary, renderStatusIcon} from '@netresearch/nr-mcp-agent/conversation-list.js';
 import {markdownStyles} from '@netresearch/nr-mcp-agent/markdown-styles.js';
 import {themeStyles} from '@netresearch/nr-mcp-agent/theme.js';
-import {AVATAR_ASSISTANT, AVATAR_USER, ICON_PAPERCLIP, ICON_SEND, ICON_COMPOSE, ICON_MINIMIZE, ICON_MAXIMIZE, ICON_RESTORE, ICON_CLOSE, ICON_COLUMN, ICON_POPOUT, ICON_CHEVRON_DOWN, ICON_UPLOAD, ICON_DOWNLOAD, ICON_INSTRUCTIONS, ICON_ACTIVITY, ICON_APPROVAL} from '@netresearch/nr-mcp-agent/icons.js';
+import {AVATAR_ASSISTANT, AVATAR_USER, ICON_PAPERCLIP, ICON_SEND, ICON_COMPOSE, ICON_MINIMIZE, ICON_MAXIMIZE, ICON_RESTORE, ICON_CLOSE, ICON_COLUMN, ICON_POPOUT, ICON_CHEVRON_DOWN, ICON_UPLOAD, ICON_DOWNLOAD, ICON_RENAME, ICON_INSTRUCTIONS, ICON_ACTIVITY, ICON_APPROVAL} from '@netresearch/nr-mcp-agent/icons.js';
 import {COLUMN_DEFAULT_WIDTH, COLUMN_MIN_WIDTH, LAYOUT, clampColumnWidth, columnMaxWidth, findColumnMount, markColumnMount, readColumnWidth, readLayoutPreference, saveColumnWidth, saveLayoutPreference, readFoldedModuleMenu, saveFoldedModuleMenu, setModuleMenuOpen, splitterKeyWidth} from '@netresearch/nr-mcp-agent/chat-column.js';
 import {chatActivityStyles, renderActivity} from '@netresearch/nr-mcp-agent/chat-activity.js';
 import {chatGuidedStyles, renderEndTour, renderReadOnlyNotice, renderHighlightAnnouncement, renderPageChange, renderPageChoice, renderProgress, renderRoundLimit, renderTourEnd, sendHighlight} from '@netresearch/nr-mcp-agent/chat-guided.js';
@@ -2870,6 +2870,13 @@ export class AiChatPanel extends LitElement {
                     ` : nothing}
                     ${this.chat.activeUid ? html`
                         <button class="btn-icon conv-tab-action"
+                                data-action="rename"
+                                @click=${() => { this._renamingUid = this.chat.activeUid; }}
+                                title="${lll('conversations.rename')}"
+                                aria-label="${lll('conversations.rename')}">${ICON_RENAME(14)}</button>
+                    ` : nothing}
+                    ${this.chat.activeUid ? html`
+                        <button class="btn-icon conv-tab-action"
                                 data-action="export"
                                 ?disabled=${!this.chat.canExport()}
                                 @click=${() => this._exportConversation()}
@@ -3023,13 +3030,14 @@ export class AiChatPanel extends LitElement {
                 ${renderStatusIcon(c.status)}
                 ${isRenaming ? html`
                     <input class="tab-rename-input"
+                           aria-label="${lll('conversations.rename')}"
                            maxlength="${TITLE_MAX_LENGTH}"
                            .value=${c.fullTitle || title}
                            @click=${(e) => e.stopPropagation()}
                            @keydown=${(e) => {
                                e.stopPropagation();
-                               if (e.key === 'Enter') { e.preventDefault(); this._commitRename(c.uid, e.target.value); }
-                               if (e.key === 'Escape') { this._renamingUid = null; }
+                               if (e.key === 'Enter') { e.preventDefault(); this._commitRename(c.uid, e.target.value); this._focusRenameButton(); }
+                               if (e.key === 'Escape') { this._renamingUid = null; this._focusRenameButton(); }
                            }}
                            @blur=${(e) => this._commitRename(c.uid, e.target.value)}
                            ${ref(this._renameInputRef)}
@@ -3051,6 +3059,12 @@ export class AiChatPanel extends LitElement {
     // not on every re-render (an inline arrow would be a new reference each render).
     _renameInputRef(el) {
         if (el) requestAnimationFrame(() => { el.focus(); el.select(); });
+    }
+
+    // Enter and Escape remove the field that has the focus. Leaving the field
+    // with Tab or a click ends the edit too, but there the focus has a new place.
+    _focusRenameButton() {
+        this.updateComplete.then(() => this.renderRoot?.querySelector('[data-action="rename"]')?.focus());
     }
 
     _commitRename(uid, value) {

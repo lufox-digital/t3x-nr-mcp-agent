@@ -197,6 +197,65 @@ describe('the panel', () => {
         expect(input.getAttribute('maxlength')).toBe('255');
     });
 
+    describe('renaming the open conversation from its button', () => {
+        /** The panel with the edit open, started from the button as Enter or Space on it does. */
+        async function renaming() {
+            const el = await render('../../Resources/Public/JavaScript/ai-chat-panel.js', 'ai-chat-panel', 'expanded');
+            el.chat.handleRename = jest.fn();
+            const button = el.shadowRoot.querySelector('button[data-action="rename"]');
+            expect(button?.getAttribute('aria-label')).toBe('conversations.rename');
+            button.focus();
+            button.click();
+            await el.updateComplete;
+            // The field takes the focus on the next frame.
+            await new Promise(r => requestAnimationFrame(r));
+            const input = el.shadowRoot.querySelector('.conv-tab.active .tab-rename-input');
+            expect(input).not.toBeNull();
+            expect(el.shadowRoot.activeElement).toBe(input);
+            expect(input.getAttribute('aria-label')).toBe('conversations.rename');
+
+            return {el, button, input};
+        }
+
+        async function press(el, input, key) {
+            input.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, composed: true, cancelable: true}));
+            await el.updateComplete;
+            await Promise.resolve();
+        }
+
+        test('Enter saves the name and gives the focus back to the button', async () => {
+            const {el, button, input} = await renaming();
+            input.value = 'Meine Prüfung';
+            await press(el, input, 'Enter');
+
+            expect(el.chat.handleRename.mock.calls).toEqual([[7, 'Meine Prüfung']]);
+            expect(el.shadowRoot.querySelector('.tab-rename-input')).toBeNull();
+            expect(el.shadowRoot.activeElement).toBe(button);
+        });
+
+        test('Escape saves nothing and gives the focus back to the button', async () => {
+            const {el, button, input} = await renaming();
+            input.value = 'Meine Prüfung';
+            await press(el, input, 'Escape');
+
+            expect(el.chat.handleRename).not.toHaveBeenCalled();
+            expect(el.shadowRoot.querySelector('.tab-rename-input')).toBeNull();
+            expect(el.shadowRoot.activeElement).toBe(button);
+        });
+
+        test('leaving the field saves the name and leaves the focus where it went', async () => {
+            const {el, input} = await renaming();
+            const next = el.shadowRoot.querySelector('.conv-tab-new');
+            input.value = 'Meine Prüfung';
+            next.focus();
+            await el.updateComplete;
+            await Promise.resolve();
+
+            expect(el.chat.handleRename.mock.calls).toEqual([[7, 'Meine Prüfung']]);
+            expect(el.shadowRoot.activeElement).toBe(next);
+        });
+    });
+
     test('a tab shows the status icon and the title, the rest in its tooltip', async () => {
         const el = await render('../../Resources/Public/JavaScript/ai-chat-panel.js', 'ai-chat-panel', 'expanded');
         const tabs = [...el.shadowRoot.querySelectorAll('.conv-tablist [role="tab"]')];
