@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: Lufox Digital GmbH
+
+name: Sync TER manual link
+
+# Started by hand: sets the "External manual" field of the TER listing. The
+# manual is not on docs.typo3.org, so TER shows no link without it.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/sync-ter-manual.yml@main
+    permissions:
+      contents: read
+    with:
+      extension-key: nr_mcp_agent
+      manual-url: https://lufox-digital.github.io/t3x-nr-mcp-agent/docs/
+    secrets:
+      TYPO3_TER_ACCESS_TOKEN: ${{ secrets.TYPO3_TER_ACCESS_TOKEN }}
