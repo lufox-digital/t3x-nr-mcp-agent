@@ -40,15 +40,22 @@ configured.
 Composer installation
 =====================
 
+..  attention::
+
+    nr_mcp_agent requires a Composer-based TYPO3 installation. Installing it
+    through the Extension Manager (classic mode) is not supported: it needs
+    PHP libraries such as ``smalot/pdfparser``, and the TER package contains
+    no ``vendor/`` directory.
+
 ..  code-block:: bash
 
     composer require netresearch/nr-mcp-agent
 
-After installation, run the database migrations:
+After installation, create the database tables:
 
 ..  code-block:: bash
 
-    vendor/bin/typo3 database:updateschema
+    vendor/bin/typo3 extension:setup
 
 Upgrading
 =========
@@ -59,7 +66,7 @@ ships a wizard and names it in the changelog:
 
 ..  code-block:: bash
 
-    vendor/bin/typo3 database:updateschema
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 upgrade:list
     vendor/bin/typo3 upgrade:run
 
@@ -155,7 +162,7 @@ development:
     cd t3x-nr-mcp-agent
     ddev start
     ddev composer install
-    ddev typo3 database:updateschema
+    ddev typo3 extension:setup
 
 The extension is symlinked into the TYPO3 installation
 automatically via the Composer ``typo3/cms`` extra

@@ -7,7 +7,7 @@
 
 $EM_CONF[$_EXTKEY] = [
     'title' => 'AI Chat',
-    'description' => 'AI chat assistant for the TYPO3 backend, using nr-llm and an MCP server for tool calling.',
+    'description' => 'AI chat assistant for the TYPO3 backend, using nr-llm and an MCP server for tool calling. Needs a Composer-based TYPO3 installation.',
     'category' => 'module',
     'version' => '0.40.2',
     'state' => 'alpha',

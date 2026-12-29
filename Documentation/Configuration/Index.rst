@@ -342,7 +342,8 @@ yields ``report_01.pdf``; if the file of that name has identical content,
 the existing one is returned instead of a copy. Where the user may not
 write, the upload is refused with ``403`` rather than failing as a server
 error — the file mounts and permissions of the logged-in backend user
-apply throughout.
+apply when a file is uploaded or chosen. An attached file stays part of its
+conversation, also when the user loses access to the file later.
 
 ..  confval:: attachmentFolder
     :type: string

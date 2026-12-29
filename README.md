@@ -78,11 +78,16 @@ If not installed, XLSX files will be rejected at upload time with a 422 response
 
 ## Quick Start
 
+> [!WARNING]
+> nr_mcp_agent requires a Composer-based TYPO3 installation. Installing it through the
+> Extension Manager (classic mode) is not supported: it needs PHP libraries such as
+> `smalot/pdfparser`, and the TER package contains no `vendor/` directory.
+
 1. Install the extension:
 
    ```bash
    composer require netresearch/nr-mcp-agent
-   vendor/bin/typo3 database:updateschema
+   vendor/bin/typo3 extension:setup
    ```
 
    This also installs EXT:filelist (`typo3/cms-filelist`); the file picker
@@ -103,7 +108,7 @@ git clone https://github.com/lufox-digital/t3x-nr-mcp-agent.git
 cd t3x-nr-mcp-agent
 ddev start
 ddev composer install
-ddev typo3 database:updateschema
+ddev typo3 extension:setup
 ```
 
 Run quality checks:
