@@ -16,7 +16,7 @@
  * fixed.
  */
 
-import {describe, test, expect, beforeAll} from '@jest/globals';
+import {describe, test, expect, beforeAll, afterEach} from '@jest/globals';
 
 const VIEWPORT = {width: 1440, height: 900};
 
@@ -85,6 +85,62 @@ describe('panel positioning', () => {
                 expect(visibleWidth).toBeGreaterThanOrEqual(MIN_VISIBLE);
                 expect(visibleHeight).toBeGreaterThanOrEqual(MIN_VISIBLE);
             }
+        }
+    });
+});
+
+describe('minimized', () => {
+    /** Where the panel is drawn, from its inline styles. */
+    const place = () => Object.fromEntries(['top', 'left', 'right', 'bottom', 'width', 'height'].map((name) => [name, panel.style[name]]));
+
+    afterEach(async () => {
+        Object.defineProperty(window, 'innerWidth', {value: VIEWPORT.width, configurable: true});
+        Object.assign(panel, {state: 'hidden', _posX: null, _posY: null});
+        await panel.updateComplete;
+    });
+
+    test('the floating panel goes to the bottom right corner, wherever it stood', async () => {
+        Object.assign(panel, {state: 'expanded', _posX: 300, _posY: 200});
+        await panel.updateComplete;
+
+        panel.collapse();
+        await panel.updateComplete;
+
+        expect(place()).toEqual({top: '', left: '', right: '24px', bottom: '24px', width: '360px', height: '36px'});
+    });
+
+    test('it returns to where it stood', async () => {
+        Object.assign(panel, {state: 'expanded', _posX: 300, _posY: 200});
+        await panel.updateComplete;
+        const before = place();
+
+        panel.collapse();
+        await panel.updateComplete;
+        panel.expand();
+        await panel.updateComplete;
+
+        expect(place()).toEqual(before);
+        expect(before).toMatchObject({top: '200px', left: '300px', right: '', bottom: ''});
+    });
+
+    test('it fits into a window narrower than the bar', async () => {
+        Object.defineProperty(window, 'innerWidth', {value: 320, configurable: true});
+
+        panel.collapse();
+        await panel.updateComplete;
+
+        expect(place()).toMatchObject({right: '24px', width: '272px'});
+    });
+
+    test('in its own window it still fills that window', async () => {
+        panel._pipWindow = {};
+        try {
+            panel.collapse();
+            await panel.updateComplete;
+
+            expect(place()).toEqual({top: '0px', left: '0px', right: '', bottom: '', width: '100%', height: '100%'});
+        } finally {
+            panel._pipWindow = null;
         }
     });
 });

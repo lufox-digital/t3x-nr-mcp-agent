@@ -35,6 +35,9 @@ const DEFAULT_WIDTH = 480;
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 120;
 const COLLAPSED_HEIGHT = 36;
+// The minimized panel's corner and width, as the stylesheet has them for the column.
+const COLLAPSED_MARGIN = 24;
+const COLLAPSED_WIDTH = 360;
 // How much of the panel must stay on screen when it is pushed off an edge —
 // enough of the header to grab and drag it back.
 const MIN_VISIBLE = 64;
@@ -1277,14 +1280,15 @@ export class AiChatPanel extends LitElement {
             return;
         }
 
+        // Minimized, it sits in the bottom right corner like the minimized
+        // column; _posX and _posY keep the place it returns to.
         if (this.state === STATES.COLLAPSED) {
-            const pos = this._constrainPosition(this._getPosition().x, this._getPosition().y);
-            this.style.top = pos.y + 'px';
-            this.style.left = pos.x + 'px';
-            this.style.width = this._width + 'px';
+            this.style.top = '';
+            this.style.left = '';
+            this.style.right = COLLAPSED_MARGIN + 'px';
+            this.style.bottom = COLLAPSED_MARGIN + 'px';
+            this.style.width = Math.min(COLLAPSED_WIDTH, window.innerWidth - 2 * COLLAPSED_MARGIN) + 'px';
             this.style.height = COLLAPSED_HEIGHT + 'px';
-            this.style.right = '';
-            this.style.bottom = '';
             return;
         }
 
@@ -1979,7 +1983,7 @@ export class AiChatPanel extends LitElement {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const w = this._width;
-        const h = this.state === STATES.COLLAPSED ? COLLAPSED_HEIGHT : this._height;
+        const h = this._height;
 
         x = Math.max(MIN_VISIBLE - w, Math.min(x, vw - MIN_VISIBLE));
         y = Math.max(0, Math.min(y, vh - MIN_VISIBLE));
