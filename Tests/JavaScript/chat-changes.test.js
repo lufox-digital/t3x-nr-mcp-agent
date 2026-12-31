@@ -13,7 +13,7 @@
  */
 
 import {describe, test, expect, beforeEach, jest} from '@jest/globals';
-import {changeBadges, openInContentFrame} from '../../Resources/Public/JavaScript/chat-changes.js';
+import {changeBadges, chatChangesStyles, openInContentFrame} from '../../Resources/Public/JavaScript/chat-changes.js';
 
 const SURFACES = [
     {name: 'chat-app (full page)', module: '../../Resources/Public/JavaScript/chat-app.js', tag: 'nr-chat-app', open: false},
@@ -292,6 +292,12 @@ const PROPOSAL_LINK = {
     linkText: 'Vorschau von „Home“ mit der vorgeschlagenen Änderung öffnen (öffnet ein neues Fenster)',
     notices: ['Erster Hinweis.', 'Zweiter Hinweis.'],
 };
+
+// jsdom lays nothing out: a page title with a long word would run out of the
+// narrow panel and be cut off there.
+test('a long word in the card is broken at its edge', () => {
+    expect(chatChangesStyles.cssText).toMatch(/\.approval-call, \.call-proposal \{ overflow-wrap: anywhere; \}/);
+});
 
 describe.each(SURFACES)('the stored proposal, $name', ({module, tag, open}) => {
     beforeEach(() => {
