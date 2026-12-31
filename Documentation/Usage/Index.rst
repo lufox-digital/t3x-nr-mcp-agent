@@ -878,7 +878,8 @@ chat module.
 
 **Improve a page**
     One row per guided tour (by default *Optimise SEO* and *Improve
-    content*). A row opens the page module and starts the tour in the chat
+    content*), with the description of its skill below the name when it has
+    one. A row opens the page module and starts the tour in the chat
     beside it; the tour asks for the page, which you choose in the page tree
     and confirm with **Check this page**.
 

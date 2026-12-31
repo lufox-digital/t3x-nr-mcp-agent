@@ -1,0 +1,1 @@
+- The dashboard widget "Improve a page" shows the description of the skill below the name of each guided tour.
