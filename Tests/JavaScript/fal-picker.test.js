@@ -168,6 +168,47 @@ describe('_openFalPicker', () => {
         expect(ctrl._falPickerOverlay).toBeNull();
     });
 
+    describe('a file chosen in the picker', () => {
+        /** Open the picker, choose a file and wait until its lookup has settled. */
+        async function choose(ctrl) {
+            globalThis.TYPO3 = {settings: {Wizards: {elementBrowserUrl: '/typo3/wizard/browse?token=x'}}};
+            ctrl._openFalPicker();
+            globalThis.dispatchEvent(new MessageEvent('message', {
+                origin: globalThis.location.origin,
+                data: {
+                    actionName: 'typo3:elementBrowser:elementAdded',
+                    fieldName: 'nr_mcp_agent_fal_picker',
+                    value: '42',
+                    label: 'doc.pdf',
+                },
+            }));
+            await new Promise(resolve => { setTimeout(resolve, 0); });
+        }
+
+        test('is attached to the message', async () => {
+            const ctrl = makeController(makeHost());
+            ctrl._api.getFileInfo.mockResolvedValue({
+                fileUid: 42, name: 'doc.pdf', mimeType: 'application/pdf', size: 1024, imageWithheld: false,
+            });
+
+            await choose(ctrl);
+
+            expect(ctrl.pendingFile).toEqual({
+                fileUid: 42, name: 'doc.pdf', mimeType: 'application/pdf', imageWithheld: false,
+            });
+        });
+
+        test('that cannot be read shows the reason', async () => {
+            const ctrl = makeController(makeHost());
+            ctrl._api.getFileInfo.mockRejectedValue(new Error('File not found'));
+
+            await choose(ctrl);
+
+            expect(ctrl.issues).toEqual(['File not found']);
+            expect(ctrl.pendingFile).toBeNull();
+        });
+    });
+
     test('postMessage with table_uid format (sys_file_42) extracts numeric uid 42', () => {
         globalThis.TYPO3 = {settings: {Wizards: {elementBrowserUrl: '/typo3/wizard/browse?token=x'}}};
 
