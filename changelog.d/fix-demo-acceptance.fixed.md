@@ -1,0 +1,1 @@
+- The dashboard widget "Edit a page" shows no button to a user who may change neither pages nor content elements, and says why. The backend group field "Dashboard widgets" takes the widget off the dashboard.

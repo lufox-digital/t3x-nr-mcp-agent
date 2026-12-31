@@ -192,6 +192,10 @@
                 <source>Choose a page to edit</source>
                 <target>Seite zum Bearbeiten auswählen</target>
             </trans-unit>
+            <trans-unit id="editPage.notAllowed" resname="editPage.notAllowed">
+                <source>I can’t change pages for you here, because you may not edit them. Your administrator can give you the right.</source>
+                <target>Seiten kann ich hier nicht für dich ändern, weil du sie nicht bearbeiten darfst. Deine Administration kann dir das Recht geben.</target>
+            </trans-unit>
             <trans-unit id="create.title" resname="create.title">
                 <source>Create content</source>
                 <target>Inhalte erstellen</target>

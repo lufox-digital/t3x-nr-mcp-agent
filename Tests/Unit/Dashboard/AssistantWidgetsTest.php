@@ -34,11 +34,13 @@ use Netresearch\NrMcpAgent\Service\Assistant\QuickTask;
 use Netresearch\NrMcpAgent\Service\Assistant\QuickTaskProviderInterface;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillResolverInterface;
 use Netresearch\NrMcpAgent\Tests\Unit\Service\Assistant\SkillLabelsStub;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Page\PageRenderer;
@@ -54,6 +56,12 @@ final class AssistantWidgetsTest extends TestCase
     use SkillLabelsStub;
 
     private const LABELS = ['skill.seo-optimieren.title' => 'SEO optimieren', 'skill.inhalt-verbessern.title' => 'Inhalt verbessern'];
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['BE_USER']);
+        parent::tearDown();
+    }
 
     private function chatAccess(bool $available): ChatToolbarItem
     {
@@ -175,7 +183,7 @@ final class AssistantWidgetsTest extends TestCase
         self::assertSame(['available' => false, 'rows' => []], $this->tasks(false, $tasks)->templateVariables());
         self::assertSame(['available' => false, 'intro' => '', 'tiles' => [], 'points' => []], $this->recommendations(false, $reader, $pages, ['count' => 3, 'pages' => 1, 'records' => 0], $descriptions)->templateVariables());
         self::assertSame(['available' => false, 'form' => null, 'idPrefix' => ''], $this->prompt(false)->templateVariables());
-        self::assertSame(['available' => false, 'uri' => ''], (new EditPageWidget($this->createMock(WidgetConfigurationInterface::class), $this->viewFactory(), $this->chatAccess(false), $this->uriBuilder()))->templateVariables());
+        self::assertSame(['available' => false, 'mayEdit' => false, 'uri' => ''], (new EditPageWidget($this->createMock(WidgetConfigurationInterface::class), $this->viewFactory(), $this->chatAccess(false), $this->uriBuilder()))->templateVariables());
         self::assertSame(['available' => false, 'types' => [], 'uri' => ''], (new CreateContentWidget($this->createMock(WidgetConfigurationInterface::class), $this->viewFactory(), $this->chatAccess(false), $types, $this->uriBuilder()))->templateVariables());
         self::assertSame(['available' => false, 'checks' => []], (new WebsiteCheckWidget($this->createMock(WidgetConfigurationInterface::class), $this->viewFactory(), $this->chatAccess(false), $this->createMock(MissingAltTextList::class), $this->chatStart(), $descriptions))->templateVariables());
     }
@@ -268,11 +276,33 @@ final class AssistantWidgetsTest extends TestCase
 
     /** "Edit a page" links to the page module, the way in without the chat panel. */
     #[Test]
-    public function editAPageLinksToThePageModule(): void
+    #[DataProvider('usersOfThePageModule')]
+    public function editAPageLinksToThePageModuleForWhomeverMayChangePagesOrContent(bool $admin, string $tablesModify, bool $mayEdit): void
     {
+        $user = $this->createMock(BackendUserAuthentication::class);
+        $user->method('isAdmin')->willReturn($admin);
+        $user->method('check')->willReturnCallback(
+            static fn (string $type, mixed $value): bool => $type === 'tables_modify' && in_array($value, explode(',', $tablesModify), true),
+        );
+        $GLOBALS['BE_USER'] = $user;
+
         $widget = new EditPageWidget($this->createMock(WidgetConfigurationInterface::class), $this->viewFactory(), $this->chatAccess(true), $this->uriBuilder());
 
-        self::assertSame(['available' => true, 'uri' => '/web_layout?token=t'], $widget->templateVariables());
+        self::assertSame(['available' => true, 'mayEdit' => $mayEdit, 'uri' => '/web_layout?token=t'], $widget->templateVariables());
+    }
+
+    /**
+     * @return iterable<string, array{bool, string, bool}>
+     */
+    public static function usersOfThePageModule(): iterable
+    {
+        yield 'an administrator' => [true, '', true];
+
+        yield 'an editor of pages' => [false, 'pages', true];
+
+        yield 'an editor of content elements' => [false, 'tt_content', true];
+
+        yield 'a user who may change other records only' => [false, 'sys_category', false];
     }
 
     /** "Create content" offers the kinds the provider names, and the chat module as the way in. */

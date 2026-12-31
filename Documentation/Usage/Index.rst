@@ -847,7 +847,11 @@ chat module.
 **Edit a page**
     **Choose a page to edit** opens the page module with a new chat beside
     it. Choose the page in the page tree; the chat follows it, and whatever
-    you then ask is about that page.
+    you then ask is about that page. A user who may change neither pages nor
+    content elements (*Tables (modify)* of the backend group) reads that
+    instead of getting the button. TYPO3 takes the widget itself off a
+    dashboard only by the backend group: leave it out under *Dashboard
+    widgets* (field ``availableWidgets``) for groups that only read.
 
 **Create content**
     One button per kind of content the assistant can create for you: **New

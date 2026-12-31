@@ -145,6 +145,9 @@
             <trans-unit id="editPage.action" resname="editPage.action">
                 <source>Choose a page to edit</source>
             </trans-unit>
+            <trans-unit id="editPage.notAllowed" resname="editPage.notAllowed">
+                <source>I can’t change pages for you here, because you may not edit them. Your administrator can give you the right.</source>
+            </trans-unit>
             <trans-unit id="create.title" resname="create.title">
                 <source>Create content</source>
             </trans-unit>

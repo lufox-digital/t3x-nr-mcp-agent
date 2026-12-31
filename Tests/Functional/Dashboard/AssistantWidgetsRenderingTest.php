@@ -275,6 +275,22 @@ final class AssistantWidgetsRenderingTest extends FunctionalTestCase
     }
 
     /**
+     * A user who may change neither pages nor content elements gets the
+     * reason instead of a button that leads nowhere for them.
+     */
+    #[Test]
+    public function editAPageOffersNoButtonToAUserWhoMayNotEditAndExplainsWhy(): void
+    {
+        $GLOBALS['BE_USER']                                 = $this->setUpBackendUser(3);
+        $GLOBALS['BE_USER']->groupData['available_widgets'] = 'nrMcpAgentEditPage';
+
+        $html = $this->renderFromRegistry('nrMcpAgentEditPage');
+
+        self::assertStringNotContainsString('<a ', $html);
+        self::assertStringContainsString('<p class="nr-mcp-agent-intro">I can’t change pages for you here, because you may not edit them. Your administrator can give you the right.</p>', $html);
+    }
+
+    /**
      * No tool to create pages or news is enabled on this installation, so
      * "Create content" offers no button and says who can change that.
      */
