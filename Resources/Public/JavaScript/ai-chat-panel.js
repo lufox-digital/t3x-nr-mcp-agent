@@ -6,7 +6,7 @@ import {unsafeHTML} from 'lit/directives/unsafe-html.js';
 import {ref} from 'lit/directives/ref.js';
 import {lll} from '@typo3/core/lit-helper.js';
 import {ChatCoreController, downloadTextFile, statusLabel, statusTone} from '@netresearch/nr-mcp-agent/chat-core.js';
-import {conversationTitle, conversationTooltip, filterConversations, listedConversations, splitConversationTabs} from '@netresearch/nr-mcp-agent/conversation-tabs.js';
+import {TAB_GAP, TAB_MIN_WIDTH, VISIBLE_TAB_COUNT, conversationTitle, conversationTooltip, filterConversations, listedConversations, splitConversationTabs, tabsThatFit} from '@netresearch/nr-mcp-agent/conversation-tabs.js';
 import {conversationListStyles, conversationTime, renderConversationSummary, renderStatusIcon} from '@netresearch/nr-mcp-agent/conversation-list.js';
 import {markdownStyles} from '@netresearch/nr-mcp-agent/markdown-styles.js';
 import {themeStyles} from '@netresearch/nr-mcp-agent/theme.js';
@@ -91,6 +91,7 @@ export class AiChatPanel extends LitElement {
         _moreOpen: {state: true},
         _moreQuery: {state: true},
         _moreIndex: {state: true},
+        _tabLimit: {state: true},
     };
 
     static styles = [themeStyles, markdownStyles, chatEditingStyles, chatActivityStyles, chatGuidedStyles, chatReplyOptionsStyles, chatSlashStyles, chatProposalStyles, chatOutcomesStyles, chatChangesStyles, chatAltTextStyles, contextChipsStyles, imageNoticeStyles, conversationListStyles, css`
@@ -368,7 +369,7 @@ export class AiChatPanel extends LitElement {
             overflow: hidden;
         }
         .conv-tab {
-            flex: 0 1 auto;
+            flex: 0 4 auto;
             min-width: 0;
             display: flex;
             align-items: center;
@@ -386,13 +387,21 @@ export class AiChatPanel extends LitElement {
             transition: background 0.1s, color 0.1s;
             line-height: 1.3;
         }
+        /* The row shows only as many tabs as have this room (_fitTabs()); the
+           only one takes what a very narrow row leaves. */
+        .conv-tablist .conv-tab:not(:only-child) {
+            min-width: ${TAB_MIN_WIDTH}px;
+            box-sizing: border-box;
+        }
         .conv-tab:hover {
             background: var(--nr-chat-surface-base);
             color: var(--nr-chat-text);
         }
         .conv-tab.active {
-            /* Shrinks last: the open conversation's title is the one worth reading. */
-            flex-shrink: 0.25;
+            /* Shrinks last: the open conversation's title is the one worth
+               reading. Not below 1: with a smaller sum the row overflows
+               once the others are at their smallest width. */
+            flex-shrink: 1;
             background: var(--nr-chat-surface);
             color: var(--nr-chat-text);
             border-color: var(--nr-chat-border);
@@ -1085,6 +1094,11 @@ export class AiChatPanel extends LitElement {
         this._moreOpen = false;
         this._moreQuery = '';
         this._moreIndex = 0;
+        // How many tabs the row has room for (_fitTabs()).
+        this._tabLimit = VISIBLE_TAB_COUNT;
+        // The "more" button's width, about what it measures until it is shown.
+        this._moreWidth = 80;
+        this._observedTabRow = null;
         this._lastVisibleState = STATES.EXPANDED;
         this._resizing = false;
         this._dragging = false;
@@ -1165,6 +1179,9 @@ export class AiChatPanel extends LitElement {
         this._areaObserver?.disconnect();
         this._areaObserver = null;
         this._observedArea = null;
+        this._tabRowObserver?.disconnect();
+        this._tabRowObserver = null;
+        this._observedTabRow = null;
         // Wherever the panel goes, the content area it left gets its full
         // width back.
         this._unmarkColumnMount();
@@ -1210,6 +1227,8 @@ export class AiChatPanel extends LitElement {
         if (changed.has('state')) {
             this.setAttribute('aria-expanded', String(this.state !== STATES.HIDDEN));
         }
+        this._observeTabRow();
+        this._fitTabs();
         // Focus moves into the search field in the same update that opens the
         // list — not a frame later, where keys typed right after opening would
         // still reach the button, and a space there closes the list again.
@@ -1543,6 +1562,45 @@ export class AiChatPanel extends LitElement {
             }
         });
         this._areaObserver.observe(area);
+    }
+
+    /** Follow the width of the tab row, which changes with the panel and the column, also without a render. */
+    _observeTabRow() {
+        const row = this.renderRoot?.querySelector('.conv-tabs') ?? null;
+        if (row === this._observedTabRow) {
+            return;
+        }
+        this._tabRowObserver?.disconnect();
+        this._tabRowObserver = null;
+        this._observedTabRow = row;
+        if (!row || typeof ResizeObserver !== 'function') {
+            return;
+        }
+        this._tabRowObserver = new ResizeObserver(() => this._fitTabs());
+        this._tabRowObserver.observe(row);
+    }
+
+    /**
+     * Show as many tabs as have room at their smallest width; the others go
+     * into the "more" list. Measured, since the buttons after the tabs depend
+     * on the conversation and "more" on the language.
+     */
+    _fitTabs() {
+        const row = this._observedTabRow;
+        // Not laid out: hidden, or on its way to another place.
+        if (!row || row.clientWidth === 0) {
+            return;
+        }
+        const style = getComputedStyle(row);
+        let room = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+        for (const child of row.children) {
+            if (child.classList.contains('conv-tab-more')) {
+                this._moreWidth = child.offsetWidth;
+            } else if (!child.classList.contains('conv-tablist') && child.offsetWidth > 0) {
+                room -= child.offsetWidth + TAB_GAP;
+            }
+        }
+        this._tabLimit = tabsThatFit(room, this._moreWidth, listedConversations(this.chat.conversations, this.chat.activeUid).length);
     }
 
     _unmarkColumnMount() {
@@ -2834,7 +2892,7 @@ export class AiChatPanel extends LitElement {
     }
 
     _renderConvTabs() {
-        const {visible, overflow} = splitConversationTabs(this.chat.conversations, this.chat.activeUid);
+        const {visible, overflow} = splitConversationTabs(this.chat.conversations, this.chat.activeUid, this._tabLimit);
         return html`
             <div class="conv-tabs-wrap">
                 <div class="conv-tabs">

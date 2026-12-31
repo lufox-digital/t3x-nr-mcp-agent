@@ -15,8 +15,9 @@
  * Playwright spec chat-panel-conversation-row.spec.ts.
  */
 
-import {describe, test, expect, beforeEach, jest} from '@jest/globals';
+import {describe, test, expect, beforeEach, afterEach, jest} from '@jest/globals';
 import {
+    TAB_MIN_WIDTH,
     VISIBLE_TAB_COUNT,
     conversationTitle,
     conversationTooltip,
@@ -25,6 +26,7 @@ import {
     orderConversations,
     splitConversationTabs,
     filterConversations,
+    tabsThatFit,
 } from '../../Resources/Public/JavaScript/conversation-tabs.js';
 
 /** n conversations, uid 1 the oldest, uid n the newest. */
@@ -157,6 +159,25 @@ describe('splitConversationTabs', () => {
     });
 });
 
+describe('tabsThatFit', () => {
+    test('as many tabs as have room at their smallest width, at most four', () => {
+        expect(TAB_MIN_WIDTH).toBe(90);
+        // 2 px between two tabs, and before the "more" button.
+        expect(tabsThatFit(4 * 90 + 3 * 2 + 80 + 2, 80, 30)).toBe(4);
+        expect(tabsThatFit(4 * 90 + 3 * 2 + 80 + 1, 80, 30)).toBe(3);
+        expect(tabsThatFit(2000, 80, 30)).toBe(VISIBLE_TAB_COUNT);
+    });
+
+    test('without a rest there is no "more" button to leave room for', () => {
+        expect(tabsThatFit(2 * 90 + 2, 80, 2)).toBe(2);
+        expect(tabsThatFit(2 * 90 + 2, 80, 3)).toBe(1);
+    });
+
+    test('the open conversation always has its tab', () => {
+        expect(tabsThatFit(40, 80, 30)).toBe(1);
+    });
+});
+
 describe('filterConversations', () => {
     test('matches the title case-insensitively', () => {
         const list = [{uid: 1, title: 'Seiten prüfen'}, {uid: 2, title: 'Log lesen'}];
@@ -229,6 +250,70 @@ describe('ai-chat-panel conversation row', () => {
         expect(more).not.toBeNull();
         expect(more.getAttribute('aria-haspopup')).toBe('listbox');
         expect(more.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    /** The widths a browser measures in a column of 444 px, which jsdom does not lay out. */
+    describe('in a narrow column', () => {
+        const widths = new Map([['conv-tabs', 443], ['conv-tab-more', 77], ['btn-icon', 26]]);
+        const original = {};
+        const width = function () {
+            return [...widths].find(([name]) => this.classList.contains(name))?.[1] ?? 0;
+        };
+
+        beforeEach(() => {
+            for (const name of ['clientWidth', 'offsetWidth']) {
+                original[name] = Object.getOwnPropertyDescriptor(name === 'clientWidth' ? Element.prototype : HTMLElement.prototype, name);
+                Object.defineProperty(HTMLElement.prototype, name, {configurable: true, get: width});
+            }
+        });
+
+        afterEach(() => {
+            widths.set('conv-tabs', 443);
+            delete HTMLElement.prototype.clientWidth;
+            Object.defineProperty(HTMLElement.prototype, 'offsetWidth', original.offsetWidth);
+            delete globalThis.ResizeObserver;
+        });
+
+        async function settled(el) {
+            while (!(await el.updateComplete));
+        }
+
+        test('the row shows the tabs that have room and leaves the rest to "more"', async () => {
+            const el = await mountPanel({conversations: conversations(30), activeUid: 1});
+            await settled(el);
+
+            const tabs = [...el.shadowRoot.querySelectorAll('.conv-tablist [role="tab"]')];
+            expect(tabs.map(t => t.querySelector('.tab-title').textContent.trim())).toEqual(['Chat 30', 'Chat 1']);
+            expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+
+            el.shadowRoot.querySelector('.conv-tab-more').click();
+            await settled(el);
+            expect(el.shadowRoot.querySelectorAll('#conv-more-list [role="option"]')).toHaveLength(28);
+        });
+
+        test('it follows the width of the column', async () => {
+            let resized;
+            globalThis.ResizeObserver = class {
+                constructor(callback) { this.callback = callback; }
+                observe(target) { if (target.classList.contains('conv-tabs')) resized = () => this.callback([{target, contentRect: {width: 0}}]); }
+                disconnect() {}
+            };
+            const el = await mountPanel({conversations: conversations(30), activeUid: 30});
+            await settled(el);
+
+            widths.set('conv-tabs', 900);
+            resized();
+            await settled(el);
+
+            expect(el.shadowRoot.querySelectorAll('.conv-tablist [role="tab"]')).toHaveLength(VISIBLE_TAB_COUNT);
+        });
+
+        test('no tab is narrower than a readable title needs, except the only one', async () => {
+            const el = await mountPanel({conversations: conversations(2), activeUid: 1});
+            const css = el.constructor.styles.map(s => s.cssText ?? '').join('\n');
+
+            expect(css).toMatch(new RegExp('\\.conv-tablist \\.conv-tab:not\\(:only-child\\)\\s*\\{\\s*min-width:\\s*' + TAB_MIN_WIDTH + 'px'));
+        });
     });
 
     test('the row is not allowed to wrap', async () => {

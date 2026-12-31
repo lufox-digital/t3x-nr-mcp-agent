@@ -720,8 +720,10 @@ The panel has four states:
     Drag the top edge to resize.
 
 In the expanded state the conversations sit in one row of tabs above the
-chat. The row holds four of them: pinned conversations first, then the ones
-with the most recent message, and always the one that is open. A tab shows
+chat. The row holds up to four of them, fewer where a narrow panel or column
+would leave no room for a word of each title: pinned conversations first,
+then the ones with the most recent message, and always the one that is open.
+A tab shows
 the status icon and the title; its tooltip adds the context, the status in
 words and the time. The others are behind **More (n)** at the end of the
 row, which opens a list with a search field and the same lines as the
