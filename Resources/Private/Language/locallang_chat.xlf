@@ -465,6 +465,12 @@
             <trans-unit id="error.chatNotConfigured" resname="error.chatNotConfigured">
                 <source>The AI chat is not set up. Please contact your administrator.</source>
             </trans-unit>
+            <trans-unit id="error.creditExhausted" resname="error.creditExhausted">
+                <source>The credit for the AI service is used up, or a spending limit is reached. An administrator has to act.</source>
+            </trans-unit>
+            <trans-unit id="error.creditExhausted.admin" resname="error.creditExhausted.admin">
+                <source>The credit is used up, or a spending limit is reached. Top up the account or raise the spending limit at the provider.</source>
+            </trans-unit>
             <trans-unit id="error.openProviders" resname="error.openProviders">
                 <source>Open the LLM providers</source>
             </trans-unit>

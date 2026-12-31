@@ -106,6 +106,13 @@ What the chat tells you besides the answer
     the provider cannot be used, for example because its API key is
     missing. Administrators see the technical message instead, with a
     button to the LLM providers or tasks module.
+*   **The credit for the AI service is used up, or a spending limit is
+    reached.** The provider refuses every request until an administrator
+    adds credit or raises the limit of the provider account; sending the
+    message again does not help before that. Administrators read what to do
+    at the provider instead, with a button to the LLM providers module, which
+    shows the provider in use. The chat can tell this case only with an
+    nr-llm release that reports it.
 *   **This step is still waiting for a decision.** A message such as
     "weiter" or "habe alles freigegeben" while an approval card is on
     screen does not start a new run and does not approve anything:

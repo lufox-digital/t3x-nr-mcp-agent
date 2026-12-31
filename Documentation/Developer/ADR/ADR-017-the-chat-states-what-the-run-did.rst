@@ -81,7 +81,14 @@ configuration or model — on an ordinary turn and on the continuation an
 approval starts alike. The request that shows the failure phrases it for the
 reader: an administrator gets the stored text and a link to the nr-llm
 providers or tasks module, everyone else a localised sentence that tells them to
-ask the administration. The code is data and the sentence is rendered per
+ask the administration. ``creditExhausted`` stands for used-up credit or a
+reached spending limit of the provider account, wherever it is in the exception
+chain or in nr-llm's fallback chain. No reader gets the stored text, because that
+of a fallback chain does not name the credit: an administrator gets a localised
+sentence that says what to do at the provider, and the link to the providers
+module, everyone else the one that says who has to act. The reason is read from
+the exception by its shape, because nr-llm releases before its ADR-339 do not
+report it. The code is data and the sentence is rendered per
 request, for the reason NEXT-159 moved the pause notice out of the stored
 field: a stored sentence is frozen in one language and for one reader.
 

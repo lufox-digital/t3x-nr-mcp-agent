@@ -615,6 +615,14 @@
                 <source>The AI chat is not set up. Please contact your administrator.</source>
                 <target>Der KI-Chat ist nicht eingerichtet. Bitte an die Administration wenden.</target>
             </trans-unit>
+            <trans-unit id="error.creditExhausted" resname="error.creditExhausted">
+                <source>The credit for the AI service is used up, or a spending limit is reached. An administrator has to act.</source>
+                <target>Das Guthaben für den KI-Dienst ist aufgebraucht, oder ein Ausgabenlimit ist erreicht. Bitte wenden Sie sich an die Administration.</target>
+            </trans-unit>
+            <trans-unit id="error.creditExhausted.admin" resname="error.creditExhausted.admin">
+                <source>The credit is used up, or a spending limit is reached. Top up the account or raise the spending limit at the provider.</source>
+                <target>Das Guthaben ist aufgebraucht, oder ein Ausgabenlimit ist erreicht. Laden Sie das Konto beim Anbieter auf oder erhöhen Sie dort das Ausgabenlimit.</target>
+            </trans-unit>
             <trans-unit id="error.openProviders" resname="error.openProviders">
                 <source>Open the LLM providers</source>
                 <target>LLM-Provider öffnen</target>
