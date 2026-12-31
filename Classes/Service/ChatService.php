@@ -632,6 +632,14 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             'options'       => $options,
         ];
 
+        // The card can link to a preview of a proposed change only when nr-llm
+        // stores the change while the card waits (ADR-036, nr-llm ADR-327).
+        // nr-llm decides whether it does, and says why it does not. An nr-llm
+        // that composer.json allows and that knows no preview is not asked.
+        if (property_exists(AgentRunRequest::class, 'storesProposal')) {
+            $base['storesProposal'] = true;
+        }
+
         // An ordinary run asks for the configured chat cap, or for nothing,
         // which leaves nr-llm's configured default (ADR-023, amendment of
         // 2026-11-04). A process run replaces it with its own cap below.

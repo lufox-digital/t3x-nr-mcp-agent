@@ -248,8 +248,8 @@
                 <target>Keine Vorschau — die Entscheidung fällt ohne</target>
             </trans-unit>
             <trans-unit id="chat.approvalPreviewStale" resname="chat.approvalPreviewStale">
-                <source>This record changed after the preview you approved, so nothing was written. The preview shows its current state — please check it and decide again.</source>
-                <target>Der Datensatz hat sich nach der freigegebenen Vorschau geändert, deshalb wurde nichts geschrieben. Die Vorschau zeigt den aktuellen Stand — bitte prüfen und erneut entscheiden.</target>
+                <source>This record, or the proposal stored for it, changed after the preview you approved, so nothing was written. The preview shows its current state — please check it and decide again.</source>
+                <target>Der Datensatz oder der dafür gespeicherte Vorschlag hat sich nach der freigegebenen Vorschau geändert, deshalb wurde nichts geschrieben. Die Vorschau zeigt den aktuellen Stand — bitte prüfen und erneut entscheiden.</target>
             </trans-unit>
             <trans-unit id="chat.approvalArguments" resname="chat.approvalArguments">
                 <source>Arguments:</source>

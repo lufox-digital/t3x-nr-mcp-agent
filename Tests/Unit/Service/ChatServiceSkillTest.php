@@ -49,6 +49,7 @@ use Netresearch\NrMcpAgent\Service\UserContextPrompt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -208,6 +209,27 @@ final class ChatServiceSkillTest extends TestCase
         self::assertEquals(new NrLlmInvocation(42, new SubjectRecord(new RecordReference('pages', 10), 1)), $this->lastRequest()->invocation);
         self::assertSame('', $this->lastRequest()->predecessorRunUuid);
         self::assertNull($this->lastRequest()->augmentation, 'not also a forced skill');
+    }
+
+    /**
+     * Every kind of turn asks nr-llm to store the proposed change for a preview
+     * (nr-llm ADR-327). nr-llm decides whether it does.
+     */
+    #[Test]
+    #[TestWith([''], 'without a skill')]
+    #[TestWith(['tone-check'], 'with a plain skill')]
+    #[TestWith(['seo-page-tour'], 'the first turn of a process')]
+    #[TestWith(['seo-page-tour', 'run-0'], 'a later turn of a process')]
+    public function everyTurnAsksForAPreviewOfWhatItProposes(string $skill, string $lastRun = ''): void
+    {
+        $this->service($this->catalogue(), new NrLlmSkillInvocation())->processConversation($this->conversation($skill, $lastRun));
+
+        $request = get_object_vars($this->lastRequest());
+        if (!array_key_exists('storesProposal', $request)) {
+            self::markTestSkipped('The installed nr-llm has no preview of a proposal (nr-llm ADR-327).');
+        }
+
+        self::assertTrue($request['storesProposal']);
     }
 
     #[Test]

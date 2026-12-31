@@ -35,7 +35,11 @@ final readonly class NrLlmSkillInvocation implements SkillInvocationInterface
             ? new SubjectRecord(new RecordReference($invocation->subjectTable, $invocation->subjectUid), max(0, $invocation->subjectLanguage))
             : null;
 
+        // Not every nr-llm that composer.json allows knows it (ADR-036).
+        $proposal = property_exists(AgentRunRequest::class, 'storesProposal') ? ['storesProposal' => $request->storesProposal] : [];
+
         return new AgentRunRequest(
+            ...$proposal,
             configuration: $request->configuration,
             messages: $request->messages,
             actor: $request->actor,

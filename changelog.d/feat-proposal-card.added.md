@@ -1,0 +1,1 @@
+- The approval card links to the page with the proposed change before you decide, or says why there is no such preview. This needs an nr-llm that stores proposals (nr-llm ADR-327) and a workspace that an administrator names there; without them the card stays as it is (ADR-036).

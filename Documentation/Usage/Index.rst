@@ -268,7 +268,11 @@ element and for a record of another workspace. The approval card offers
 existing page or content element under the same conditions: you may read it, it
 lies in the workspace you work in, the element is not hidden, and its page has a
 frontend page. The change waits for your approval, so that page does not
-show it yet. The badges state, each on its own:
+show it yet. Where an administrator has named a workspace for proposals in
+nr-llm, and nr-llm can store the change there, the card has a second link: it
+opens the page **with** the proposed change in a new window, and your approval
+publishes what you saw there. Where there is no such preview, the card says why
+and what you can do. The badges state, each on its own:
 
 *   what happened: created, updated, moved, deleted or restored;
 *   the workspace the record is stored in: a draft in a named workspace, or the

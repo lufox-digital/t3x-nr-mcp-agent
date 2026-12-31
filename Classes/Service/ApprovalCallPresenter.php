@@ -34,6 +34,9 @@ use TYPO3\CMS\Core\Localization\LanguageService;
  *   `PendingCallView::$language`; null when the tool takes no target language,
  *   which is not the default language) are handed on as values (ADR-034).
  *   nr-llm's own prose line stays in `previewLines`; nothing parses it.
+ * - `proposal`: the link to the page with the proposed change, and why there
+ *   is none or why the card came back (nr-llm ADR-327), as nr-llm words it
+ *   for this reader. Empty with an nr-llm that has no such preview (ADR-036).
  * - `refused`: nr-llm refused the call by an invocation rule (nr-llm ADR-293).
  *   Its `previewLines` are the rule's explanation, and the card offers no
  *   action for it.
@@ -128,6 +131,7 @@ final readonly class ApprovalCallPresenter
      *     actionLabelFromPreview: bool,
      *     affected: array{table: string, uid: int, fields: list<string>, tableLabel: string, fieldLabels: list<string>, thisPage: bool}|null,
      *     structured: list<array{field: string, label: string, current: string|null, proposed: string, measure: array{count: int, min: int|null, max: int|null}|null}>|null,
+     *     proposal: array{address: string, linkText: string, notices: list<string>},
      * }>
      */
     public function present(array $calls, ?LanguageService $language, ?LanguageService $previewLanguage, int $conversationPage = 0, bool $withTechnicalDetails = true): array
@@ -186,10 +190,32 @@ final readonly class ApprovalCallPresenter
                 // current and proposed values where nr-llm structures them.
                 'affected'   => $affected,
                 'structured' => $structured,
+                'proposal'   => $this->storedProposal($call),
             ];
         }
 
         return $presented;
+    }
+
+    /**
+     * Read by name: composer.json allows nr-llm versions whose view has none of
+     * these properties.
+     *
+     * @return array{address: string, linkText: string, notices: list<string>}
+     */
+    private function storedProposal(PendingCallView $call): array
+    {
+        /** @var array<string, mixed> $view */
+        $view     = get_object_vars($call);
+        $address  = $view['proposalAddress'] ?? '';
+        $linkText = $view['proposalLinkText'] ?? '';
+        $notices  = $view['proposalNotices'] ?? [];
+
+        return [
+            'address'  => is_string($address) ? $address : '',
+            'linkText' => is_string($linkText) ? $linkText : '',
+            'notices'  => is_array($notices) ? array_values(array_filter($notices, is_string(...))) : [],
+        ];
     }
 
     /**

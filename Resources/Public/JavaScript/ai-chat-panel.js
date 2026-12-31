@@ -21,7 +21,7 @@ import {contextChipsStyles, renderContextChips} from '@netresearch/nr-mcp-agent/
 import {imageNoticeStyles, renderImageNotice} from '@netresearch/nr-mcp-agent/chat-image-notice.js';
 import {chatOutcomesStyles, renderOutcomeLines, renderSummary} from '@netresearch/nr-mcp-agent/chat-outcomes.js';
 import {renderAgentWait} from '@netresearch/nr-mcp-agent/chat-agent-wait.js';
-import {chatChangesStyles, renderCallPage, renderCallRefusal, renderChanges, renderDraftWorkspaceNote} from '@netresearch/nr-mcp-agent/chat-changes.js';
+import {chatChangesStyles, renderCallPage, renderCallProposal, renderCallRefusal, renderChanges, renderDraftWorkspaceNote} from '@netresearch/nr-mcp-agent/chat-changes.js';
 import {chatSlashStyles, handleSlashKeydown, renderActiveSkill, renderSlashList, slashAria, SLASH_LIST_ID} from '@netresearch/nr-mcp-agent/chat-slash-commands.js';
 import {chatEditingStyles, renderMessageBody, renderInstructionsEditor, instructionsLabel} from '@netresearch/nr-mcp-agent/chat-editing.js';
 import {registerPanel, unregisterPanel} from '@netresearch/nr-mcp-agent/chat-panel-registry.js';
@@ -3577,6 +3577,7 @@ export class AiChatPanel extends LitElement {
                         ${call.previewStale ? html`
                             <p class="approval-warning approval-stale">${lll('chat.approvalPreviewStale')}</p>
                         ` : nothing}
+                        ${renderCallProposal(call)}
                         ${this._renderApprovalPreview(call)}
                         ${renderCallPage(call)}
                         ${this.chat.showTechnicalDetails ? html`
@@ -3636,6 +3637,7 @@ export class AiChatPanel extends LitElement {
                 ${call.previewStale ? html`
                     <p class="approval-warning approval-stale">${lll('chat.approvalPreviewStale')}</p>
                 ` : nothing}
+                ${renderCallProposal(call)}
                 ${renderCallRefusal(call)}
                 ${renderProposal(call, (c) => this._renderApprovalPreview(c))}
                 ${renderCallPage(call)}
