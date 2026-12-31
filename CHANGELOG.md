@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.4] - 2026-12-31
+
+### Changed
+
+- nr-llm 0.56 is accepted, so the extension installs together with nr-llm 0.56.0.
+
+### Fixed
+
+- The dashboard widget "Edit a page" shows no button to a user who may change neither pages nor content elements, and says why. The backend group field "Allowed dashboard widgets" takes the widget off the dashboard.
+- The list "Changes of this assignment" calls a live record that the assistant changed in a draft workspace "Updated", also when that change made its first version. "Open workspace module" opens the module on the page of the change.
+- The head of a chat about a deleted page no longer shows how far the guided tour got, as the lists of chats already leave it out. "End tour" in the notice is the one way to end that tour; the "×" in the head is gone there.
+- The dashboard widget "Recent chats" leaves out a chat about a page or a record the user may not see, and fills its place with an older chat. The chat module, the panel and its history list it as before and do not add the name of the page; a title that the user gave the chat stays.
+
+- The chat says when the credit for the AI service is used up or a spending limit is reached, and that an administrator has to act. Before, it showed the provider's own sentence or said that the provider is not set up. An administrator reads what to do at the provider instead, with the button to the LLM providers. This needs nr-llm 0.56; with an older version the messages stay as they are.
+
 ## [0.40.3] - 2026-12-29
 
 ### Changed

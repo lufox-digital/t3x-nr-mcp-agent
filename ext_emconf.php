@@ -9,7 +9,7 @@ $EM_CONF[$_EXTKEY] = [
     'title' => 'AI Chat',
     'description' => 'AI chat assistant for the TYPO3 backend, using nr-llm and an MCP server for tool calling. Needs a Composer-based TYPO3 installation.',
     'category' => 'module',
-    'version' => '0.40.3',
+    'version' => '0.40.4',
     'state' => 'alpha',
     'author' => 'Lufox Digital GmbH',
     'author_email' => 'typo3@lufox.de',
@@ -19,7 +19,7 @@ $EM_CONF[$_EXTKEY] = [
             'php' => '8.2.0-8.99.99',
             'typo3' => '13.4.0-14.3.99',
             'filelist' => '13.4.0-14.3.99',
-            'nr_llm' => '0.45.0-0.55.99',
+            'nr_llm' => '0.45.0-0.56.99',
         ],
         'suggests' => [
             'dashboard' => '13.4.0-14.3.99',
