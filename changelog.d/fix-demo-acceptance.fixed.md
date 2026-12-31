@@ -1,1 +1,2 @@
 - The dashboard widget "Edit a page" shows no button to a user who may change neither pages nor content elements, and says why. The backend group field "Dashboard widgets" takes the widget off the dashboard.
+- The list "Changes of this assignment" calls a live record that the assistant changed in a draft workspace "Changed", also when that change made its first version. "Open workspace module" opens the module on the page of the change.

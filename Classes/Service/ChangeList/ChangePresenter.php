@@ -121,7 +121,7 @@ final readonly class ChangePresenter
             'tableLabel'       => $this->tableLabel($change->table, $labels),
             'uid'              => $change->uid,
             'title'            => $this->title($change->table, $row),
-            'action'           => $change->action instanceof ChangeAction ? $change->action->value : '',
+            'action'           => $this->action($change, $row)->value ?? '',
             'writeTarget'      => $change->isWriteTarget,
             'failedAfterWrite' => $change->failedAfterWrite,
             'draft'            => $workspace > 0,
@@ -140,9 +140,27 @@ final readonly class ChangePresenter
             'editUrl'      => $mayModify ? $this->editUrl($change->table, $change->uid) : '',
             'historyUrl'   => $deleted ? '' : $this->historyUrl($change->table, $change->uid),
             // The workspace module shows the workspace the viewer works in now.
-            'workspaceUrl' => $workspace > 0 && $viewer->workspace === $workspace ? $this->workspaceUrl() : '',
+            'workspaceUrl' => $workspace > 0 && $viewer->workspace === $workspace ? $this->workspaceUrl($change->table, $row) : '',
             'previewUrl'   => $deleted ? '' : $this->previewUrl($change->table, $change->uid, $workspace, $viewer),
         ];
+    }
+
+    /**
+     * What happened to the record. The first change of a live record in a
+     * draft workspace creates its version, and the run reports that row as
+     * created.
+     *
+     * @param array<mixed> $row
+     */
+    private function action(RecordChange $change, array $row): ?ChangeAction
+    {
+        if ($change->action !== ChangeAction::CREATED || $this->intOf($row['t3ver_oid'] ?? 0) === 0) {
+            return $change->action;
+        }
+
+        return VersionState::tryFrom($this->intOf($row['t3ver_state'] ?? 0)) === VersionState::DELETE_PLACEHOLDER
+            ? ChangeAction::DELETED
+            : ChangeAction::UPDATED;
     }
 
     /**
@@ -443,15 +461,24 @@ final readonly class ChangePresenter
         }
     }
 
-    private function workspaceUrl(): string
+    /**
+     * The workspaces module on the record's page. It takes the page as `id` in
+     * TYPO3 13.4 and 14.3, and asks for a page without one. The version of a
+     * page is not in the page tree, its live page is.
+     *
+     * @param array<mixed> $row
+     */
+    private function workspaceUrl(string $table, array $row): string
     {
         if (!ExtensionManagementUtility::isLoaded('workspaces')) {
             return '';
         }
 
+        $live   = $table === 'pages' ? $this->intOf($row['t3ver_oid'] ?? 0) : 0;
+        $pageId = $live > 0 ? $live : $this->pageOf($table, $row);
         foreach (self::WORKSPACE_ROUTES as $route) {
             try {
-                return (string) $this->uriBuilder->buildUriFromRoute($route);
+                return (string) $this->uriBuilder->buildUriFromRoute($route, $pageId > 0 ? ['id' => $pageId] : []);
             } catch (Throwable) {
                 continue;
             }
