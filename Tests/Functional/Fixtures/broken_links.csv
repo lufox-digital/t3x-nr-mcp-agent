@@ -1,0 +1,61 @@
+"be_groups"
+,"uid","pid","title","db_mountpoints","allowed_languages","groupMods","availableWidgets","workspace_perms","tables_select","tables_modify","non_exclude_fields","explicit_allowdeny","tstamp","crdate"
+,1,0,"Redaktion Website",1,"0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
+,2,0,"Redaktion Startseite",10,"","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
+,3,0,"Redaktion ohne Modul",1,"0","","nrMcpAgentRecommendations",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
+,4,0,"Redaktion ohne Inhalte",1,"0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations",1,"pages,tt_content","pages","pages:media","tt_content:CType:text",1710000000,1710000000
+,5,0,"Redaktion beide Websites","1,20","0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
+"be_users"
+,"uid","pid","username","password","admin","db_mountpoints","options","usergroup","workspace_id","tstamp","crdate"
+,1,0,"admin","$2y$12$xxx",1,"",0,"",0,1710000000,1710000000
+,2,0,"editor","$2y$12$xxx",0,"",3,"1",0,1710000000,1710000000
+,3,0,"editor-startseite","$2y$12$xxx",0,"",3,"2",0,1710000000,1710000000
+,4,0,"editor-no-module","$2y$12$xxx",0,"",3,"3",0,1710000000,1710000000
+,5,0,"editor-no-content","$2y$12$xxx",0,"",3,"4",0,1710000000,1710000000
+,6,0,"editor-both-sites","$2y$12$xxx",0,"",3,"5",0,1710000000,1710000000
+"pages"
+,"uid","pid","title","doktype","sorting","sys_language_uid","l10n_parent","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody","deleted","hidden","extendToSubpages"
+,1,0,"Website",1,10,0,0,1,0,31,0,31,0,0,0
+,10,1,"Startseite",1,100,0,0,1,0,31,0,31,0,0,0
+,11,1,"Versteckt",1,200,0,0,1,0,31,0,31,0,1,0
+,12,1,"Geloescht",1,300,0,0,1,0,31,0,31,1,0,0
+,13,1,"Bereich versteckt",1,400,0,0,1,0,31,0,31,0,1,1
+,14,13,"Unter verstecktem Bereich",1,10,0,0,1,0,31,0,31,0,0,0
+,15,1,"Nicht sichtbar",1,500,0,0,1,0,31,0,0,0,0,0
+,16,15,"Unter nicht sichtbarer Seite",1,10,0,0,1,0,31,0,31,0,0,0
+,17,11,"Unter versteckter Seite",1,10,0,0,1,0,31,0,31,0,0,0
+,20,0,"Zweite Website",1,20,0,0,1,0,31,0,31,0,0,0
+,21,20,"Kontakt",1,10,0,0,1,0,31,0,31,0,0,0
+,30,1,"Home",1,100,1,10,1,0,31,0,31,0,0,0
+"tt_content"
+,"uid","pid","CType","header","sys_language_uid"
+,100,10,"text","Startseite",0
+,101,10,"text","Home",1
+,102,11,"text","Versteckt",0
+,103,12,"text","Geloescht",0
+,104,14,"text","Unter verstecktem Bereich",0
+,105,15,"text","Nicht sichtbar",0
+,106,16,"text","Unter nicht sichtbarer Seite",0
+,107,1,"text","Website",0
+,108,10,"html","Quelltext",0
+,109,10,"text","Mit Link in der Ueberschrift",0
+,110,21,"text","Kontakt",0
+,111,17,"text","Unter versteckter Seite",0
+"tx_linkvalidator_link"
+,"uid","record_uid","record_pid","language","headline","field","table_name","element_type","link_title","url","url_response","last_check","link_type","needs_recheck"
+,1,100,10,0,"Verweis 1","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052800,"db",0
+,2,101,10,1,"Verweis 2","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052801,"db",0
+,3,102,11,0,"Verweis 3","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052802,"db",0
+,4,103,12,0,"Verweis 4","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052803,"db",0
+,5,104,14,0,"Verweis 5","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052804,"db",0
+,6,105,15,0,"Verweis 6","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052805,"db",0
+,7,106,16,0,"Verweis 7","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052806,"db",0
+,8,107,1,-1,"Verweis 8","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1766966400,"db",0
+,9,10,1,0,"Verweis 9","media","pages","1","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052807,"db",0
+,10,30,1,1,"Verweis 10","media","pages","1","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052808,"db",0
+,11,108,10,0,"Verweis 11","bodytext","tt_content","html","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052809,"db",0
+,12,109,10,0,"Verweis 12","header_link","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052810,"db",0
+,13,110,21,0,"Verweis 13","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052811,"db",0
+,14,1,10,0,"Verweis 14","title","tx_removed_extension","","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052812,"db",0
+,15,100,10,0,"Verweis 15","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052813,"removed_type",0
+,16,111,17,0,"Verweis 16","bodytext","tt_content","text","mehr","999","{""valid"":false,""errorParams"":{""errorType"":{""page"":""notExisting""},""page"":{""uid"":999}}}",1767052814,"db",0

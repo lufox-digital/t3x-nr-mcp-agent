@@ -137,6 +137,11 @@
     margin-top: auto;
 }
 
+/* An action that opens its list by POST. */
+.nr-mcp-agent-tile-form {
+    margin-top: auto;
+}
+
 /* A count that reached 0: a short success state, no action. */
 .nr-mcp-agent-tile-done {
     justify-content: center;

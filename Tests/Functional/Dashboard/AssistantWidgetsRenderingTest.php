@@ -20,6 +20,7 @@ use Netresearch\NrMcpAgent\Dashboard\RecommendationsWidget;
 use Netresearch\NrMcpAgent\Domain\Repository\MissingDescriptionRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\PageChoiceRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\SkillTrustRepository;
+use Netresearch\NrMcpAgent\Service\Assistant\BrokenLinks;
 use Netresearch\NrMcpAgent\Service\Assistant\CatalogueSkillResolver;
 use Netresearch\NrMcpAgent\Service\Assistant\ChatStartUriBuilder;
 use Netresearch\NrMcpAgent\Service\Assistant\ConfiguredGuidedSkillProvider;
@@ -47,6 +48,7 @@ use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Dashboard\DashboardPresetRegistry;
 use TYPO3\CMS\Dashboard\WidgetGroupRegistry;
 use TYPO3\CMS\Dashboard\WidgetRegistry;
@@ -360,6 +362,15 @@ final class AssistantWidgetsRenderingTest extends FunctionalTestCase
         self::assertStringContainsString('<p class="nr-mcp-agent-intro">I’ve checked: nothing is open right now. Well done!</p>', $html);
         self::assertStringContainsString('<p class="nr-mcp-agent-tile-done-text">No missing alt texts – great!</p>', $html);
         self::assertStringNotContainsString('meta description', $html);
+    }
+
+    /** Without EXT:linkvalidator the widget is built and shows no tile for broken links (with it: BrokenLinksTileTest). */
+    #[Test]
+    public function withoutTheLinkCheckThereIsNoTileForBrokenLinks(): void
+    {
+        self::assertFalse(ExtensionManagementUtility::isLoaded('linkvalidator'));
+        self::assertNull($this->get(BrokenLinks::class)->summary());
+        self::assertStringNotContainsString('nr-mcp-agent-tile-brokenLinks', $this->renderFromRegistry('nrMcpAgentRecommendations'));
     }
 
     /**

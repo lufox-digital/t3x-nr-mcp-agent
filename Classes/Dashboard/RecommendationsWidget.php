@@ -12,11 +12,13 @@ namespace Netresearch\NrMcpAgent\Dashboard;
 use Netresearch\NrMcpAgent\Backend\ToolbarItems\ChatToolbarItem;
 use Netresearch\NrMcpAgent\Domain\Repository\PageChoiceRepository;
 use Netresearch\NrMcpAgent\Service\AltText\MissingAltTextList;
+use Netresearch\NrMcpAgent\Service\Assistant\BrokenLinks;
 use Netresearch\NrMcpAgent\Service\Assistant\ChatStartUriBuilder;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPointReaderInterface;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillLabels;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillResolverInterface;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
@@ -31,10 +33,13 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
  * - page versions without a meta description (DescriptionTour): the action
  *   starts the SEO tour on the most recently changed of them, beside the
  *   page module (chat-start.js); left out where the user may not write a
- *   meta description or the SEO tour is not available to them.
- * A tile whose count is 0 says so instead of offering an action.
- * Nothing else is counted: there is no broken-link or outdated-content count
- * the extension could show exactly.
+ *   meta description or the SEO tour is not available to them;
+ * - broken links TYPO3's link check found (BrokenLinks): "View" opens the
+ *   list in linkvalidator's module; left out where that is not available.
+ * A tile whose count is 0 says so instead of offering an action. For broken
+ * links that is no success, because the stored data does not say whether the
+ * check ever ran.
+ * Outdated content is not counted: nothing defines when content is outdated.
  *
  * The points come from OpenPointReaderInterface. Whatever the reader returns,
  * a point is shown only when the editor may access its page, the chat would
@@ -71,6 +76,7 @@ final class RecommendationsWidget extends AssistantListWidget
         private readonly ChatStartUriBuilder $chatStart,
         private readonly ?MissingAltTextList $altTexts = null,
         private readonly ?DescriptionTour $descriptions = null,
+        private readonly ?BrokenLinks $brokenLinks = null,
         array $options = [],
     ) {
         parent::__construct($configuration, $backendViewFactory, $options);
@@ -90,16 +96,17 @@ final class RecommendationsWidget extends AssistantListWidget
             return ['available' => false, 'intro' => '', 'tiles' => [], 'points' => []];
         }
 
-        $tiles  = array_values(array_filter([$this->altTextTile(), $this->descriptionTile()], static fn (?array $tile): bool => $tile !== null));
+        $tiles  = array_values(array_filter([$this->altTextTile(), $this->descriptionTile(), $this->brokenLinkTile()], static fn (?array $tile): bool => $tile !== null));
         $points = $this->points();
         $open   = $points !== [] || array_filter($tiles, static fn (array $tile): bool => $tile['count'] > 0) !== [];
+        $done   = $tiles !== [] && array_filter($tiles, static fn (array $tile): bool => ($tile['unknown'] ?? false) === true) === [];
 
         return [
             'available' => true,
             'intro'     => $this->label(match (true) {
-                $open         => 'recommendations.intro',
-                $tiles !== [] => 'recommendations.allDone',
-                default       => 'recommendations.empty',
+                $open   => 'recommendations.intro',
+                $done   => 'recommendations.allDone',
+                default => 'recommendations.empty',
             }),
             'tiles'  => $tiles,
             'points' => $points,
@@ -215,6 +222,48 @@ final class RecommendationsWidget extends AssistantListWidget
                 'name'  => sprintf($this->label('descriptions.startName'), $this->label('descriptions.start'), $count, $label, $pageTitle),
                 'uri'   => $this->chatStart->build($first['skill'], $first['pageUid'], $first['languageUid']),
                 'start' => ['skill' => $first['skill'], 'page' => $first['pageUid'], 'language' => $first['languageUid']],
+            ],
+        ];
+    }
+
+    /**
+     * The broken-link tile: the count, where the list opens, how old the
+     * check is, and the list. Without broken links it says that it cannot
+     * tell whether the check ran, marked "unknown": no success state.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function brokenLinkTile(): ?array
+    {
+        $summary = $this->brokenLinks?->summary();
+        if ($summary === null) {
+            return null;
+        }
+
+        $count = $summary['count'];
+        $label = $this->label($count === 1 ? 'brokenLinks.labelOne' : 'brokenLinks.label');
+        if ($count === 0) {
+            return [...$this->doneTile('brokenLinks', $label, $this->label('brokenLinks.none')), 'unknown' => true];
+        }
+
+        $detail = sprintf($this->label('brokenLinks.asOf'), BackendUtility::datetime($summary['checked']));
+        if ($summary['elsewhere'] > 0) {
+            $page   = $summary['page'] !== '' ? $summary['page'] : $this->label('page.untitled');
+            $detail = sprintf($this->label('tile.elsewhere'), $page, $summary['elsewhere']) . ' ' . $detail;
+        }
+
+        return [
+            'key'    => 'brokenLinks',
+            'count'  => $count,
+            'label'  => $label,
+            'detail' => $detail,
+            'done'   => '',
+            'action' => [
+                'text'  => $this->label('altTexts.view'),
+                'name'  => sprintf($this->label('tile.actionName'), $this->label('altTexts.view'), $count, $label),
+                'uri'   => $summary['uri'],
+                'start' => null,
+                'post'  => $summary['post'],
             ],
         ];
     }
