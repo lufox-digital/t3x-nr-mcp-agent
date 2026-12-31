@@ -102,7 +102,10 @@ describe.each(SURFACES)('$name, conversation about a deleted page', ({module: mo
         el.chat._api.endTour = jest.fn().mockResolvedValue({status: 'idle', skill: null});
         el.chat.host.onFocusInput = jest.fn();
 
-        const end = el.shadowRoot.querySelector('[data-action="end-tour"]');
+        // The notice names the way out; a second one in the header, a bare
+        // "×" with no progress beside it, would not say what it ends.
+        expect(el.shadowRoot.querySelector('[data-action="end-tour"]')).toBeNull();
+        const end = el.shadowRoot.querySelector('[data-action="end-tour-notice"]');
         expect(end).not.toBeNull();
         end.click();
         await new Promise((resolve) => setTimeout(resolve, 0));

@@ -134,10 +134,10 @@ export function renderProgress(chat) {
  * proposal still waiting; what was applied stays.
  */
 export function renderEndTour(chat) {
-    // A process whose page was deleted has no tour (the server names no
-    // page it cannot find) and is read-only; ending it is its only way out,
-    // and withdraws a run still waiting on a proposal or a question.
-    if (!chat.tour && !(chat.skill && chat.isReadOnly?.())) {
+    // A process whose page was deleted has no tour (the server names no page
+    // it cannot find) and shows no progress; its notice ends it by name
+    // (renderReadOnlyNotice()).
+    if (!chat.tour) {
         return nothing;
     }
 
@@ -241,7 +241,7 @@ export function renderPageChoice(chat) {
 /**
  * In place of the input of a guided process whose page has been deleted: the
  * chat can be read, not continued. Ending the tour is the way out, so the
- * notice offers it as a named button (the header's × is a second way), and a
+ * notice offers it as a named button, the only one, and a
  * failed attempt is said here (`endTourError`, not the run's stored error):
  * the status notice, where errors usually go, is not shown while the chat is
  * read-only. No Retry: pressing the button again is the retry.

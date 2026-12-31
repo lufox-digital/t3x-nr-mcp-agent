@@ -802,7 +802,7 @@ list it, without the name of the page. A guided process
 whose page has been deleted since is listed as *Deleted page*; it opens
 read-only, with a notice where the input was: it can be read, but no message
 can be sent or edited, and no question answered, proposal decided or run
-resumed. **End tour** in the notice (or the × beside the progress) ends the
+resumed. **End tour** in the notice ends the
 tour, which withdraws a run still waiting for your answer; the chat then goes
 on as an ordinary chat, and a guided tour picked in it again asks for a page.
 A page deleted only in a workspace does not count as deleted.
