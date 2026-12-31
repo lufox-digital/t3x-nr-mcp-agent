@@ -360,13 +360,18 @@ final class ChangeListPresenterTest extends FunctionalTestCase
     {
         $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', ['uid' => 13, 'pid' => 0, 'title' => 'Visible page, draft', 'doktype' => 1, 't3ver_oid' => 10, 't3ver_wsid' => 1, 'perms_userid' => 1, 'perms_user' => 31, 'perms_groupid' => 5, 'perms_group' => 31]);
 
-        // The editor may not work live, so they are in the draft workspace.
-        $changes = $this->present(self::EDITOR, [$this->change('tt_content', 4, workspace: 1), $this->change('pages', 13, workspace: 1)])['changes'];
+        // The draft of a translation: the module looks for contents below the page
+        // of the default language, not below the translation.
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', ['uid' => 14, 'pid' => 0, 'title' => 'Translation', 'doktype' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 10, 'perms_userid' => 1, 'perms_user' => 31, 'perms_groupid' => 5, 'perms_group' => 31]);
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', ['uid' => 15, 'pid' => 0, 'title' => 'Translation, draft', 'doktype' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 10, 't3ver_oid' => 14, 't3ver_wsid' => 1, 'perms_userid' => 1, 'perms_user' => 31, 'perms_groupid' => 5, 'perms_group' => 31]);
 
-        self::assertCount(2, $changes);
+        // The editor may not work live, so they are in the draft workspace.
+        $changes = $this->present(self::EDITOR, [$this->change('tt_content', 4, workspace: 1), $this->change('pages', 13, workspace: 1), $this->change('pages', 15, workspace: 1)])['changes'];
+
+        self::assertCount(3, $changes);
         foreach ($changes as $change) {
             parse_str((string) parse_url($change['workspaceUrl'], PHP_URL_QUERY), $query);
-            self::assertSame('10', $query['id'] ?? null, $change['table']);
+            self::assertSame('10', $query['id'] ?? null, $change['table'] . ':' . $change['uid']);
         }
     }
 

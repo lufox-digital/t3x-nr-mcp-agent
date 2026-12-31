@@ -466,8 +466,9 @@ final readonly class ChangePresenter
 
     /**
      * The workspaces module on the record's page. It takes the page as `id` in
-     * TYPO3 13.4 and 14.3, and asks for a page without one. The version of a
-     * page is not in the page tree, its live page is.
+     * TYPO3 13.4 and 14.3, and asks for a page without one. It selects contents
+     * by that page, so a translation names the page of the default language, and
+     * the version of a page its live page.
      *
      * @param array<mixed> $row
      */
@@ -477,8 +478,12 @@ final readonly class ChangePresenter
             return '';
         }
 
-        $live   = $table === 'pages' ? $this->intOf($row['t3ver_oid'] ?? 0) : 0;
-        $pageId = $live > 0 ? $live : $this->pageOf($table, $row);
+        $pageId = $this->pageOf($table, $row);
+        $live   = $this->intOf($row['t3ver_oid'] ?? 0);
+        if ($table === 'pages' && $live > 0 && $pageId === $this->intOf($row['uid'] ?? 0)) {
+            $pageId = $live;
+        }
+
         foreach (self::WORKSPACE_ROUTES as $route) {
             try {
                 return (string) $this->uriBuilder->buildUriFromRoute($route, $pageId > 0 ? ['id' => $pageId] : []);
