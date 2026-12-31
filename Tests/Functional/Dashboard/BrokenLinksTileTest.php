@@ -26,8 +26,8 @@ use TYPO3\CMS\Linkvalidator\Controller\LinkValidatorController;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
- * The tile "Broken links" in "Recommended for your website", with
- * EXT:linkvalidator installed. broken_links.csv holds links on two websites
+ * The tile "Broken links" in "Recommended for your website" and the row in
+ * "Check website", with EXT:linkvalidator installed. broken_links.csv holds links on two websites
  * (pages 1 and 20): on visible, hidden and deleted pages, on pages an editor
  * may not see, in two languages, in a content type and a field the editors
  * may not edit, of a table and a link type that do not exist.
@@ -60,12 +60,12 @@ final class BrokenLinksTileTest extends FunctionalTestCase
         $GLOBALS['LANG']    = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($GLOBALS['BE_USER']);
     }
 
-    private function tile(): string
+    private function tile(string $widget = 'nrMcpAgentRecommendations'): string
     {
         $request = (new ServerRequest('https://example.com/typo3/module/dashboard'))
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
             ->withAttribute('route', new Route('/module/dashboard', []));
-        $html = $this->get(WidgetRegistry::class)->getAvailableWidget($request, 'nrMcpAgentRecommendations')->renderWidgetContent();
+        $html = $this->get(WidgetRegistry::class)->getAvailableWidget($request, $widget)->renderWidgetContent();
 
         return (string) preg_replace('/\s+/', ' ', $html);
     }
@@ -183,6 +183,28 @@ final class BrokenLinksTileTest extends FunctionalTestCase
         $this->login(6);
 
         self::assertStringContainsString('<p class="nr-mcp-agent-tile-detail">Below “Website”. Elsewhere: 1. As of ', $this->tile());
+    }
+
+    /** "Check website" has a row with the tile's number, age and list. */
+    #[Test]
+    public function theRowInCheckWebsiteShowsWhatTheTileShows(): void
+    {
+        $this->login(6);
+
+        $row = $this->tile('nrMcpAgentWebsiteCheck');
+
+        self::assertMatchesRegularExpression('#<form method="post" action="[^"]*/module/[^"]*id=1"> <input type="hidden" name="report_values" value="1" /><input type="hidden" name="report_search_levels" value="999" />(<input type="hidden" name="report_SET\[[a-z]+\]" value="1" />)+ <button type="submit" class="nr-mcp-agent-row"><span class="nr-mcp-agent-row-text"><span class="nr-mcp-agent-row-label">Broken links</span><span class="nr-mcp-agent-row-secondary">4 found\. Below “Website”\. In your other page trees: 1\. As of [^<]*(29-12-25|2025-12-29)[^<]*\.</span></span>#', $row);
+    }
+
+    #[Test]
+    public function noRowInCheckWebsiteWithoutStoredLinksOrAccess(): void
+    {
+        $this->login(4);
+        self::assertStringNotContainsString('Broken links', $this->tile('nrMcpAgentWebsiteCheck'));
+
+        $this->get(ConnectionPool::class)->getConnectionForTable('tx_linkvalidator_link')->truncate('tx_linkvalidator_link');
+        $this->login(1);
+        self::assertStringNotContainsString('Broken links', $this->tile('nrMcpAgentWebsiteCheck'));
     }
 
     /**

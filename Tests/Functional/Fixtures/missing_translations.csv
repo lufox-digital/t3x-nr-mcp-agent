@@ -1,0 +1,36 @@
+"be_groups"
+,"uid","pid","title","db_mountpoints","allowed_languages","groupMods","availableWidgets","workspace_perms","tables_select","tables_modify","tstamp","crdate"
+,1,0,"Redaktion Deutsch","1","0,1","web_info,web_info_translations","nrMcpAgentWebsiteCheck",1,"pages,tt_content","pages,tt_content",1710000000,1710000000
+,2,0,"Redaktion Unterseite","10","","web_info,web_info_translations","nrMcpAgentWebsiteCheck",1,"pages,tt_content","pages,tt_content",1710000000,1710000000
+,3,0,"Redaktion ohne Modul","1","","","nrMcpAgentWebsiteCheck",1,"pages,tt_content","pages,tt_content",1710000000,1710000000
+"be_users"
+,"uid","pid","username","password","admin","db_mountpoints","options","usergroup","workspace_id","tstamp","crdate"
+,1,0,"admin","$2y$12$xxx",1,"",0,"",0,1710000000,1710000000
+,2,0,"editor-german","$2y$12$xxx",0,"",3,"1",0,1710000000,1710000000
+,3,0,"editor-page-mount","$2y$12$xxx",0,"",3,"2",0,1710000000,1710000000
+,4,0,"editor-no-module","$2y$12$xxx",0,"",3,"3",0,1710000000,1710000000
+"pages"
+,"uid","pid","title","doktype","sorting","sys_language_uid","l10n_parent","l18n_cfg","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody","deleted","hidden","extendToSubpages"
+,1,0,"Website",1,10,0,0,0,1,0,31,0,31,0,0,0
+,2,1,"Website DE",1,20,1,1,0,1,0,31,0,31,0,0,0
+,3,1,"Website FR",1,30,2,1,0,1,0,31,0,31,0,0,0
+,10,1,"Ohne Uebersetzung",1,100,0,0,0,1,0,31,0,31,0,0,0
+,11,1,"Nur auf Deutsch",1,110,0,0,0,1,0,31,0,31,0,0,0
+,41,1,"Nur auf Deutsch",1,410,1,11,0,1,0,31,0,31,0,0,0
+,12,1,"Entwurf auf Deutsch",1,120,0,0,0,1,0,31,0,31,0,0,0
+,42,1,"Entwurf",1,420,1,12,0,1,0,31,0,31,0,1,0
+,43,1,"FR",1,430,2,12,0,1,0,31,0,31,0,0,0
+,13,1,"Versteckt",1,130,0,0,0,1,0,31,0,31,0,1,0
+,14,1,"Geloescht",1,140,0,0,0,1,0,31,0,31,1,0,0
+,15,1,"Ausgeblendet ohne Uebersetzung",1,150,0,0,2,1,0,31,0,31,0,0,0
+,16,1,"Ausgeblendet in der Standardsprache",1,160,0,0,1,1,0,31,0,31,0,0,0
+,17,1,"Ordner",254,170,0,0,0,1,0,31,0,31,0,0,0
+,18,17,"Im Ordner",1,180,0,0,0,1,0,31,0,31,0,0,0
+,19,1,"Bereich versteckt",1,190,0,0,0,1,0,31,0,31,0,1,1
+,191,19,"Im versteckten Bereich",1,1910,0,0,0,1,0,31,0,31,0,0,0
+,22,1,"Nicht sichtbar",1,220,0,0,0,1,0,31,0,0,0,0,0
+,24,1,"Uebersetzung geloescht",1,240,0,0,0,1,0,31,0,31,0,0,0
+,44,1,"Geloescht DE",1,440,1,24,0,1,0,31,0,31,1,0,0
+,20,0,"Zweite Website",1,200,0,0,0,1,0,31,0,31,0,0,0
+,21,20,"Kontakt",1,210,0,0,0,1,0,31,0,31,0,0,0
+,30,0,"Ohne Site",1,300,0,0,0,1,0,31,0,31,0,0,0

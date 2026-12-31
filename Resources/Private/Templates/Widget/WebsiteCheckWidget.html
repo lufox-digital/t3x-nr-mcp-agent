@@ -18,7 +18,7 @@
                                     <f:render partial="Widget/ActionRow" arguments="{uri: check.uri, label: checkLabel, start: 1, skill: check.start.skill, page: check.start.page, language: check.start.language}" />
                                 </f:then>
                                 <f:else>
-                                    <f:render partial="Widget/ActionRow" arguments="{uri: check.uri, label: checkLabel}" />
+                                    <f:render partial="Widget/ActionRow" arguments="{uri: check.uri, label: checkLabel, secondary: check.secondary, post: check.post}" />
                                 </f:else>
                             </f:if>
                         </li>

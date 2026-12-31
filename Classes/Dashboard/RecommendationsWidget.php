@@ -18,9 +18,7 @@ use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPointReaderInterface;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillLabels;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillResolverInterface;
-use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
-use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 
 /**
@@ -59,8 +57,6 @@ final class RecommendationsWidget extends AssistantListWidget
      * language the chat would not start in) must not take its places.
      */
     public const WINDOW = 50;
-
-    private const LL = 'LLL:EXT:nr_mcp_agent/Resources/Private/Language/locallang_dashboard.xlf:';
 
     /**
      * @param array<string, mixed> $options
@@ -247,17 +243,11 @@ final class RecommendationsWidget extends AssistantListWidget
             return [...$this->doneTile('brokenLinks', $label, $this->label('brokenLinks.none')), 'unknown' => true];
         }
 
-        $detail = sprintf($this->label('brokenLinks.asOf'), BackendUtility::datetime($summary['checked']));
-        if ($summary['elsewhere'] > 0) {
-            $page   = $summary['page'] !== '' ? $summary['page'] : $this->label('page.untitled');
-            $detail = sprintf($this->label('tile.elsewhere'), $page, $summary['elsewhere']) . ' ' . $detail;
-        }
-
         return [
             'key'    => 'brokenLinks',
             'count'  => $count,
             'label'  => $label,
-            'detail' => $detail,
+            'detail' => $this->where($summary['page'], $summary['elsewhere']) . $this->checkedOn($summary['checked']),
             'done'   => '',
             'action' => [
                 'text'  => $this->label('altTexts.view'),
@@ -290,13 +280,5 @@ final class RecommendationsWidget extends AssistantListWidget
     private function doneTile(string $key, string $label, string $done): array
     {
         return ['key' => $key, 'count' => 0, 'label' => $label, 'detail' => '', 'done' => $done, 'action' => null];
-    }
-
-    private function label(string $key): string
-    {
-        $language = $GLOBALS['LANG'] ?? null;
-        $label    = $language instanceof LanguageService ? $language->sL(self::LL . $key) : '';
-
-        return $label !== '' ? $label : $key;
     }
 }

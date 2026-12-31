@@ -27,6 +27,7 @@ use Netresearch\NrMcpAgent\Service\Assistant\ConfiguredGuidedSkillProvider;
 use Netresearch\NrMcpAgent\Service\Assistant\ConfiguredQuickTaskProvider;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
 use Netresearch\NrMcpAgent\Service\Assistant\DeterministicPageSuggestionProvider;
+use Netresearch\NrMcpAgent\Service\Assistant\MissingTranslations;
 use Netresearch\NrMcpAgent\Service\Assistant\NullOpenPointReader;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPoint;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPointReaderInterface;
@@ -371,6 +372,15 @@ final class AssistantWidgetsRenderingTest extends FunctionalTestCase
         self::assertFalse(ExtensionManagementUtility::isLoaded('linkvalidator'));
         self::assertNull($this->get(BrokenLinks::class)->summary());
         self::assertStringNotContainsString('nr-mcp-agent-tile-brokenLinks', $this->renderFromRegistry('nrMcpAgentRecommendations'));
+    }
+
+    /** Without the modules that hold their lists, "Check website" has no row for broken links and missing translations. */
+    #[Test]
+    public function withoutTheirModulesTheChecksHaveNoRow(): void
+    {
+        self::assertFalse(ExtensionManagementUtility::isLoaded('info'));
+        self::assertNull($this->get(MissingTranslations::class)->summary());
+        self::assertSame(1, substr_count($this->renderFromRegistry('nrMcpAgentWebsiteCheck'), 'class="nr-mcp-agent-rows-item"'));
     }
 
     /**

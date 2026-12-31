@@ -59,6 +59,15 @@
     text-decoration: none;
 }
 
+/* A row that opens its list by POST is a button. */
+button.nr-mcp-agent-row {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+}
+
 .nr-mcp-agent-row:hover {
     background: var(--typo3-component-hover-bg);
     color: var(--typo3-component-hover-color, var(--typo3-component-color));

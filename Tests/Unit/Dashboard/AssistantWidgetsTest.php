@@ -29,6 +29,7 @@ use Netresearch\NrMcpAgent\Service\Assistant\ContentTypeProvider;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
 use Netresearch\NrMcpAgent\Service\Assistant\GuidedSkill;
 use Netresearch\NrMcpAgent\Service\Assistant\GuidedSkillProviderInterface;
+use Netresearch\NrMcpAgent\Service\Assistant\MissingTranslations;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPoint;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPointReaderInterface;
 use Netresearch\NrMcpAgent\Service\Assistant\QuickTask;
@@ -582,5 +583,41 @@ final class AssistantWidgetsTest extends TestCase
         );
         self::assertSame(['websiteCheck.altTexts'], array_column($widget($this->descriptionTour(['count' => 0, 'translations' => 0, 'first' => null]))->templateVariables()['checks'], 'label'));
         self::assertSame(['websiteCheck.altTexts'], array_column($widget(null)->templateVariables()['checks'], 'label'));
+    }
+
+    /**
+     * The checks with a number say it in their second line, with the part of
+     * the page tree it is for where another part holds more, and for the
+     * broken links the age of the check.
+     */
+    #[Test]
+    public function checkWebsiteShowsTheNumbersOfBrokenLinksAndMissingTranslations(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SYS'] = ['ddmmyy' => 'Y-m-d', 'hhmm' => 'H:i'];
+
+        $checks = function (int $links, int $translations, int $elsewhere): array {
+            $missing = $this->createMock(MissingTranslations::class);
+            $missing->method('summary')->willReturn(['count' => $translations, 'elsewhere' => $elsewhere, 'page' => 'Website', 'uri' => '/translations']);
+            $widget = new WebsiteCheckWidget(
+                $this->createMock(WidgetConfigurationInterface::class),
+                $this->viewFactory(),
+                $this->chatAccess(true),
+                $this->createMock(MissingAltTextList::class),
+                $this->chatStart(),
+                null,
+                $this->brokenLinks(['count' => $links, 'elsewhere' => $elsewhere, 'page' => 'Website', 'checked' => 1767052800, 'uri' => '/links', 'post' => ['report_values' => '1']]),
+                $missing,
+            );
+
+            return array_slice($widget->templateVariables()['checks'], 1);
+        };
+
+        self::assertSame([
+            ['label' => 'brokenLinks.label', 'uri' => '/links', 'start' => null, 'secondary' => 'websiteCheck.found brokenLinks.asOf', 'post' => ['report_values' => '1']],
+            ['label' => 'websiteCheck.translations', 'uri' => '/translations', 'start' => null, 'secondary' => 'websiteCheck.found'],
+        ], $checks(3, 2, 0));
+        self::assertSame(['websiteCheck.found tile.elsewhere brokenLinks.asOf', 'websiteCheck.found tile.elsewhere'], array_column($checks(3, 2, 1), 'secondary'));
+        // No number, no row: 0 broken links does not mean that a check ran.
+        self::assertSame([], $checks(0, 0, 0));
     }
 }

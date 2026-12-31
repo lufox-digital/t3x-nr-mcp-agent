@@ -312,6 +312,14 @@
                 <source>Below “%1$s”. Elsewhere: %2$d.</source>
                 <target>Unter „%1$s“. An anderen Stellen: %2$d.</target>
             </trans-unit>
+            <trans-unit id="websiteCheck.translations" resname="websiteCheck.translations">
+                <source>Missing translations</source>
+                <target>Fehlende Übersetzungen</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.found" resname="websiteCheck.found">
+                <source>%d found.</source>
+                <target>%d gefunden.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

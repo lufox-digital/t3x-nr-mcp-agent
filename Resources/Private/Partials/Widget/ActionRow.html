@@ -8,12 +8,19 @@
     chevron is decoration. With `start`, a plain click starts the chat in the
     panel (chat-start.js): with `skill`, `page`, `language`, and `pageModule`
     to open the page module without a page. `uri` is where every other click
-    goes, and where any click goes without the panel.
+    goes, and where any click goes without the panel. With `post`, the row is
+    a button that sends these fields to `uri`.
 </f:comment>
 <f:if condition="{start}">
     <f:then>
         <a class="nr-mcp-agent-row" href="{uri}" data-nr-chat-start="1" data-nr-chat-skill="{skill}" data-nr-chat-page="{page}" data-nr-chat-language="{language}" data-nr-chat-page-module="{f:if(condition: pageModule, then: '1', else: '0')}"><f:render section="content" arguments="{label: label, secondary: secondary}" /></a>
     </f:then>
+    <f:else if="{post}">
+        <form method="post" action="{uri}">
+            <f:for each="{post}" key="name" as="value"><input type="hidden" name="{name}" value="{value}" /></f:for>
+            <button type="submit" class="nr-mcp-agent-row"><f:render section="content" arguments="{label: label, secondary: secondary}" /></button>
+        </form>
+    </f:else>
     <f:else>
         <a class="nr-mcp-agent-row" href="{uri}"><f:render section="content" arguments="{label: label, secondary: secondary}" /></a>
     </f:else>
