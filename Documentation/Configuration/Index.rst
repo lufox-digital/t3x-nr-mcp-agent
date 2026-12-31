@@ -580,6 +580,12 @@ setting on this page.
     image attached before is not sent, and a document attached before (a
     PDF) goes as its extracted text.
 
+    One case is left out: if an approval card or a question is open when you
+    change this setting, any answer to it, a refusal too, continues that run,
+    and the run sends an image that it sent before to the same provider once
+    more. The next message follows the setting. To avoid that, leave the card
+    or the question unanswered and go on in a new chat.
+
     Any other value sends no image, so a value written by hand that is not
     one of the two never sends images by mistake.
 

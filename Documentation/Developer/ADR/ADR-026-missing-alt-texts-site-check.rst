@@ -506,8 +506,8 @@ disagree and the error, if any, is an image not sent.
 continues after an approval or an answer (``performRecordedDecision()``,
 ``performRecordedInput()``) resumes nr-llm's stored run, and nr-llm keeps
 that run's messages as they were, image and document blocks included
-(``ToolLoopService``). After a switch to *Nur Kontext*, approving a card
-that was already open therefore sends that run's image again. It is the
+(``ToolLoopService``). After a switch to *Nur Kontext*, approving or refusing a
+card that was already open therefore sends that run's image again. It is the
 same data, sent in the same run to the same provider before the switch, so
 nothing new leaves the installation; the next turn follows the setting.
 Rebuilding the stored run would mean rewriting nr-llm's state from outside
