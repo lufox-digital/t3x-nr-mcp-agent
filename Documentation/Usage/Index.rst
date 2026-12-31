@@ -866,7 +866,8 @@ chat module.
 
 **Create content**
     One button per kind of content the assistant can create for you: **New
-    page**, and **News** where EXT:news is installed. A kind is offered only
+    page**, and **News** where EXT:news is installed. Which kinds, and in
+    which order, is set by :confval:`dashboardContentTypes`. A kind is offered only
     where you may create its records and the tool that creates them is
     enabled for your chat, and that the tool would not refuse for you (the
     default language, and for news its table settings and nr-llm's

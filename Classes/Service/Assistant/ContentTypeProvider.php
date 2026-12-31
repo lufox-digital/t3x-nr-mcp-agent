@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Service\Assistant;
 
+use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration as ChatConfiguration;
 use Netresearch\NrMcpAgent\Service\ToolAvailabilityInterface;
 use Throwable;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -18,7 +19,8 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
  * What "Create content" offers: the kinds of record the chat can create for
  * the current backend user, each with the tool that creates it.
  *
- * A kind is offered only where all of these hold:
+ * The setting `dashboardContentTypes` names the kinds and their order. A kind
+ * is offered only where all of these hold:
  * - its table exists on this installation (News: EXT:news is installed);
  * - the user may change records of the table (`tables_modify`, admins
  *   always);
@@ -38,7 +40,7 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 readonly class ContentTypeProvider
 {
     /**
-     * The kinds, in the order the widget shows them: key => [table, tool].
+     * The kinds the setting can name: key => [table, tool].
      *
      * @var array<string, array{string, string}>
      */
@@ -52,6 +54,7 @@ readonly class ContentTypeProvider
 
     public function __construct(
         private ToolAvailabilityInterface $tools,
+        private ChatConfiguration $config,
         private ?ExtensionConfiguration $extensionConfiguration = null,
     ) {}
 
@@ -65,8 +68,15 @@ readonly class ContentTypeProvider
             return [];
         }
 
+        $types = [];
+        foreach ($this->config->getDashboardContentTypes() as $key) {
+            if (isset(self::TYPES[$key])) {
+                $types[$key] = self::TYPES[$key];
+            }
+        }
+
         $candidates = array_filter(
-            self::TYPES,
+            $types,
             fn (array $type): bool => $this->tableExists($type[0])
                 && ($user->isAdmin() || $user->check('tables_modify', $type[0]))
                 && ($type[1] !== self::RECORD_TOOL || $this->recordToolTakes($type[0])),

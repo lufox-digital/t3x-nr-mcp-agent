@@ -260,6 +260,18 @@ class ExtensionConfiguration
     }
 
     /**
+     * The kinds of content the "Create content" dashboard widget offers, in
+     * the configured order (ContentTypeProvider::TYPES). A name it does not
+     * know is ignored there.
+     *
+     * @return list<string>
+     */
+    public function getDashboardContentTypes(): array
+    {
+        return $this->identifierList('dashboardContentTypes', 'page,news', '/^[a-z]+$/');
+    }
+
+    /**
      * The entries of the "Frequent tasks" dashboard widget: comma-separated
      * skill identifiers, each optionally followed by `|page` when the task
      * works on one page and the widget has to ask which.

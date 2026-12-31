@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Tests\Unit\Service\Assistant;
 
+use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration as ChatConfiguration;
 use Netresearch\NrMcpAgent\Service\Assistant\ContentTypeProvider;
 use Netresearch\NrMcpAgent\Service\ToolAvailabilityInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -62,8 +63,9 @@ final class ContentTypeProviderTest extends TestCase
 
     /**
      * @param list<string> $unavailable
+     * @param list<string> $types       the setting `dashboardContentTypes`
      */
-    private function provider(array $unavailable = [], ?array &$asked = null, ?ExtensionConfiguration $configuration = null): ContentTypeProvider
+    private function provider(array $unavailable = [], ?array &$asked = null, ?ExtensionConfiguration $configuration = null, array $types = ['page', 'news']): ContentTypeProvider
     {
         $tools = $this->createMock(ToolAvailabilityInterface::class);
         $tools->method('unavailableTools')->willReturnCallback(static function (array $names) use ($unavailable, &$asked): array {
@@ -72,7 +74,39 @@ final class ContentTypeProviderTest extends TestCase
             return array_values(array_intersect($names, $unavailable));
         });
 
-        return new ContentTypeProvider($tools, $configuration);
+        return new ContentTypeProvider($tools, $this->chatConfiguration($types), $configuration);
+    }
+
+    /**
+     * @param list<string> $types
+     */
+    private function chatConfiguration(array $types): ChatConfiguration
+    {
+        $configuration = $this->createMock(ChatConfiguration::class);
+        $configuration->method('getDashboardContentTypes')->willReturn($types);
+
+        return $configuration;
+    }
+
+    /** The setting names the kinds and their order; a name the extension does not know is ignored. */
+    #[Test]
+    public function theSettingDecidesWhichKindsAreOfferedAndInWhichOrder(): void
+    {
+        $GLOBALS['BE_USER'] = $this->user(true);
+
+        self::assertSame(['news', 'page'], $this->provider(types: ['news', 'event', 'page'])->available());
+        self::assertSame(['page'], $this->provider(types: ['page'])->available());
+        self::assertSame([], $this->provider(types: [])->available());
+    }
+
+    /** The setting offers nothing past the rights of the user and the tools of the chat. */
+    #[Test]
+    public function aKindTheSettingNamesStillNeedsTheRightAndTheTool(): void
+    {
+        $GLOBALS['BE_USER'] = $this->user(false, ['pages']);
+
+        self::assertSame(['page'], $this->provider(types: ['news', 'page'])->available());
+        self::assertSame([], $this->provider(['create_page_draft'], types: ['news', 'page'])->available());
     }
 
     #[Test]
@@ -112,7 +146,7 @@ final class ContentTypeProviderTest extends TestCase
         $tools              = $this->createMock(ToolAvailabilityInterface::class);
         $tools->expects(self::never())->method('unavailableTools');
 
-        self::assertSame([], (new ContentTypeProvider($tools))->available());
+        self::assertSame([], (new ContentTypeProvider($tools, $this->chatConfiguration(['page', 'news'])))->available());
     }
 
     /** Both tools refuse a user who may not edit the default language. */

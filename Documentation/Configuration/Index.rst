@@ -471,6 +471,18 @@ link the chat would refuse.
     The guided tours the *Improve a page* widget offers, comma-separated,
     in this order.
 
+..  confval:: dashboardContentTypes
+    :type: string
+    :default: page,news
+
+    The kinds of content the *Create content* widget offers, comma-separated,
+    in this order. Possible are ``page`` (a new page) and ``news`` (a news
+    article, EXT:news). Any other name is ignored. The setting does not
+    replace a right: a kind is offered only where the user may create its
+    records and the chat can call the tool that creates them. With an empty
+    list, or with nothing left to offer, the widget says that an
+    administrator can enable the tools.
+
 ..  confval:: dashboardQuickTasks
     :type: string
     :default: (empty)
