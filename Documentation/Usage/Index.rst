@@ -809,7 +809,8 @@ A page deleted only in a workspace does not count as deleted.
 
 For a user the chat is not available to, the widget says so instead of
 listing anything. Which groups may place the widget at all is set per
-backend group under *Dashboard widgets*, as for every other widget.
+backend group under *Allowed dashboard widgets*, as for every other
+widget.
 
 AI assistant dashboard
 ----------------------
@@ -853,8 +854,8 @@ chat module.
     you then ask is about that page. A user who may change neither pages nor
     content elements (*Tables (modify)* of the backend group) reads that
     instead of getting the button. TYPO3 takes the widget itself off a
-    dashboard only by the backend group: leave it out under *Dashboard
-    widgets* (field ``availableWidgets``) for groups that only read.
+    dashboard only by the backend group: leave it out under *Allowed
+    dashboard widgets* (field ``availableWidgets``) for groups that only read.
 
 **Create content**
     One button per kind of content the assistant can create for you: **New
