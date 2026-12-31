@@ -103,12 +103,13 @@ export function renderHighlightAnnouncement(chat) {
  * In a conversation about a page with a skill: "<Seite> · <Sprache> ·
  * Punkt 2 von 5" — page and language from the conversation (`chat.tour`), the
  * language by its name; before the first progress report "Analyse läuft".
- * Otherwise the process's own label, as before.
+ * Otherwise the process's own label. A process whose page was deleted cannot
+ * go on, so it shows no point; the notice in place of the input says why.
  */
 export function renderProgress(chat) {
     const progress = chat.guided?.progress;
     const tour = chat.tour;
-    if (!progress && !tour) {
+    if (chat.pageGone || (!progress && !tour)) {
         return nothing;
     }
 
