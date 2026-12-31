@@ -437,6 +437,16 @@ final class AiChatWidgetRenderingTest extends FunctionalTestCase
         self::assertSame(['101', '102', '103'], $this->listed($this->render()));
     }
 
+    /** The button and the link below the list do not touch. */
+    #[Test]
+    public function theLinkToAllChatsKeepsItsDistanceFromTheButton(): void
+    {
+        $css = (string) file_get_contents(__DIR__ . '/../../../Resources/Public/Css/recent-chats-widget.css');
+
+        self::assertStringContainsString('<a class="nr-recent-chats-all"', $this->render());
+        self::assertMatchesRegularExpression('/\.nr-recent-chats-all \{[^}]*margin-inline-start: \.75rem;/', $css);
+    }
+
     /**
      * The grey lines are the backend's variant text colour, which follows the
      * colour scheme. `text-body-secondary`, the Bootstrap 5.3 utility, is not

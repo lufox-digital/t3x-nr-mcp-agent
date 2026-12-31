@@ -194,6 +194,7 @@
 }
 
 .nr-recent-chats-all {
+    margin-inline-start: .75rem;
     color: light-dark(var(--token-color-purple-60, #4432a6), var(--token-color-purple-20, #c9c1f5));
     text-decoration: none;
 }
