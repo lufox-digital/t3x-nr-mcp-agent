@@ -2170,7 +2170,7 @@ export class ChatCoreController {
             const match = re.exec(String(event.data.value ?? ''));
             const uid = match ? Number.parseInt(match[1], 10) : 0;
             if (uid > 0) {
-                this._onFalFileSelected(uid);
+                void this._onFalFileSelected(uid);
             }
         };
         this._addFalPickerMessageListeners();
