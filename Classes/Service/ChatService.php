@@ -85,6 +85,7 @@ use Netresearch\NrMcpAgent\Service\OpenPoint\NrLlmCardTarget;
 use Netresearch\NrMcpAgent\Service\OpenPoint\OpenPointTrackerInterface;
 use Netresearch\NrMcpAgent\Utility\ChangeClaim;
 use Netresearch\NrMcpAgent\Utility\ErrorMessageSanitizer;
+use Netresearch\NrMcpAgent\Utility\UsedUpCredit;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -2286,6 +2287,10 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
      */
     private function failureCode(Throwable $e): string
     {
+        if (UsedUpCredit::isCauseOf($e)) {
+            return ConversationErrorCode::CreditExhausted->value;
+        }
+
         for ($current = $e; $current instanceof Throwable; $current = $current->getPrevious()) {
             if ($current instanceof ProviderConfigurationException || $current instanceof ProviderAuthenticationException) {
                 return ConversationErrorCode::ProviderNotConfigured->value;

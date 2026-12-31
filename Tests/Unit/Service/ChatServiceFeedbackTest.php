@@ -23,12 +23,15 @@ use Netresearch\NrLlm\Domain\ValueObject\RecordReference;
 use Netresearch\NrLlm\Domain\ValueObject\RunStep;
 use Netresearch\NrLlm\Domain\ValueObject\ToolLoopResult;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
+use Netresearch\NrLlm\Provider\Exception\FallbackChainExhaustedException;
 use Netresearch\NrLlm\Provider\Exception\ProviderConfigurationException;
+use Netresearch\NrLlm\Provider\Exception\ProviderException;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\Agent\AgentRunRequest;
 use Netresearch\NrLlm\Service\Agent\AgentRunResult;
 use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
 use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
+use Netresearch\NrLlm\Specialized\Exception\ServiceUnavailableException;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Document\DocumentExtractorRegistry;
 use Netresearch\NrMcpAgent\Document\UploadMimeTypeMap;
@@ -44,12 +47,14 @@ use Netresearch\NrMcpAgent\Service\RunActivityRecorder;
 use Netresearch\NrMcpAgent\Service\TurnTimingRecorder;
 use Netresearch\NrMcpAgent\Service\UnavailableToolsReaderInterface;
 use Netresearch\NrMcpAgent\Service\UserContextPrompt;
+use Netresearch\NrMcpAgent\Tests\Unit\Service\Fixtures\UsedUpCreditFailure;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use RuntimeException;
+use Throwable;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
 
@@ -481,6 +486,57 @@ final class ChatServiceFeedbackTest extends TestCase
         $this->createChatService($failure)->processConversation($conversation);
 
         self::assertSame('providerNotConfigured', $conversation->getErrorCode());
+    }
+
+    /**
+     * @return iterable<string, array{Throwable, string}>
+     */
+    public static function limitFailures(): iterable
+    {
+        $chain = static fn (Throwable ...$errors): FallbackChainExhaustedException => FallbackChainExhaustedException::fromAttempts(
+            array_map(static fn (Throwable $error): array => ['configuration' => 'chat', 'error' => $error], array_values($errors)),
+        );
+
+        yield 'the provider names used-up credit' => [new UsedUpCreditFailure(), 'creditExhausted'];
+        yield 'the runtime wraps it' => [new RuntimeException('The run failed', 1, new UsedUpCreditFailure()), 'creditExhausted'];
+        yield 'the last of a fallback chain' => [$chain(new ProviderException('timeout'), new UsedUpCreditFailure()), 'creditExhausted'];
+        yield 'the first of a fallback chain' => [$chain(new UsedUpCreditFailure(), new ProviderConfigurationException('no key')), 'creditExhausted'];
+        yield 'a wrapped fallback chain' => [new RuntimeException('The run failed', 1, $chain(new UsedUpCreditFailure(), new ProviderException('timeout'))), 'creditExhausted'];
+        yield 'a specialized service names it' => [new ServiceUnavailableException('x', 'translation', ['reason' => 'insufficient_quota']), 'creditExhausted'];
+        yield 'too many requests' => [new UsedUpCreditFailure('rate_limit_exceeded'), ''];
+        yield 'a specialized service without a reason' => [new ServiceUnavailableException('x', 'translation'), ''];
+        yield 'a fallback chain without it' => [$chain(new ProviderException('timeout')), ''];
+        yield 'the text alone' => [new RuntimeException('insufficient_quota'), ''];
+    }
+
+    #[Test]
+    #[DataProvider('limitFailures')]
+    public function usedUpCreditIsStoredWithItsCode(Throwable $error, string $code): void
+    {
+        $conversation = $this->conversation('Hallo');
+
+        $this->createChatService(new AgentRunResult(AgentRunOutcome::FAILED, 'run-uuid', [], error: $error))->processConversation($conversation);
+
+        self::assertSame(ConversationStatus::Failed, $conversation->getStatus());
+        self::assertSame($code, $conversation->getErrorCode());
+    }
+
+    /** nr-llm's own exception, where the installed release has it. */
+    #[Test]
+    public function nrLlmsUsedUpCreditIsStoredWithItsCode(): void
+    {
+        $class = 'Netresearch\\NrLlm\\Provider\\Exception\\ProviderCreditExhaustedException';
+        if (!class_exists($class)) {
+            self::markTestSkipped('The installed nr-llm has no exception for used-up credit (nr-llm ADR-339).');
+        }
+
+        $error = new $class(402);
+        self::assertInstanceOf(Throwable::class, $error);
+        $conversation = $this->conversation('Hallo');
+
+        $this->createChatService(new AgentRunResult(AgentRunOutcome::FAILED, 'run-uuid', [], error: $error))->processConversation($conversation);
+
+        self::assertSame('creditExhausted', $conversation->getErrorCode());
     }
 
     #[Test]

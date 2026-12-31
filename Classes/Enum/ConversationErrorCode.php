@@ -24,4 +24,7 @@ enum ConversationErrorCode: string
 
     /** The chat itself is not set up: no nr-llm Task, or a Task without a configuration or model. */
     case ChatNotConfigured = 'chatNotConfigured';
+
+    /** The credit of the AI provider account is used up or its spending limit is reached; waiting does not help. */
+    case CreditExhausted = 'creditExhausted';
 }

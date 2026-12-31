@@ -2022,6 +2022,10 @@ final readonly class ChatApiController
             return $plain;
         }
 
+        if ($kind === ConversationErrorCode::CreditExhausted) {
+            return $this->presentUsedUpCredit();
+        }
+
         $backendUser = $GLOBALS['BE_USER'] ?? null;
         if (!$backendUser instanceof BackendUserAuthentication || !$backendUser->isAdmin()) {
             return [
@@ -2046,6 +2050,31 @@ final readonly class ChatApiController
         }
 
         return ['errorMessage' => $message, 'errorLink' => $link, 'errorLinkLabel' => $this->translate($label)];
+    }
+
+    /**
+     * Used-up credit as the reader sees it, never the stored message, because
+     * that of a fallback chain does not name the credit: an administrator reads
+     * what to do at the provider and gets the link to the LLM providers, which
+     * shows the provider in use; everyone else reads who has to act.
+     *
+     * @return array{errorMessage: string, errorLink: string, errorLinkLabel: string}
+     */
+    private function presentUsedUpCredit(): array
+    {
+        $backendUser = $GLOBALS['BE_USER'] ?? null;
+        if (!$backendUser instanceof BackendUserAuthentication || !$backendUser->isAdmin()) {
+            return ['errorMessage' => $this->translate('error.creditExhausted'), 'errorLink' => '', 'errorLinkLabel' => ''];
+        }
+
+        $message = $this->translate('error.creditExhausted.admin');
+        try {
+            $link = (string) $this->uriBuilder->buildUriFromRoute('nrllm_providers');
+        } catch (RouteNotFoundException) {
+            return ['errorMessage' => $message, 'errorLink' => '', 'errorLinkLabel' => ''];
+        }
+
+        return ['errorMessage' => $message, 'errorLink' => $link, 'errorLinkLabel' => $this->translate('error.openProviders')];
     }
 
     /**

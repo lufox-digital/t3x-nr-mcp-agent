@@ -32,6 +32,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
+use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\Uri;
@@ -188,6 +189,47 @@ final class ChatApiControllerFeedbackTest extends TestCase
         $data = $this->json($this->subject->getMessages($this->request('', ['conversationUid' => '1'])));
 
         self::assertSame('/typo3/module/nrllm/tasks', $data['errorLink']);
+    }
+
+    #[Test]
+    public function anEditorReadsThatTheCreditIsUsedUp(): void
+    {
+        $this->repository->method('findOneByUidAndBeUser')->willReturn($this->failedConversation('creditExhausted'));
+        $this->uriBuilder->expects(self::never())->method('buildUriFromRoute');
+
+        $data = $this->json($this->subject->getMessages($this->request('', ['conversationUid' => '1'])));
+
+        self::assertSame('error.creditExhausted', $data['errorMessage']);
+        self::assertSame('', $data['errorLink']);
+    }
+
+    /** The stored text may be that of a fallback chain, which does not name the credit. */
+    #[Test]
+    public function anAdministratorReadsWhatToDoAtTheProviderWithALinkToTheProviders(): void
+    {
+        $this->setUpBackendUser(isAdmin: true);
+        $this->repository->method('findOneByUidAndBeUser')->willReturn($this->failedConversation('creditExhausted'));
+        $this->uriBuilder->method('buildUriFromRoute')->with('nrllm_providers')
+            ->willReturn(new Uri('/typo3/module/nrllm/providers'));
+
+        $data = $this->json($this->subject->getMessages($this->request('', ['conversationUid' => '1'])));
+
+        self::assertSame('error.creditExhausted.admin', $data['errorMessage']);
+        self::assertSame('/typo3/module/nrllm/providers', $data['errorLink']);
+        self::assertSame('error.openProviders', $data['errorLinkLabel']);
+    }
+
+    #[Test]
+    public function withoutTheProvidersModuleAnAdministratorStillReadsWhatToDoAtTheProvider(): void
+    {
+        $this->setUpBackendUser(isAdmin: true);
+        $this->repository->method('findOneByUidAndBeUser')->willReturn($this->failedConversation('creditExhausted'));
+        $this->uriBuilder->method('buildUriFromRoute')->willThrowException(new RouteNotFoundException());
+
+        $data = $this->json($this->subject->getMessages($this->request('', ['conversationUid' => '1'])));
+
+        self::assertSame('error.creditExhausted.admin', $data['errorMessage']);
+        self::assertSame('', $data['errorLink']);
     }
 
     /**
