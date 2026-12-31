@@ -1,0 +1,1 @@
+- nr-llm 0.56 is accepted, so the extension installs together with nr-llm 0.56.0.
