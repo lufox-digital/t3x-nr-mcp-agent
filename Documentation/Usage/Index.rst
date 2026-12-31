@@ -798,9 +798,9 @@ first entry, and scrolls with the arrow keys, :kbd:`Page Down` and
 A chat about a page or a record you may not see is not listed here: a guided
 process on such a page, or a chat about an image used in such a record. An
 older chat takes its place. The chat module, the panel and its history still
-list it, without the name of the page. A guided process
-whose page has been deleted since is listed as *Deleted page*; it opens
-read-only, with a notice where the input was: it can be read, but no message
+list it and do not add the name of the page. A title you gave the chat stays as
+it is, also when it holds that name. A guided process whose page has been
+deleted since is listed as *Deleted page*; it opens read-only, with a notice where the input was: it can be read, but no message
 can be sent or edited, and no question answered, proposal decided or run
 resumed. **End tour** in the notice ends the
 tour, which withdraws a run still waiting for your answer; the chat then goes

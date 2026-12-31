@@ -210,7 +210,9 @@ leaves out. A deleted page or record is not a missing right: the chat stays,
 as *Deleted page* where it is a guided tour.
 
 The chat module, the panel and its history stay as they are: they list the
-user's own chat without the name of the page, and open it.
+user's own chat, add no page name, and open it. A title the user gave the chat
+stays, also when it holds that name. A record is read as the user's workspace
+has it, so an element that a draft moves to another page follows that page.
 
 **Consequences.** The dashboard greets the user with chats they can go on
 with; their whole history stays complete in one place. A user who gets the
