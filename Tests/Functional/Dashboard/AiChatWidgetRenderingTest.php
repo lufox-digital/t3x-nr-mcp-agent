@@ -12,6 +12,7 @@ namespace Netresearch\NrMcpAgent\Tests\Functional\Dashboard;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
+use Netresearch\NrMcpAgent\Dashboard\AiChatWidget;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -27,7 +28,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 final class AiChatWidgetRenderingTest extends FunctionalTestCase
 {
-    protected array $coreExtensionsToLoad = ['dashboard', 'filelist'];
+    protected array $coreExtensionsToLoad = ['dashboard', 'filelist', 'workspaces'];
 
     protected array $testExtensionsToLoad = [
         'netresearch/nr-vault',
@@ -268,27 +269,172 @@ final class AiChatWidgetRenderingTest extends FunctionalTestCase
     }
 
     /**
-     * A page the user may not see is not named, the tour is theirs and stays
-     * (ADR-027; before, the widget left it out, while the chat module listed it).
+     * The editor 2 with page 10 to work on; page 12 grants nothing to anyone
+     * but its owner, the admin.
      */
-    #[Test]
-    public function aGuidedProcessOnAPageTheUserMayNotSeeStaysWithoutThePage(): void
+    private function actingAsEditorOfPage10(): void
     {
-        // Page 12 grants nothing to anyone but its owner, the admin.
+        $this->addPage(10, 'Startseite', ['perms_everybody' => 1]);
         $this->addPage(12, 'Intern');
-        $this->addMessage(3);
-        $this->updateConversation(3, ['title' => 'Check this page', 'view_context' => '{"pageId":12,"module":"web_layout"}', 'skill_identifier' => 'seo-optimieren']);
+        $this->get(ConnectionPool::class)->getConnectionForTable('be_users')->update('be_users', ['db_mountpoints' => '10,12'], ['uid' => 2]);
         $this->actingAs(2);
         // The editor's groups would allow the widget (core's per-group widget
-        // permission); which group does not matter here.
+        // permission) and the table; which group does not matter here.
         $GLOBALS['BE_USER']->groupData['available_widgets'] = 'nrMcpAgentAiChat';
+        $GLOBALS['BE_USER']->groupData['tables_select']     = 'tt_content';
+    }
+
+    /**
+     * A chat of the editor 2, last written to $age minutes ago.
+     *
+     * @param array<string, int|string> $values
+     */
+    private function addChat(int $uid, int $age, array $values): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('tx_nrmcpagent_conversation')->insert('tx_nrmcpagent_conversation', [
+            'uid'             => $uid,
+            'be_user'         => 2,
+            'title'           => 'Chat ' . $uid,
+            'status'          => 'idle',
+            'message_count'   => 1,
+            'last_message_at' => time() - $age * 60,
+            'tstamp'          => time(),
+            'crdate'          => time(),
+            ...$values,
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function tourOn(int $page, int $language = 0): array
+    {
+        return ['view_context' => sprintf('{"pageId":%d,"module":"web_layout","languageId":%d}', $page, $language), 'skill_identifier' => 'seo-optimieren'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function listed(string $html): array
+    {
+        preg_match_all('/data-nr-chat-conversation="(\d+)"/', $html, $matches);
+
+        return $matches[1];
+    }
+
+    /** A tour on a page the user may not see is left out before the ten are taken, so older chats fill the list. */
+    #[Test]
+    public function aTourOnAPageTheUserMayNotSeeLeavesItsPlaceToAnOlderChat(): void
+    {
+        $this->actingAsEditorOfPage10();
+        for ($i = 1; $i <= 12; ++$i) {
+            $this->addChat(100 + $i, $i * 2, $this->tourOn(10));
+            $this->addChat(200 + $i, $i * 2 + 1, $this->tourOn(12));
+        }
 
         $html = $this->render();
 
-        self::assertStringContainsString('data-nr-chat-conversation="3"', $html);
-        self::assertStringContainsString('>Optimise SEO<', $html);
+        self::assertSame(['101', '102', '103', '104', '105', '106', '107', '108', '109', '110'], $this->listed($html));
         self::assertStringNotContainsString('Intern', $html);
-        self::assertStringContainsString('data-nr-chat-page=""', $html);
+    }
+
+    /** Also where the chats the user may not see fill the whole window that is read at once. */
+    #[Test]
+    public function chatsPastTheWindowFillTheList(): void
+    {
+        $this->actingAsEditorOfPage10();
+        for ($i = 0; $i < AiChatWidget::WINDOW + 5; ++$i) {
+            $this->addChat(200 + $i, $i, $this->tourOn(12));
+        }
+
+        $this->addChat(101, 500, $this->tourOn(10));
+        $this->addChat(102, 501, []);
+
+        self::assertSame(['101', '102'], $this->listed($this->render()));
+    }
+
+    #[Test]
+    public function withOnlyToursOnPagesTheUserMayNotSeeTheListIsEmpty(): void
+    {
+        $this->actingAsEditorOfPage10();
+        $this->addChat(201, 1, $this->tourOn(12));
+
+        $html = $this->render();
+
+        self::assertStringContainsString('No chats yet. Your conversations with the assistant appear here.', $html);
+        self::assertSame([], $this->listed($html));
+    }
+
+    /** The translation has the rights of its page: its own row does not open it. */
+    #[Test]
+    public function aTourOnATranslationIsListedWithTheRightsOfItsPage(): void
+    {
+        $this->actingAsEditorOfPage10();
+        $this->addPage(15, 'Home', ['perms_everybody' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 10]);
+        $this->addPage(16, 'Internal', ['perms_everybody' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 12]);
+        $this->addChat(101, 1, $this->tourOn(10, 1));
+        $this->addChat(201, 2, $this->tourOn(12, 1));
+
+        $html = $this->render();
+
+        self::assertSame(['101'], $this->listed($html));
+        self::assertStringContainsString('Home', $html);
+    }
+
+    /** A page that is new in the workspace is there, and one deleted in it is not one without a right. */
+    #[Test]
+    public function inAWorkspaceTheSameRightsDecide(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_workspace')->insert('sys_workspace', ['uid' => 1, 'pid' => 0, 'title' => 'Entwurf', 'members' => 'be_users_2']);
+        $this->actingAsEditorOfPage10();
+        $this->addPage(17, 'Neu im Entwurf', ['pid' => 10, 'perms_everybody' => 1, 't3ver_wsid' => 1, 't3ver_state' => 1]);
+        $this->addPage(18, 'Im Entwurf gelöscht', ['pid' => 10, 'perms_everybody' => 1]);
+        $this->addPage(19, 'Im Entwurf gelöscht', ['pid' => 10, 'perms_everybody' => 1, 't3ver_wsid' => 1, 't3ver_oid' => 18, 't3ver_state' => 2]);
+        $GLOBALS['BE_USER']->workspace = 1;
+        $this->addChat(101, 1, $this->tourOn(17));
+        $this->addChat(102, 2, $this->tourOn(18));
+        $this->addChat(201, 3, $this->tourOn(12));
+
+        self::assertSame(['101', '102'], $this->listed($this->render()));
+    }
+
+    /** "Deleted" is not "no right": the tour stays, read-only. */
+    #[Test]
+    public function aTourOnADeletedPageStaysForAnEditor(): void
+    {
+        $this->actingAsEditorOfPage10();
+        $this->addPage(11, 'Weg', ['deleted' => 1]);
+        $this->addChat(101, 1, $this->tourOn(11));
+
+        $html = $this->render();
+
+        self::assertSame(['101'], $this->listed($html));
+        self::assertStringContainsString('Deleted page', $html);
+    }
+
+    /** A chat about an image is bound to the record the image is used in. */
+    #[Test]
+    public function aChatAboutAnImageIsListedWithTheRightsOfItsRecord(): void
+    {
+        $this->actingAsEditorOfPage10();
+        $content    = $this->get(ConnectionPool::class)->getConnectionForTable('tt_content');
+        $references = $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_reference');
+        foreach ([1 => 10, 2 => 12, 3 => 10] as $element => $page) {
+            $content->insert('tt_content', ['uid' => $element, 'pid' => $page, 'CType' => 'image', 'deleted' => $element === 3 ? 1 : 0]);
+            $references->insert('sys_file_reference', ['uid' => $element, 'pid' => $page, 'tablenames' => 'tt_content', 'fieldname' => 'image', 'uid_foreign' => $element]);
+        }
+
+        $references->insert('sys_file_reference', ['uid' => 4, 'pid' => 10, 'tablenames' => 'sys_category', 'fieldname' => 'image', 'uid_foreign' => 1]);
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_category')->insert('sys_category', ['uid' => 1, 'pid' => 10, 'title' => 'Kategorie']);
+        $this->addChat(101, 1, ['alt_text_hit' => '{"reference":1}']);
+        // On the page without access, and in a table without the right to select.
+        $this->addChat(201, 2, ['alt_text_hit' => '{"reference":2}']);
+        $this->addChat(202, 3, ['alt_text_hit' => '{"reference":4}']);
+        // The record, or the use of the image, is deleted.
+        $this->addChat(102, 4, ['alt_text_hit' => '{"reference":3}']);
+        $this->addChat(103, 5, ['alt_text_hit' => '{"reference":99}']);
+
+        self::assertSame(['101', '102', '103'], $this->listed($this->render()));
     }
 
     /**

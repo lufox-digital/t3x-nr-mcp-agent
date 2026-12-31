@@ -262,9 +262,12 @@ final readonly class ChangePresenter
     }
 
     /**
+     * Whether the viewer may read the record: its table, its page, its
+     * language and its workspace.
+     *
      * @param array<mixed> $row
      */
-    private function mayRead(BackendUserAuthentication $viewer, string $table, array $row): bool
+    public function mayRead(BackendUserAuthentication $viewer, string $table, array $row): bool
     {
         if ($this->ctrl($table) === [] || !$viewer->check('tables_select', $table)) {
             return false;

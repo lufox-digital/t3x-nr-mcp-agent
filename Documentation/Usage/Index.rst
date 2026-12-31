@@ -795,7 +795,10 @@ progress, status and time. The list itself is a tab stop too, before its
 first entry, and scrolls with the arrow keys, :kbd:`Page Down` and
 :kbd:`End`.
 
-A guided process on a page you may not see is listed without the page. A guided process
+A chat about a page or a record you may not see is not listed here: a guided
+process on such a page, or a chat about an image used in such a record. An
+older chat takes its place. The chat module, the panel and its history still
+list it, without the name of the page. A guided process
 whose page has been deleted since is listed as *Deleted page*; it opens
 read-only, with a notice where the input was: it can be read, but no message
 can be sent or edited, and no question answered, proposal decided or run

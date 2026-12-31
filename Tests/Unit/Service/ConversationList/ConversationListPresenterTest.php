@@ -14,6 +14,7 @@ use Netresearch\NrMcpAgent\Domain\Model\Conversation;
 use Netresearch\NrMcpAgent\Domain\Repository\ConversationRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\PageChoiceRepository;
 use Netresearch\NrMcpAgent\Enum\ConversationStatus;
+use Netresearch\NrMcpAgent\Service\AltText\ReferenceReadAccess;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillLabels;
 use Netresearch\NrMcpAgent\Service\ConversationList\ConversationListItem;
 use Netresearch\NrMcpAgent\Service\ConversationList\ConversationListPresenter;
@@ -146,7 +147,7 @@ final class ConversationListPresenterTest extends TestCase
         $context = new Context();
         $context->setAspect('date', new DateTimeAspect(new DateTimeImmutable(self::NOW)));
 
-        return new ConversationListPresenter($repository, $pages, new SkillLabels($factory), $processRuns, $factory, new Locales(), $context, $skills);
+        return new ConversationListPresenter($repository, $pages, new SkillLabels($factory), $processRuns, $factory, new Locales(), $context, $this->createStub(ReferenceReadAccess::class), $skills);
     }
 
     private function user(string $lang = 'de'): BackendUserAuthentication

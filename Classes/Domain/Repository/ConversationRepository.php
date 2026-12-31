@@ -113,11 +113,12 @@ readonly class ConversationRepository
     /**
      * The user's conversations that hold at least one message and are not
      * archived, most recently changed first, at most $limit — with what a list
-     * shows about them (CONTEXT_COLUMNS). No transcript.
+     * shows about them (CONTEXT_COLUMNS). No transcript. $offset skips the
+     * ones read before.
      *
      * @return list<Conversation>
      */
-    public function findRecentWithMessagesByBeUser(int $beUserUid, int $limit): array
+    public function findRecentWithMessagesByBeUser(int $beUserUid, int $limit, int $offset = 0): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $qb->select(...self::LIST_COLUMNS)
@@ -129,7 +130,8 @@ readonly class ConversationRepository
                 $qb->expr()->eq('archived', $qb->createNamedParameter(0, Connection::PARAM_INT)),
                 $qb->expr()->gt('message_count', $qb->createNamedParameter(0, Connection::PARAM_INT)),
             )
-            ->setMaxResults(max(1, $limit));
+            ->setMaxResults(max(1, $limit))
+            ->setFirstResult($offset);
         $this->orderByLastActivity($qb);
 
         return array_map(Conversation::fromRow(...), $qb->executeQuery()->fetchAllAssociative());
