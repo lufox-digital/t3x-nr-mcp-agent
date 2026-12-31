@@ -25,6 +25,7 @@ use Netresearch\NrLlm\Domain\ValueObject\ToolLoopResult;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\FallbackChainExhaustedException;
 use Netresearch\NrLlm\Provider\Exception\ProviderConfigurationException;
+use Netresearch\NrLlm\Provider\Exception\ProviderCreditExhaustedException;
 use Netresearch\NrLlm\Provider\Exception\ProviderException;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\Agent\AgentRunRequest;
@@ -525,7 +526,7 @@ final class ChatServiceFeedbackTest extends TestCase
     #[Test]
     public function nrLlmsUsedUpCreditIsStoredWithItsCode(): void
     {
-        $class = 'Netresearch\\NrLlm\\Provider\\Exception\\ProviderCreditExhaustedException';
+        $class = ProviderCreditExhaustedException::class;
         if (!class_exists($class)) {
             self::markTestSkipped('The installed nr-llm has no exception for used-up credit (nr-llm ADR-339).');
         }
