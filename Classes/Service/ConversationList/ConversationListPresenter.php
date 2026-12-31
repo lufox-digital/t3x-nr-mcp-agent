@@ -17,6 +17,7 @@ use Netresearch\NrMcpAgent\Domain\Model\Conversation;
 use Netresearch\NrMcpAgent\Domain\Repository\ConversationRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\PageChoiceRepository;
 use Netresearch\NrMcpAgent\Service\AltText\AltTextConversation;
+use Netresearch\NrMcpAgent\Service\AltText\ReferenceReadAccess;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillLabels;
 use Netresearch\NrMcpAgent\Service\ProcessRunDetectorInterface;
 use Netresearch\NrMcpAgent\Service\SkillCatalogueInterface;
@@ -115,6 +116,7 @@ final class ConversationListPresenter
         private readonly LanguageServiceFactory $languageServiceFactory,
         private readonly Locales $locales,
         private readonly Context $context,
+        private readonly ReferenceReadAccess $references,
         private readonly ?SkillCatalogueInterface $skills = null,
     ) {}
 
@@ -132,13 +134,7 @@ final class ConversationListPresenter
             return [];
         }
 
-        // Read once per list, never across lists: the service is shared, and
-        // a page or a permission may change between two requests of a worker.
-        $this->accessiblePages = [];
-        $this->gonePages       = [];
-        $this->processSkills   = [];
-        $this->pageSkills      = [];
-        $this->skillTitles     = [];
+        $this->forget();
 
         $language = $this->languageService($user);
         $locale   = (string) $this->locales->createLocaleFromUserPreferences($user);
@@ -164,6 +160,54 @@ final class ConversationListPresenter
         usort($items, static fn (ConversationListItem $a, ConversationListItem $b): int => [$b->lastActivityTimestamp, $b->uid] <=> [$a->lastActivityTimestamp, $a->uid]);
 
         return $this->disambiguate($items, $locale, $now);
+    }
+
+    /**
+     * The conversations without those bound to a page or a record the user
+     * may not see. A page or a record that is deleted is none of these.
+     *
+     * @param list<Conversation> $conversations
+     *
+     * @return list<Conversation>
+     */
+    public function withAccess(array $conversations, BackendUserAuthentication $user): array
+    {
+        $this->forget();
+        $this->readPages($conversations);
+
+        return array_values(array_filter($conversations, function (Conversation $conversation) use ($user): bool {
+            $context = $conversation->getViewContext();
+            $key     = $context['pageId'] . ':' . max(0, $context['languageId']);
+            if ($this->isBound($conversation) && $this->accessiblePages[$key] === null && !$this->isGone($context['pageId'])) {
+                return false;
+            }
+
+            return !AltTextConversation::isAbout($conversation)
+                || $this->references->mayRead($user, $conversation->getAltTextHit()['reference']);
+        }));
+    }
+
+    /**
+     * What is read is read once per list, never across lists: the service is
+     * shared, and a page or a permission may change between two requests of a
+     * worker.
+     */
+    private function forget(): void
+    {
+        $this->accessiblePages = [];
+        $this->gonePages       = [];
+        $this->processSkills   = [];
+        $this->pageSkills      = [];
+        $this->skillTitles     = [];
+    }
+
+    /** Whether the conversation is about a page, and not only started beside one. */
+    private function isBound(Conversation $conversation): bool
+    {
+        $skill = $conversation->getSkillIdentifier();
+
+        return $conversation->getViewContext()['pageId'] > 0
+            && $this->bindsPage($skill, $skill !== '' && $this->isProcess($conversation));
     }
 
     /**
@@ -253,9 +297,8 @@ final class ConversationListPresenter
     {
         $byLanguage = [];
         foreach ($conversations as $conversation) {
-            $skill   = $conversation->getSkillIdentifier();
             $context = $conversation->getViewContext();
-            if ($context['pageId'] > 0 && $this->bindsPage($skill, $skill !== '' && $this->isProcess($conversation))) {
+            if ($this->isBound($conversation)) {
                 $byLanguage[max(0, $context['languageId'])][$context['pageId']] = max(0, $context['languageId']);
             }
         }

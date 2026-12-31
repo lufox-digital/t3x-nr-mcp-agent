@@ -15,7 +15,7 @@ const SURFACES = [
     {name: 'ai-chat-panel (popup)', module: '../../Resources/Public/JavaScript/ai-chat-panel.js', tag: 'ai-chat-panel', open: true},
 ];
 
-async function render(modulePath, tag, open, {tour, progress}) {
+async function render(modulePath, tag, open, {tour, progress, pageGone = false}) {
     await import(modulePath);
     const el = document.createElement(tag);
     document.body.append(el);
@@ -29,6 +29,7 @@ async function render(modulePath, tag, open, {tour, progress}) {
         status: 'idle',
         errorMessage: '',
         tour,
+        pageGone,
         guided: {progress, highlight: null},
     });
     if (open) {
@@ -100,6 +101,10 @@ describe.each(SURFACES)('$name header', ({module: modulePath, tag, open}) => {
 
         expect(header.querySelector('.guided-page')).toBeNull();
         expect(header.textContent).toContain('vom Modell');
+    });
+
+    test('a deleted page has no progress: the chat about it cannot go on', async () => {
+        expect(await render(modulePath, tag, open, {tour: null, progress: POINT, pageGone: true})).toBeNull();
     });
 
     test('without a tour or progress there is no header line', async () => {

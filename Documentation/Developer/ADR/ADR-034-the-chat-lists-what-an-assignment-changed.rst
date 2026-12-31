@@ -109,7 +109,7 @@ form when the viewer may modify the table; "Änderungen ansehen" opens the
 record history (``record_history``) for a record that was not deleted. The
 workspaces module has no URL for one workspace: it shows the workspace the
 viewer works in. The link to it appears only when that is the workspace the
-record is in. A link opens in the backend's content frame when there is one
+record is in, and it opens the module on the record's page. A link opens in the backend's content frame when there is one
 (``ContentContainer.setUrl``) and follows normally otherwise, so the chat keeps
 its state.
 

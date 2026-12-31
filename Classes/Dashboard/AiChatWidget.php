@@ -41,7 +41,9 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetInterface;
  * Each row shows what every list of conversations shows
  * (ConversationListPresenter, ADR-027): the title, the context the title does
  * not name, the point a guided tour is at, the status and when the last
- * message was written. Conversations without a message are not listed.
+ * message was written. Conversations without a message are not listed, nor
+ * are those bound to a page or a record the user may not see; the other lists
+ * show these without the page.
  *
  * A conversation opens in the floating panel, which lives in the backend
  * frame around the dashboard (ADR-011), in the user's layout (ADR-024); a
@@ -55,7 +57,7 @@ final class AiChatWidget implements WidgetInterface, RequestAwareWidgetInterface
     public const LIMIT = 10;
 
     /**
-     * How many conversations are read to fill the list. They are read by
+     * How many conversations are read at once to fill the list. They are read by
      * their last message already; the window covers rows from before
      * `last_message_at`, which are read by their changed-at time until the
      * upgrade wizard has filled them.
@@ -121,15 +123,25 @@ final class AiChatWidget implements WidgetInterface, RequestAwareWidgetInterface
     private function recentConversations(): array
     {
         $backendUser = $GLOBALS['BE_USER'] ?? null;
-        $backendUser = $backendUser instanceof BackendUserAuthentication ? $backendUser : null;
+        if (!$backendUser instanceof BackendUserAuthentication) {
+            return [];
+        }
 
-        $rawUid = $backendUser?->user['uid'] ?? null;
+        $rawUid = $backendUser->user['uid'] ?? null;
         $uid    = is_numeric($rawUid) ? (int) $rawUid : 0;
         if ($uid === 0) {
             return [];
         }
 
-        $candidates = $this->repository->findRecentWithMessagesByBeUser($uid, self::WINDOW);
+        // The right is checked before the entries are counted off, or the list
+        // would get shorter although older chats exist.
+        $candidates = [];
+        $offset     = 0;
+        do {
+            $read       = $this->repository->findRecentWithMessagesByBeUser($uid, self::WINDOW, $offset);
+            $candidates = [...$candidates, ...$this->presenter->withAccess($read, $backendUser)];
+            $offset += self::WINDOW;
+        } while (count($candidates) < self::LIMIT && count($read) === self::WINDOW);
 
         return array_slice($this->presenter->present($candidates, $backendUser), 0, self::LIMIT);
     }

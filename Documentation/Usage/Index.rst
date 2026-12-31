@@ -802,18 +802,22 @@ progress, status and time. The list itself is a tab stop too, before its
 first entry, and scrolls with the arrow keys, :kbd:`Page Down` and
 :kbd:`End`.
 
-A guided process on a page you may not see is listed without the page. A guided process
-whose page has been deleted since is listed as *Deleted page*; it opens
-read-only, with a notice where the input was: it can be read, but no message
+A chat about a page or a record you may not see is not listed here: a guided
+process on such a page, or a chat about an image used in such a record. An
+older chat takes its place. The chat module, the panel and its history still
+list it and do not add the name of the page. A title you gave the chat stays as
+it is, also when it holds that name. A guided process whose page has been
+deleted since is listed as *Deleted page*; it opens read-only, with a notice where the input was: it can be read, but no message
 can be sent or edited, and no question answered, proposal decided or run
-resumed. **End tour** in the notice (or the × beside the progress) ends the
+resumed. **End tour** in the notice ends the
 tour, which withdraws a run still waiting for your answer; the chat then goes
 on as an ordinary chat, and a guided tour picked in it again asks for a page.
 A page deleted only in a workspace does not count as deleted.
 
 For a user the chat is not available to, the widget says so instead of
 listing anything. Which groups may place the widget at all is set per
-backend group under *Dashboard widgets*, as for every other widget.
+backend group under *Allowed dashboard widgets*, as for every other
+widget.
 
 AI assistant dashboard
 ----------------------
@@ -854,7 +858,11 @@ chat module.
 **Edit a page**
     **Choose a page to edit** opens the page module with a new chat beside
     it. Choose the page in the page tree; the chat follows it, and whatever
-    you then ask is about that page.
+    you then ask is about that page. A user who may change neither pages nor
+    content elements (*Tables (modify)* of the backend group) reads that
+    instead of getting the button. TYPO3 takes the widget itself off a
+    dashboard only by the backend group: leave it out under *Allowed
+    dashboard widgets* (field ``availableWidgets``) for groups that only read.
 
 **Create content**
     One button per kind of content the assistant can create for you: **New

@@ -332,6 +332,49 @@ final class ChangeListPresenterTest extends FunctionalTestCase
         self::assertSame('', $page['workspaceUrl']);
     }
 
+    /**
+     * The first change of a live record in a draft workspace makes a version
+     * row, which the run reports as created. The list says what happened to
+     * the record.
+     */
+    #[Test]
+    public function aNewVersionOfALiveRecordIsAChangeOfThatRecord(): void
+    {
+        $content = $this->getConnectionPool()->getConnectionForTable('tt_content');
+        $created = $this->change('tt_content', 4, ChangeAction::CREATED, workspace: 1);
+
+        self::assertSame('updated', $this->present(self::EDITOR, [$created])['changes'][0]['action']);
+
+        // The mark of a record that the draft deletes is a version, too.
+        $content->update('tt_content', ['t3ver_state' => 2], ['uid' => 4]);
+        self::assertSame('deleted', $this->present(self::EDITOR, [$created])['changes'][0]['action']);
+
+        // A record that exists in the draft only has no live record.
+        $content->update('tt_content', ['t3ver_state' => 1, 't3ver_oid' => 0], ['uid' => 4]);
+        self::assertSame('created', $this->present(self::EDITOR, [$created])['changes'][0]['action']);
+    }
+
+    /** The workspaces module opens on the page of the change; for the version of a page that is the live page. */
+    #[Test]
+    public function theWorkspacesModuleOpensOnThePageOfTheChange(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', ['uid' => 13, 'pid' => 0, 'title' => 'Visible page, draft', 'doktype' => 1, 't3ver_oid' => 10, 't3ver_wsid' => 1, 'perms_userid' => 1, 'perms_user' => 31, 'perms_groupid' => 5, 'perms_group' => 31]);
+
+        // The draft of a translation: the module looks for contents below the page
+        // of the default language, not below the translation.
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', ['uid' => 14, 'pid' => 0, 'title' => 'Translation', 'doktype' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 10, 'perms_userid' => 1, 'perms_user' => 31, 'perms_groupid' => 5, 'perms_group' => 31]);
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', ['uid' => 15, 'pid' => 0, 'title' => 'Translation, draft', 'doktype' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 10, 't3ver_oid' => 14, 't3ver_wsid' => 1, 'perms_userid' => 1, 'perms_user' => 31, 'perms_groupid' => 5, 'perms_group' => 31]);
+
+        // The editor may not work live, so they are in the draft workspace.
+        $changes = $this->present(self::EDITOR, [$this->change('tt_content', 4, workspace: 1), $this->change('pages', 13, workspace: 1), $this->change('pages', 15, workspace: 1)])['changes'];
+
+        self::assertCount(3, $changes);
+        foreach ($changes as $change) {
+            parse_str((string) parse_url($change['workspaceUrl'], PHP_URL_QUERY), $query);
+            self::assertSame('10', $query['id'] ?? null, $change['table'] . ':' . $change['uid']);
+        }
+    }
+
     private function writeSite(): void
     {
         // The fixture's editors may not work live; here they may, so both workspaces can be compared.

@@ -16,6 +16,7 @@ use Netresearch\NrMcpAgent\Dashboard\AiChatWidget;
 use Netresearch\NrMcpAgent\Domain\Model\Conversation;
 use Netresearch\NrMcpAgent\Domain\Repository\ConversationRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\PageChoiceRepository;
+use Netresearch\NrMcpAgent\Service\AltText\ReferenceReadAccess;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillLabels;
 use Netresearch\NrMcpAgent\Service\ConversationList\ConversationListItem;
 use Netresearch\NrMcpAgent\Service\ConversationList\ConversationListPresenter;
@@ -81,6 +82,7 @@ final class AiChatWidgetTest extends TestCase
             $factory,
             new Locales(),
             $context,
+            $this->createStub(ReferenceReadAccess::class),
         );
 
         // BackendViewFactory is final and only needed for rendering, which the

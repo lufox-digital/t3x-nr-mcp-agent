@@ -13,6 +13,7 @@ use Netresearch\NrMcpAgent\Backend\ToolbarItems\ChatToolbarItem;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 
 /**
@@ -23,7 +24,9 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
  *
  * The button is a link to the page module: without the chat panel it opens
  * the page module alone. Who may use the chat is decided as for the other
- * assistant widgets.
+ * assistant widgets. A user who may change neither pages nor content
+ * elements reads why there is no button. The widget itself stays on the
+ * dashboard: core removes one only by the group field `availableWidgets`.
  */
 final class EditPageWidget extends AssistantListWidget
 {
@@ -49,21 +52,29 @@ final class EditPageWidget extends AssistantListWidget
     }
 
     /**
-     * @return array{available: bool, uri: string}
+     * @return array{available: bool, mayEdit: bool, uri: string}
      */
     public function templateVariables(): array
     {
         if (!$this->chatAccess->checkAccess()) {
-            return ['available' => false, 'uri' => ''];
+            return ['available' => false, 'mayEdit' => false, 'uri' => ''];
         }
 
         try {
             $uri = (string) $this->uriBuilder->buildUriFromRoute(self::PAGE_MODULE);
         } catch (RouteNotFoundException) {
             // Without the page module there is no page to choose.
-            return ['available' => false, 'uri' => ''];
+            return ['available' => false, 'mayEdit' => false, 'uri' => ''];
         }
 
-        return ['available' => true, 'uri' => $uri];
+        return ['available' => true, 'mayEdit' => $this->mayEdit(), 'uri' => $uri];
+    }
+
+    private function mayEdit(): bool
+    {
+        $user = $GLOBALS['BE_USER'] ?? null;
+
+        return $user instanceof BackendUserAuthentication
+            && ($user->isAdmin() || $user->check('tables_modify', 'pages') || $user->check('tables_modify', 'tt_content'));
     }
 }

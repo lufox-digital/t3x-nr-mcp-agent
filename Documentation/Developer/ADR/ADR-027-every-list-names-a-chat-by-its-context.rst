@@ -185,3 +185,35 @@ Consequences
     ``tx_nrmcpagent_conversation`` (``view_context``, ``skill_uid``,
     ``guided_state``, ``alt_text_hit``, ``title_source``, ``last_message_at``)
     and no message rows, except for rows the wizard has not filled yet.
+
+Amendment of 2026-12-31: the widget leaves out what the user may not see
+========================================================================
+
+**Context.** This record and the requirement for the widget said two
+different things. The requirement: a user without the right for a page or a
+record does not get to see a chat about it on the dashboard. This record, under
+*Consequences*: such a chat is listed without the page, because the chat module
+lists it anyway. The widget followed this record.
+
+**Decision.** The widget "Recent chats" leaves out a chat that is bound to a
+page or a record the user may not see:
+
+-   the page of a skill that needs one (:ref:`adr-025`): no "show page"
+    permission, or outside the web mounts;
+-   the record an image without alt text is used in (:ref:`adr-026`): its
+    table, its page, its language or its workspace is not open to the user,
+    by the rule of the change list (:ref:`adr-034`).
+
+The right is checked before the ten entries are taken, batch after batch, so
+older chats fill the list. The widget does not say that or how many chats it
+leaves out. A deleted page or record is not a missing right: the chat stays,
+as *Deleted page* where it is a guided tour.
+
+The chat module, the panel and its history stay as they are: they list the
+user's own chat, add no page name, and open it. A title the user gave the chat
+stays, also when it holds that name. A record is read as the user's workspace
+has it, so an element that a draft moves to another page follows that page.
+
+**Consequences.** The dashboard greets the user with chats they can go on
+with; their whole history stays complete in one place. A user who gets the
+right back sees the entry again, since nothing is stored.
