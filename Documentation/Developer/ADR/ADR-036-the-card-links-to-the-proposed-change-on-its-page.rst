@@ -9,7 +9,7 @@
 ADR-036: The card links to the proposed change on its page
 ==========================================================
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Date:** 2026-12-31
 

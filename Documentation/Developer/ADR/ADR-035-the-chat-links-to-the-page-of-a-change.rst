@@ -9,7 +9,7 @@
 ADR-035: The chat links to the page a change is shown on
 ========================================================
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Date:** 2026-11-24
 
