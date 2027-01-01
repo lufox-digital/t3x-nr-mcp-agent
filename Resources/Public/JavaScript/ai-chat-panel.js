@@ -10,7 +10,7 @@ import {conversationTitle, conversationTooltip, filterConversations, listedConve
 import {conversationListStyles, conversationTime, renderConversationSummary, renderStatusIcon} from '@netresearch/nr-mcp-agent/conversation-list.js';
 import {markdownStyles} from '@netresearch/nr-mcp-agent/markdown-styles.js';
 import {themeStyles} from '@netresearch/nr-mcp-agent/theme.js';
-import {AVATAR_ASSISTANT, AVATAR_USER, ICON_PAPERCLIP, ICON_SEND, ICON_COMPOSE, ICON_MINIMIZE, ICON_MAXIMIZE, ICON_RESTORE, ICON_CLOSE, ICON_COLUMN, ICON_POPOUT, ICON_CHEVRON_DOWN, ICON_UPLOAD, ICON_DOWNLOAD, ICON_RENAME, ICON_INSTRUCTIONS, ICON_ACTIVITY, ICON_APPROVAL} from '@netresearch/nr-mcp-agent/icons.js';
+import {AVATAR_ASSISTANT, AVATAR_USER, ICON_PAPERCLIP, ICON_SEND, ICON_COMPOSE, ICON_MINIMIZE, ICON_MAXIMIZE, ICON_RESTORE, ICON_REOPEN, ICON_CLOSE, ICON_COLUMN, ICON_POPOUT, ICON_CHEVRON_DOWN, ICON_UPLOAD, ICON_DOWNLOAD, ICON_RENAME, ICON_INSTRUCTIONS, ICON_ACTIVITY, ICON_APPROVAL} from '@netresearch/nr-mcp-agent/icons.js';
 import {COLUMN_DEFAULT_WIDTH, COLUMN_MIN_WIDTH, LAYOUT, clampColumnWidth, columnMaxWidth, findColumnMount, markColumnMount, readColumnWidth, readLayoutPreference, saveColumnWidth, saveLayoutPreference, readFoldedModuleMenu, saveFoldedModuleMenu, setModuleMenuOpen, splitterKeyWidth} from '@netresearch/nr-mcp-agent/chat-column.js';
 import {chatActivityStyles, renderActivity} from '@netresearch/nr-mcp-agent/chat-activity.js';
 import {chatGuidedStyles, renderEndTour, renderReadOnlyNotice, renderHighlightAnnouncement, renderPageChange, renderPageChoice, renderProgress, renderRoundLimit, renderTourEnd, sendHighlight} from '@netresearch/nr-mcp-agent/chat-guided.js';
@@ -40,6 +40,8 @@ const FLOATING_MARGIN = 16;
 // The minimized panel's corner and width, as the stylesheet has them for the column.
 const COLLAPSED_MARGIN = 24;
 const COLLAPSED_WIDTH = 360;
+// In the dashboard that corner holds TYPO3's round button to add a widget: its width and a gap.
+const ADD_WIDGET_SPACE = 64;
 // How much of the panel must stay on screen when it is pushed off an edge —
 // enough of the header to grab and drag it back.
 const MIN_VISIBLE = 64;
@@ -1032,9 +1034,9 @@ export class AiChatPanel extends LitElement {
         /* Minimized in the column: a bar in the bottom right corner. */
         :host([layout="column"]:not([narrow])[state="collapsed"]) {
             position: fixed;
-            inset-inline-end: 24px;
+            inset-inline-end: var(--_corner-inset, 24px);
             bottom: 24px;
-            width: min(360px, calc(100vw - 48px));
+            width: min(360px, calc(100vw - 24px - var(--_corner-inset, 24px)));
             z-index: calc(var(--typo3-zindex-modal-backdrop, 1050) - 10);
             border-radius: 10px;
             border-inline-end: none;
@@ -1134,6 +1136,8 @@ export class AiChatPanel extends LitElement {
                 : refreshPage;
             document.addEventListener(type, listener, {signal});
         }
+        // Another module: the minimized chat's corner may hold a button or not.
+        document.addEventListener('typo3-module-loaded', () => this._applySize(), {signal});
         // Which module and page are beside the panel now, for the row above
         // the input (NEXT-221); the events above keep it current.
         refreshPage();
@@ -1245,6 +1249,13 @@ export class AiChatPanel extends LitElement {
         return Math.min(this._width, window.innerWidth - 2 * FLOATING_MARGIN);
     }
 
+    /** How far the minimized chat keeps from the trailing edge, in px. */
+    _cornerInset() {
+        const module = document.querySelector('typo3-backend-module-router')?.getAttribute('module');
+
+        return COLLAPSED_MARGIN + (module === 'dashboard' ? ADD_WIDGET_SPACE : 0);
+    }
+
     _applySize() {
         if (this.state === STATES.HIDDEN) return;
         // Don't override styles during active drag or resize — we write directly to this.style
@@ -1274,6 +1285,7 @@ export class AiChatPanel extends LitElement {
             this.style.bottom = '';
             this.style.height = '';
             this.style.width = this.state === STATES.COLLAPSED ? '' : this._columnWidthNow() + 'px';
+            this.style.setProperty('--_corner-inset', this._cornerInset() + 'px');
             return;
         }
 
@@ -1292,9 +1304,9 @@ export class AiChatPanel extends LitElement {
         if (this.state === STATES.COLLAPSED) {
             this.style.top = '';
             this.style.left = '';
-            this.style.right = COLLAPSED_MARGIN + 'px';
+            this.style.right = this._cornerInset() + 'px';
             this.style.bottom = COLLAPSED_MARGIN + 'px';
-            this.style.width = Math.min(COLLAPSED_WIDTH, window.innerWidth - 2 * COLLAPSED_MARGIN) + 'px';
+            this.style.width = Math.min(COLLAPSED_WIDTH, window.innerWidth - this._cornerInset() - COLLAPSED_MARGIN) + 'px';
             this.style.height = COLLAPSED_HEIGHT + 'px';
             return;
         }
@@ -2026,11 +2038,9 @@ export class AiChatPanel extends LitElement {
     collapse() {
         this.state = STATES.COLLAPSED;
         this._saveState();
-        // The column's minimize button is gone with the column; keyboard
-        // focus moves to the bar's way back instead of falling to the body.
-        if (this._docked()) {
-            void this.updateComplete.then(() => this.renderRoot?.querySelector('[data-action="reopen"]')?.focus());
-        }
+        // The minimize button is gone; keyboard focus moves to the bar's way
+        // back instead of falling to the body.
+        void this.updateComplete.then(() => this.renderRoot?.querySelector('[data-action="reopen"]')?.focus());
     }
 
     hide() {
@@ -2628,8 +2638,13 @@ export class AiChatPanel extends LitElement {
                 ${this.chat.status ? html`
                     <span class="status-badge status-${statusTone(this.chat.status)}" title="${statusLabel(this.chat.status)}">${renderStatusIcon(this.chat.status)}</span>
                 ` : nothing}
-                <button class="btn-icon" data-action="minimize" @click=${() => this.collapse()}
-                        title="${lll('panel.collapse')}" aria-label="${lll('panel.collapse')}">${ICON_MINIMIZE(14)}</button>
+                ${this.state === STATES.COLLAPSED ? html`
+                    <button class="btn-icon" data-action="reopen" @click=${() => this.expand()}
+                            title="${lll('panel.reopen')}" aria-label="${lll('panel.reopen')}">${ICON_REOPEN(14)}</button>
+                ` : html`
+                    <button class="btn-icon" data-action="minimize" @click=${() => this.collapse()}
+                            title="${lll('panel.collapse')}" aria-label="${lll('panel.collapse')}">${ICON_MINIMIZE(14)}</button>
+                `}
                 <button class="btn-icon" @click=${() => this.maximize()}
                         title="${this.state === STATES.MAXIMIZED ? lll('panel.restore') : lll('panel.maximize')}"
                         aria-label="${this.state === STATES.MAXIMIZED ? lll('panel.restore') : lll('panel.maximize')}">

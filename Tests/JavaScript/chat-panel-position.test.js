@@ -153,6 +153,51 @@ describe('minimized', () => {
         expect(before).toMatchObject({top: '200px', left: '300px', right: '', bottom: ''});
     });
 
+    test('with the keyboard: the focus goes to the button that opens the chat again, and back', async () => {
+        Object.assign(panel, {state: 'expanded', _posX: 300, _posY: 200});
+        await panel.updateComplete;
+        const before = place();
+        const button = (action) => panel.shadowRoot.querySelector(`[data-action="${action}"]`);
+        button('minimize').focus();
+
+        button('minimize').click();
+        await panel.updateComplete;
+        await Promise.resolve();
+
+        expect(button('minimize')).toBeNull();
+        expect(panel.shadowRoot.activeElement).toBe(button('reopen'));
+
+        button('reopen').click();
+        await panel.updateComplete;
+        await Promise.resolve();
+
+        expect(place()).toEqual(before);
+        expect(button('reopen')).toBeNull();
+        // No conversation is open, so there is no input to go to.
+        expect(panel.shadowRoot.activeElement).toBe(button('minimize'));
+    });
+
+    test('in the dashboard it leaves the corner to the button that adds a widget', async () => {
+        const router = document.createElement('typo3-backend-module-router');
+        router.setAttribute('module', 'dashboard');
+        document.body.append(router);
+        try {
+            panel.collapse();
+            await panel.updateComplete;
+            expect(place()).toMatchObject({right: '88px', bottom: '24px', width: '360px'});
+
+            Object.defineProperty(window, 'innerWidth', {value: 390, configurable: true});
+            panel._applySize();
+            expect(place()).toMatchObject({right: '88px', width: '278px'});
+
+            router.setAttribute('module', 'web_layout');
+            document.dispatchEvent(new CustomEvent('typo3-module-loaded'));
+            expect(place()).toMatchObject({right: '24px', width: '342px'});
+        } finally {
+            router.remove();
+        }
+    });
+
     test('it fits into a window narrower than the bar', async () => {
         Object.defineProperty(window, 'innerWidth', {value: 320, configurable: true});
 
