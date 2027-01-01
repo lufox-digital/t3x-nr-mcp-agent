@@ -11,8 +11,10 @@ namespace Netresearch\NrMcpAgent\Dashboard;
 
 use Netresearch\NrMcpAgent\Backend\ToolbarItems\ChatToolbarItem;
 use Netresearch\NrMcpAgent\Service\AltText\MissingAltTextList;
+use Netresearch\NrMcpAgent\Service\Assistant\BrokenLinks;
 use Netresearch\NrMcpAgent\Service\Assistant\ChatStartUriBuilder;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
+use Netresearch\NrMcpAgent\Service\Assistant\MissingTranslations;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 
@@ -26,6 +28,13 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
  *   it starts the tour on the most recently changed of them, beside the page
  *   module (chat-start.js), as the tile in "Recommended for your website"
  *   does.
+ * - "Broken Links", listed while TYPO3's link check has stored one the user
+ *   may edit, with the number and the list of that tile (BrokenLinks).
+ * - "Fehlende Übersetzungen", listed while a page lacks a version in a
+ *   language of its site (MissingTranslations, which defines it): it opens
+ *   the localization overview.
+ * Redirects are no row: TYPO3's integrity check does not record a broken
+ * target.
  */
 final class WebsiteCheckWidget extends AssistantListWidget
 {
@@ -39,6 +48,8 @@ final class WebsiteCheckWidget extends AssistantListWidget
         private readonly MissingAltTextList $altTexts,
         private readonly ChatStartUriBuilder $chatStart,
         private readonly ?DescriptionTour $descriptions = null,
+        private readonly ?BrokenLinks $brokenLinks = null,
+        private readonly ?MissingTranslations $translations = null,
         array $options = [],
     ) {
         parent::__construct($configuration, $backendViewFactory, $options);
@@ -50,7 +61,7 @@ final class WebsiteCheckWidget extends AssistantListWidget
     }
 
     /**
-     * @return array{available: bool, checks: list<array{label: string, uri: string, start: array{skill: string, page: int, language: int}|null}>}
+     * @return array{available: bool, checks: list<array{label: string, uri: string, start: array{skill: string, page: int, language: int}|null, secondary?: string, post?: array<string, string>}>}
      */
     public function templateVariables(): array
     {
@@ -65,6 +76,27 @@ final class WebsiteCheckWidget extends AssistantListWidget
                 'label' => 'websiteCheck.descriptions',
                 'uri'   => $this->chatStart->build($start['skill'], $start['pageUid'], $start['languageUid']),
                 'start' => ['skill' => $start['skill'], 'page' => $start['pageUid'], 'language' => $start['languageUid']],
+            ];
+        }
+
+        $links = $this->brokenLinks?->summary();
+        if ($links !== null && $links['count'] > 0) {
+            $checks[] = [
+                'label'     => 'brokenLinks.label',
+                'uri'       => $links['uri'],
+                'start'     => null,
+                'secondary' => sprintf($this->label('websiteCheck.found'), $links['count']) . ' ' . $this->where($links['page'], $links['elsewhere']) . $this->checkedOn($links['checked']),
+                'post'      => $links['post'],
+            ];
+        }
+
+        $translations = $this->translations?->summary();
+        if ($translations !== null && $translations['count'] > 0) {
+            $checks[] = [
+                'label'     => 'websiteCheck.translations',
+                'uri'       => $translations['uri'],
+                'start'     => null,
+                'secondary' => trim(sprintf($this->label('websiteCheck.found'), $translations['count']) . ' ' . $this->where($translations['page'], $translations['elsewhere'])),
             ];
         }
 

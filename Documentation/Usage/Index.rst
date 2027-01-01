@@ -939,7 +939,22 @@ chat module.
     Site-wide checks, one row each. **Missing alt texts** is always listed
     and opens the list, also when nothing is open. **Pages without a meta
     description** is listed while one is open and starts the SEO tour as
-    the tile does.
+    the tile does. Two more rows show their number in a second line:
+
+    -   **Broken links**, listed while there are any: the number and the list
+        of the tile in **Recommended for your website**.
+    -   **Missing translations**, listed while there are any: standard pages
+        you may see below your start pages, without a version in a language
+        of their site. A page that lacks two languages counts twice. Languages count
+        that are enabled in the site configuration and that you may edit. A
+        hidden translation counts as a version. Left out are hidden pages,
+        pages below a page that hides its subpages, and pages whose
+        *Localization* setting limits them to the languages they are
+        translated into. The row opens the localization overview (EXT:info)
+        with every page and language below the start page, translated or not.
+        Several page trees are treated as for the broken links, and a site
+        inside another one counts on its own. The row is left out where you
+        may not open that overview, and in a draft workspace.
 
 Only tours and tasks the chat can actually start are offered: a configured
 skill that does not exist (yet), is not attached to the chat, or cannot run

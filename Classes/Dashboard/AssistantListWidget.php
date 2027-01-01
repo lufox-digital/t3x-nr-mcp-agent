@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Dashboard;
 
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Dashboard\Widgets\AdditionalCssInterface;
 use TYPO3\CMS\Dashboard\Widgets\JavaScriptInterface;
@@ -21,6 +23,8 @@ use TYPO3\CMS\Dashboard\Widgets\JavaScriptInterface;
  */
 abstract class AssistantListWidget extends AbstractAssistantWidget implements JavaScriptInterface, AdditionalCssInterface
 {
+    private const LL = 'LLL:EXT:nr_mcp_agent/Resources/Private/Language/locallang_dashboard.xlf:';
+
     /**
      * @return list<JavaScriptModuleInstruction>
      */
@@ -35,5 +39,32 @@ abstract class AssistantListWidget extends AbstractAssistantWidget implements Ja
     public function getCssFiles(): array
     {
         return ['EXT:nr_mcp_agent/Resources/Public/Css/assistant-widgets.css'];
+    }
+
+    /**
+     * Which part of the page tree a number is for, with a space after it;
+     * empty where no other part holds any of what it counts.
+     */
+    protected function where(string $page, int $elsewhere): string
+    {
+        if ($elsewhere === 0) {
+            return '';
+        }
+
+        return sprintf($this->label('tile.elsewhere'), $page !== '' ? $page : $this->label('page.untitled'), $elsewhere) . ' ';
+    }
+
+    /** The age of the link check behind a number. */
+    protected function checkedOn(int $time): string
+    {
+        return sprintf($this->label('brokenLinks.asOf'), BackendUtility::datetime($time));
+    }
+
+    protected function label(string $key): string
+    {
+        $language = $GLOBALS['LANG'] ?? null;
+        $label    = $language instanceof LanguageService ? $language->sL(self::LL . $key) : '';
+
+        return $label !== '' ? $label : $key;
     }
 }

@@ -1,10 +1,10 @@
 "be_groups"
 ,"uid","pid","title","db_mountpoints","allowed_languages","groupMods","availableWidgets","workspace_perms","tables_select","tables_modify","non_exclude_fields","explicit_allowdeny","tstamp","crdate"
-,1,0,"Redaktion Website",1,"0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
-,2,0,"Redaktion Startseite",10,"","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
-,3,0,"Redaktion ohne Modul",1,"0","","nrMcpAgentRecommendations",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
-,4,0,"Redaktion ohne Inhalte",1,"0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations",1,"pages,tt_content","pages","pages:media","tt_content:CType:text",1710000000,1710000000
-,5,0,"Redaktion beide Websites","1,20","0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
+,1,0,"Redaktion Website",1,"0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations,nrMcpAgentWebsiteCheck",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
+,2,0,"Redaktion Startseite",10,"","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations,nrMcpAgentWebsiteCheck",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
+,3,0,"Redaktion ohne Modul",1,"0","","nrMcpAgentRecommendations,nrMcpAgentWebsiteCheck",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
+,4,0,"Redaktion ohne Inhalte",1,"0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations,nrMcpAgentWebsiteCheck",1,"pages,tt_content","pages","pages:media","tt_content:CType:text",1710000000,1710000000
+,5,0,"Redaktion beide Websites","1,20","0","web_linkvalidator,linkvalidator_checklinks","nrMcpAgentRecommendations,nrMcpAgentWebsiteCheck",1,"pages,tt_content","pages,tt_content","pages:media","tt_content:CType:text",1710000000,1710000000
 "be_users"
 ,"uid","pid","username","password","admin","db_mountpoints","options","usergroup","workspace_id","tstamp","crdate"
 ,1,0,"admin","$2y$12$xxx",1,"",0,"",0,1710000000,1710000000

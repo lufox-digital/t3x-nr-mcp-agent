@@ -235,6 +235,12 @@
             <trans-unit id="tile.elsewhere" resname="tile.elsewhere">
                 <source>Below “%1$s”. Elsewhere: %2$d.</source>
             </trans-unit>
+            <trans-unit id="websiteCheck.translations" resname="websiteCheck.translations">
+                <source>Missing translations</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.found" resname="websiteCheck.found">
+                <source>%d found.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>
