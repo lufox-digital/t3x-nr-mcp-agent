@@ -192,6 +192,24 @@ final class MissingTranslationsRowTest extends FunctionalTestCase
         )));
     }
 
+    /** The overview shows such a page and nothing below it, but everything below the page it is opened on. */
+    #[Test]
+    public function pagesBelowOneThatHidesItsChildPagesInTheTreeAreLeftOut(): void
+    {
+        $pages = $this->getConnectionPool()->getConnectionForTable('pages');
+        $pages->update('pages', ['php_tree_stop' => 1], ['uid' => 1]);
+        $this->login(1);
+        self::assertSame(9, $this->get(MissingTranslations::class)->summary()['count'] ?? null);
+
+        $pages->update('pages', ['php_tree_stop' => 1], ['uid' => 17]);
+        $summary = $this->get(MissingTranslations::class)->summary();
+
+        self::assertNotNull($summary);
+        self::assertSame(7, $summary['count']);
+        self::assertSame(2, $summary['elsewhere']);
+        self::assertNotContains('18:1', $this->offeredByTheOverview($summary['uri']));
+    }
+
     /** The overview cannot be opened on a site whose root page is hidden, so nothing points to its pages. */
     #[Test]
     public function aSiteWithAHiddenRootPageInsideAnotherOneIsLeftOut(): void

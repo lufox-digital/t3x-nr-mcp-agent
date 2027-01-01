@@ -20,10 +20,10 @@ use TYPO3\CMS\Core\Type\Bitmask\Permission;
 /**
  * Pages with what decides whether a list of the page tree shows them to a
  * user (StartPages): their place in the tree, whether they are hidden, and
- * whether the user has "show page" on them; and with their type and
- * translation setting. Live rows; deleted pages are left out.
+ * whether the user has "show page" on them; and with their type, their
+ * translation setting and "Hide child pages in page tree" (php_tree_stop). Live rows; deleted pages are left out.
  *
- * @phpstan-type TreePage array{pid: int, title: string, translationOf: int, readable: bool, hidden: bool, extendToSubpages: bool, doktype: int, translationSetting: int}
+ * @phpstan-type TreePage array{pid: int, title: string, translationOf: int, readable: bool, hidden: bool, extendToSubpages: bool, hidesChildPages: bool, doktype: int, translationSetting: int}
  */
 readonly class PageTreeRepository
 {
@@ -121,7 +121,7 @@ readonly class PageTreeRepository
         $qb->getRestrictions()->removeAll()->add(new DeletedRestriction());
 
         return $qb
-            ->select('uid', 'pid', 'title', 'hidden', 'extendToSubpages', 'sys_language_uid', 'l10n_parent', 'doktype', 'l18n_cfg')
+            ->select('uid', 'pid', 'title', 'hidden', 'extendToSubpages', 'php_tree_stop', 'sys_language_uid', 'l10n_parent', 'doktype', 'l18n_cfg')
             ->addSelectLiteral(sprintf(
                 'CASE WHEN %s THEN 1 ELSE 0 END AS %s',
                 QueryHelper::stripLogicalOperatorPrefix($user->getPagePermsClause(Permission::PAGE_SHOW)),
@@ -144,6 +144,7 @@ readonly class PageTreeRepository
             'readable'           => (bool) ($row['readable'] ?? false),
             'hidden'             => (bool) ($row['hidden'] ?? false),
             'extendToSubpages'   => (bool) ($row['extendToSubpages'] ?? false),
+            'hidesChildPages'    => (bool) ($row['php_tree_stop'] ?? false),
             'doktype'            => $this->int($row['doktype'] ?? 0),
             'translationSetting' => $this->int($row['l18n_cfg'] ?? 0),
         ];

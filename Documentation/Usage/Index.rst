@@ -939,8 +939,8 @@ chat module.
     -   **Broken links**, listed while there are any: the number and the list
         of the tile in **Recommended for your website**.
     -   **Missing translations**, listed while there are any: standard pages
-        you see in your page tree without a version in a language of their
-        site. A page that lacks two languages counts twice. Languages count
+        you may see below your start pages, without a version in a language
+        of their site. A page that lacks two languages counts twice. Languages count
         that are enabled in the site configuration and that you may edit. A
         hidden translation counts as a version. Left out are hidden pages,
         pages below a page that hides its subpages, and pages whose

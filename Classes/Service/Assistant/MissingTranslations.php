@@ -23,7 +23,9 @@ use TYPO3\CMS\Core\Type\Bitmask\PageTranslationVisibility;
  * - the page is a standard page (doktype 1) in the default language, not
  *   deleted, not hidden, and not below a page that hides its subpages; its
  *   publishing dates are not considered;
- * - the user sees the page in their page tree;
+ * - the user may see the page, and the overview shows it below a start page:
+ *   "Hide child pages in page tree" ends that list, the User TSconfig option
+ *   hideRecords.pages does not shorten it;
  * - the page belongs to a site, and the language is a further language of
  *   that site, enabled in the site configuration, that the user may edit;
  * - the page's "Localization" setting (l18n_cfg) does not limit it to the
@@ -92,6 +94,11 @@ readonly class MissingTranslations
                 if (($sites[$start] ?? null) === $missing['site'] && $starts->lists($start, $uid)) {
                     $isListed = true;
                     $counts[$start] += $missing['count'];
+                }
+
+                // The overview shows nothing below such a page, unless it is opened on it.
+                if ($start !== $uid && $page['hidesChildPages']) {
+                    break;
                 }
             }
 
