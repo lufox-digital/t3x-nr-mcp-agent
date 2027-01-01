@@ -252,6 +252,7 @@ test.describe('Chat as a column beside the page tree', () => {
     });
 
     test('minimizes to a bar in the corner and opens again', async ({ page }) => {
+        await openModule(page, 'dashboard');
         const uid = await seededConversation(page);
         const panel = await openColumn(page);
         await selectConversation(page, uid);
