@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="messages" date="2027-01-01T00:00:00Z" product-name="nr_mcp_agent">
+        <body>
+            <trans-unit id="breadcrumb.label" resname="breadcrumb.label">
+                <source>Breadcrumb</source>
+                <target>Brotkrumen-Navigation</target>
+            </trans-unit>
+            <trans-unit id="breadcrumb.assistant" resname="breadcrumb.assistant">
+                <source>AI Assistant</source>
+                <target>KI-Assistent</target>
+            </trans-unit>
+            <trans-unit id="breadcrumb.check" resname="breadcrumb.check">
+                <source>Check website</source>
+                <target>Website prüfen</target>
+            </trans-unit>
+            <trans-unit id="title.outdated" resname="title.outdated">
+                <source>Possibly outdated content</source>
+                <target>Möglicherweise veraltete Inhalte</target>
+            </trans-unit>
+            <trans-unit id="title.forms" resname="title.forms">
+                <source>Forms with problems</source>
+                <target>Formulare mit Auffälligkeiten</target>
+            </trans-unit>
+            <trans-unit id="title.seo" resname="title.seo">
+                <source>SEO problems</source>
+                <target>SEO-Probleme</target>
+            </trans-unit>
+            <trans-unit id="subtitle.outdated.one" resname="subtitle.outdated.one">
+                <source>Pages whose properties and content have not changed for more than a month.</source>
+                <target>Seiten, deren Eigenschaften und Inhalte sich seit mehr als einem Monat nicht geändert haben.</target>
+            </trans-unit>
+            <trans-unit id="subtitle.outdated.other" resname="subtitle.outdated.other">
+                <source>Pages whose properties and content have not changed for more than %d months.</source>
+                <target>Seiten, deren Eigenschaften und Inhalte sich seit mehr als %d Monaten nicht geändert haben.</target>
+            </trans-unit>
+            <trans-unit id="subtitle.forms" resname="subtitle.forms">
+                <source>Form elements that show visitors no form, because none is chosen or the chosen one does not exist.</source>
+                <target>Formular-Elemente, die Besuchern kein Formular zeigen, weil keines ausgewählt ist oder das ausgewählte nicht existiert.</target>
+            </trans-unit>
+            <trans-unit id="subtitle.seo" resname="subtitle.seo">
+                <source>Pages without a title, and pages that share their title or meta description with another page of the same website and language.</source>
+                <target>Seiten ohne Titel und Seiten, deren Titel oder Meta Description auch eine andere Seite derselben Website und Sprache hat.</target>
+            </trans-unit>
+            <trans-unit id="count.one" resname="count.one">
+                <source>1 found.</source>
+                <target>1 gefunden.</target>
+            </trans-unit>
+            <trans-unit id="count.other" resname="count.other">
+                <source>%d found.</source>
+                <target>%d gefunden.</target>
+            </trans-unit>
+            <trans-unit id="column.page" resname="column.page">
+                <source>Page</source>
+                <target>Seite</target>
+            </trans-unit>
+            <trans-unit id="column.language" resname="column.language">
+                <source>Language</source>
+                <target>Sprache</target>
+            </trans-unit>
+            <trans-unit id="column.outdated" resname="column.outdated">
+                <source>Last change</source>
+                <target>Letzte Änderung</target>
+            </trans-unit>
+            <trans-unit id="column.forms" resname="column.forms">
+                <source>Problem</source>
+                <target>Problem</target>
+            </trans-unit>
+            <trans-unit id="column.seo" resname="column.seo">
+                <source>Problem</source>
+                <target>Problem</target>
+            </trans-unit>
+            <trans-unit id="column.actions" resname="column.actions">
+                <source>Actions</source>
+                <target>Aktionen</target>
+            </trans-unit>
+            <trans-unit id="problem.titleMissing" resname="problem.titleMissing">
+                <source>The page has no title.</source>
+                <target>Die Seite hat keinen Titel.</target>
+            </trans-unit>
+            <trans-unit id="problem.titleShared" resname="problem.titleShared">
+                <source>%1$d pages have the title “%2$s”.</source>
+                <target>%1$d Seiten haben den Titel „%2$s“.</target>
+            </trans-unit>
+            <trans-unit id="problem.descriptionShared" resname="problem.descriptionShared">
+                <source>%1$d pages have the meta description “%2$s”.</source>
+                <target>%1$d Seiten haben die Meta Description „%2$s“.</target>
+            </trans-unit>
+            <trans-unit id="problem.formNone" resname="problem.formNone">
+                <source>“%s”: no form is chosen.</source>
+                <target>„%s“: Es ist kein Formular ausgewählt.</target>
+            </trans-unit>
+            <trans-unit id="problem.formMissing" resname="problem.formMissing">
+                <source>“%1$s”: the form “%2$s” does not exist.</source>
+                <target>„%1$s“: Das Formular „%2$s“ existiert nicht.</target>
+            </trans-unit>
+            <trans-unit id="action.open" resname="action.open">
+                <source>Open page</source>
+                <target>Seite öffnen</target>
+            </trans-unit>
+            <trans-unit id="action.openName" resname="action.openName">
+                <source>Open page “%s”</source>
+                <target>Seite öffnen: „%s“</target>
+            </trans-unit>
+            <trans-unit id="action.tourName" resname="action.tourName">
+                <source>%1$s on “%2$s”</source>
+                <target>%1$s für „%2$s“</target>
+            </trans-unit>
+            <trans-unit id="empty.outdated" resname="empty.outdated">
+                <source>I don’t know of any page you may edit that hasn’t changed for that long.</source>
+                <target>Ich kenne keine Seite, die du bearbeiten darfst und die so lange unverändert ist.</target>
+            </trans-unit>
+            <trans-unit id="empty.forms" resname="empty.forms">
+                <source>Every form element you may edit has a form.</source>
+                <target>Alle Formular-Elemente, die du bearbeiten darfst, haben ein Formular.</target>
+            </trans-unit>
+            <trans-unit id="empty.seo" resname="empty.seo">
+                <source>No page you may edit lacks a title or shares its title or meta description with another one.</source>
+                <target>Keiner Seite, die du bearbeiten darfst, fehlt der Titel, und keine teilt Titel oder Meta Description mit einer anderen.</target>
+            </trans-unit>
+            <trans-unit id="notForYou" resname="notForYou">
+                <source>This check is switched off, or you may not edit what it looks at.</source>
+                <target>Diese Prüfung ist ausgeschaltet, oder du darfst nicht bearbeiten, was sie prüft.</target>
+            </trans-unit>
+            <trans-unit id="pagination.label" resname="pagination.label">
+                <source>Pages of the list</source>
+                <target>Seiten der Liste</target>
+            </trans-unit>
+            <trans-unit id="pagination.status" resname="pagination.status">
+                <source>Page %1$d of %2$d</source>
+                <target>Seite %1$d von %2$d</target>
+            </trans-unit>
+            <trans-unit id="pagination.previous" resname="pagination.previous">
+                <source>Previous page</source>
+                <target>Vorherige Seite</target>
+            </trans-unit>
+            <trans-unit id="pagination.next" resname="pagination.next">
+                <source>Next page</source>
+                <target>Nächste Seite</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

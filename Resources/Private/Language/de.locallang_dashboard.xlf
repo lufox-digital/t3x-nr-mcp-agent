@@ -320,6 +320,62 @@
                 <source>%d found.</source>
                 <target>%d gefunden.</target>
             </trans-unit>
+            <trans-unit id="outdated.label" resname="outdated.label">
+                <source>Possibly outdated content</source>
+                <target>Inhalte möglicherweise veraltet</target>
+            </trans-unit>
+            <trans-unit id="outdated.labelOne" resname="outdated.labelOne">
+                <source>Possibly outdated content</source>
+                <target>Inhalt möglicherweise veraltet</target>
+            </trans-unit>
+            <trans-unit id="outdated.detail" resname="outdated.detail">
+                <source>Not changed for more than %d months.</source>
+                <target>Seit mehr als %d Monaten nicht geändert.</target>
+            </trans-unit>
+            <trans-unit id="outdated.detailOne" resname="outdated.detailOne">
+                <source>Not changed for more than a month.</source>
+                <target>Seit mehr als einem Monat nicht geändert.</target>
+            </trans-unit>
+            <trans-unit id="outdated.done" resname="outdated.done">
+                <source>I don’t know of any page you may edit that hasn’t changed for more than %d months – great!</source>
+                <target>Ich kenne keine Seite, die du bearbeiten darfst und die seit mehr als %d Monaten unverändert ist – super!</target>
+            </trans-unit>
+            <trans-unit id="outdated.doneOne" resname="outdated.doneOne">
+                <source>I don’t know of any page you may edit that hasn’t changed for more than a month – great!</source>
+                <target>Ich kenne keine Seite, die du bearbeiten darfst und die seit mehr als einem Monat unverändert ist – super!</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.outdated" resname="websiteCheck.outdated">
+                <source>Outdated content</source>
+                <target>Veraltete Inhalte</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.forms" resname="websiteCheck.forms">
+                <source>Forms with problems</source>
+                <target>Formulare mit Auffälligkeiten</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.forms.detail" resname="websiteCheck.forms.detail">
+                <source>No form is chosen, or it does not exist.</source>
+                <target>Es ist kein Formular ausgewählt, oder es existiert nicht.</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.seo" resname="websiteCheck.seo">
+                <source>SEO problems</source>
+                <target>SEO-Probleme</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.seo.detail" resname="websiteCheck.seo.detail">
+                <source>Missing titles, or titles and meta descriptions used more than once.</source>
+                <target>Fehlende Titel oder mehrfach verwendete Titel und Meta Descriptions.</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.redirects" resname="websiteCheck.redirects">
+                <source>Redirects</source>
+                <target>Redirects</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.redirects.kind" resname="websiteCheck.redirects.kind">
+                <source>Conflict: %s.</source>
+                <target>Konflikt: %s.</target>
+            </trans-unit>
+            <trans-unit id="websiteCheck.redirects.elsewhere" resname="websiteCheck.redirects.elsewhere">
+                <source>With another conflict: %d.</source>
+                <target>Mit einem anderen Konflikt: %d.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

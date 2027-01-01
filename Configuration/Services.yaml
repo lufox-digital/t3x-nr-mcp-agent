@@ -48,6 +48,14 @@ services:
     arguments:
       $cache: '@cache.nrmcpagent_dashboard'
 
+  Netresearch\NrMcpAgent\Service\Assistant\PageChecks:
+    arguments:
+      $cache: '@cache.nrmcpagent_dashboard'
+
+  Netresearch\NrMcpAgent\Service\Assistant\RedirectConflicts:
+    arguments:
+      $cache: '@cache.nrmcpagent_dashboard'
+
   # Instantiated by DataHandler through makeInstance().
   Netresearch\NrMcpAgent\Hooks\DashboardCountInvalidation:
     public: true
@@ -59,6 +67,9 @@ services:
     public: true
 
   Netresearch\NrMcpAgent\Controller\MissingAltTextsController:
+    public: true
+
+  Netresearch\NrMcpAgent\Controller\PageCheckController:
     public: true
 
   # The module's first page (ADR-031).

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="messages" date="2027-01-01T00:00:00Z" product-name="nr_mcp_agent">
+        <body>
+            <trans-unit id="breadcrumb.label" resname="breadcrumb.label">
+                <source>Breadcrumb</source>
+            </trans-unit>
+            <trans-unit id="breadcrumb.assistant" resname="breadcrumb.assistant">
+                <source>AI Assistant</source>
+            </trans-unit>
+            <trans-unit id="breadcrumb.check" resname="breadcrumb.check">
+                <source>Check website</source>
+            </trans-unit>
+            <trans-unit id="title.outdated" resname="title.outdated">
+                <source>Possibly outdated content</source>
+            </trans-unit>
+            <trans-unit id="title.forms" resname="title.forms">
+                <source>Forms with problems</source>
+            </trans-unit>
+            <trans-unit id="title.seo" resname="title.seo">
+                <source>SEO problems</source>
+            </trans-unit>
+            <trans-unit id="subtitle.outdated.one" resname="subtitle.outdated.one">
+                <source>Pages whose properties and content have not changed for more than a month.</source>
+            </trans-unit>
+            <trans-unit id="subtitle.outdated.other" resname="subtitle.outdated.other">
+                <source>Pages whose properties and content have not changed for more than %d months.</source>
+            </trans-unit>
+            <trans-unit id="subtitle.forms" resname="subtitle.forms">
+                <source>Form elements that show visitors no form, because none is chosen or the chosen one does not exist.</source>
+            </trans-unit>
+            <trans-unit id="subtitle.seo" resname="subtitle.seo">
+                <source>Pages without a title, and pages that share their title or meta description with another page of the same website and language.</source>
+            </trans-unit>
+            <trans-unit id="count.one" resname="count.one">
+                <source>1 found.</source>
+            </trans-unit>
+            <trans-unit id="count.other" resname="count.other">
+                <source>%d found.</source>
+            </trans-unit>
+            <trans-unit id="column.page" resname="column.page">
+                <source>Page</source>
+            </trans-unit>
+            <trans-unit id="column.language" resname="column.language">
+                <source>Language</source>
+            </trans-unit>
+            <trans-unit id="column.outdated" resname="column.outdated">
+                <source>Last change</source>
+            </trans-unit>
+            <trans-unit id="column.forms" resname="column.forms">
+                <source>Problem</source>
+            </trans-unit>
+            <trans-unit id="column.seo" resname="column.seo">
+                <source>Problem</source>
+            </trans-unit>
+            <trans-unit id="column.actions" resname="column.actions">
+                <source>Actions</source>
+            </trans-unit>
+            <trans-unit id="problem.titleMissing" resname="problem.titleMissing">
+                <source>The page has no title.</source>
+            </trans-unit>
+            <trans-unit id="problem.titleShared" resname="problem.titleShared">
+                <source>%1$d pages have the title “%2$s”.</source>
+            </trans-unit>
+            <trans-unit id="problem.descriptionShared" resname="problem.descriptionShared">
+                <source>%1$d pages have the meta description “%2$s”.</source>
+            </trans-unit>
+            <trans-unit id="problem.formNone" resname="problem.formNone">
+                <source>“%s”: no form is chosen.</source>
+            </trans-unit>
+            <trans-unit id="problem.formMissing" resname="problem.formMissing">
+                <source>“%1$s”: the form “%2$s” does not exist.</source>
+            </trans-unit>
+            <trans-unit id="action.open" resname="action.open">
+                <source>Open page</source>
+            </trans-unit>
+            <trans-unit id="action.openName" resname="action.openName">
+                <source>Open page “%s”</source>
+            </trans-unit>
+            <trans-unit id="action.tourName" resname="action.tourName">
+                <source>%1$s on “%2$s”</source>
+            </trans-unit>
+            <trans-unit id="empty.outdated" resname="empty.outdated">
+                <source>I don’t know of any page you may edit that hasn’t changed for that long.</source>
+            </trans-unit>
+            <trans-unit id="empty.forms" resname="empty.forms">
+                <source>Every form element you may edit has a form.</source>
+            </trans-unit>
+            <trans-unit id="empty.seo" resname="empty.seo">
+                <source>No page you may edit lacks a title or shares its title or meta description with another one.</source>
+            </trans-unit>
+            <trans-unit id="notForYou" resname="notForYou">
+                <source>This check is switched off, or you may not edit what it looks at.</source>
+            </trans-unit>
+            <trans-unit id="pagination.label" resname="pagination.label">
+                <source>Pages of the list</source>
+            </trans-unit>
+            <trans-unit id="pagination.status" resname="pagination.status">
+                <source>Page %1$d of %2$d</source>
+            </trans-unit>
+            <trans-unit id="pagination.previous" resname="pagination.previous">
+                <source>Previous page</source>
+            </trans-unit>
+            <trans-unit id="pagination.next" resname="pagination.next">
+                <source>Next page</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

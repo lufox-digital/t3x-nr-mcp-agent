@@ -498,6 +498,15 @@ link the chat would refuse.
     for the page, ``optional`` and ``none`` do not, whatever the suffix
     says. The suffix applies to skills that declare nothing.
 
+..  confval:: outdatedContentMonths
+    :type: int
+    :default: 12
+
+    After how many months without a change a page's content counts as
+    outdated, in *Recommended for your website* and *Check website* (see
+    :ref:`usage-page-checks` and :ref:`adr-037`). ``0`` switches the check
+    off. A value that is not a whole number counts as 12.
+
 Missing alt texts
 =================
 

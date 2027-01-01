@@ -9,11 +9,11 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Tests\Functional\Domain\Repository;
 
+use Netresearch\NrMcpAgent\Domain\Repository\EditablePageRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\MissingDescriptionRepository;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -66,7 +66,7 @@ final class MissingDescriptionRepositoryTest extends FunctionalTestCase
             self::assertSame($workspace, $backendUser->workspace);
         }
 
-        return (new MissingDescriptionRepository($this->get(ConnectionPool::class), $this->get(SiteFinder::class)))->summary();
+        return (new MissingDescriptionRepository($this->get(EditablePageRepository::class)))->summary();
     }
 
     #[Test]
@@ -151,6 +151,6 @@ final class MissingDescriptionRepositoryTest extends FunctionalTestCase
     {
         unset($GLOBALS['BE_USER']);
 
-        self::assertNull((new MissingDescriptionRepository($this->get(ConnectionPool::class), $this->get(SiteFinder::class)))->summary());
+        self::assertNull((new MissingDescriptionRepository($this->get(EditablePageRepository::class)))->summary());
     }
 }

@@ -25,6 +25,9 @@ class ExtensionConfiguration
     /** Image fields the "missing alt texts" check leaves out unless configured otherwise (ADR-026). */
     public const DEFAULT_ALT_TEXT_EXCLUDED_FIELDS = 'pages.og_image,pages.twitter_image,pages.nav_icon,be_users.avatar,backend_layout.icon';
 
+    /** Months without a change after which content counts as outdated unless configured otherwise (ADR-037). */
+    public const DEFAULT_OUTDATED_CONTENT_MONTHS = 12;
+
     /** @var array<string, mixed> */
     private array $config;
 
@@ -323,6 +326,19 @@ class ExtensionConfiguration
     public function getAltTextExcludedFields(): array
     {
         return $this->identifierList('altTextExcludedFields', self::DEFAULT_ALT_TEXT_EXCLUDED_FIELDS, '/^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/');
+    }
+
+    /**
+     * After how many months without a change the dashboard counts a page's
+     * content as outdated (ADR-037); 0 switches the check off. A value that is
+     * not a whole number falls back to the default, and no value reaches
+     * further back than a hundred years.
+     */
+    public function getOutdatedContentMonths(): int
+    {
+        $value = trim($this->getString('outdatedContentMonths', (string) self::DEFAULT_OUTDATED_CONTENT_MONTHS));
+
+        return ctype_digit($value) ? min(1200, (int) $value) : self::DEFAULT_OUTDATED_CONTENT_MONTHS;
     }
 
     /**

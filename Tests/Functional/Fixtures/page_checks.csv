@@ -1,0 +1,54 @@
+"be_groups"
+,"uid","pid","title","tables_modify","non_exclude_fields","explicit_allowdeny","allowed_languages","availableWidgets","groupMods","tables_select"
+,1,0,"Redaktion","pages,tt_content","pages:description,pages:seo_title","tt_content:CType:form_formframework","","nrMcpAgentRecommendations,nrMcpAgentWebsiteCheck","site_redirects,redirects","sys_redirect"
+,2,0,"Nur Seiten","pages","","","","nrMcpAgentRecommendations,nrMcpAgentWebsiteCheck","site_redirects,redirects",""
+,3,0,"Nur Deutsch, ohne Formulare","tt_content","","tt_content:CType:text","0","nrMcpAgentRecommendations,nrMcpAgentWebsiteCheck","","sys_redirect"
+"be_users"
+,"uid","pid","username","password","admin","db_mountpoints","options","usergroup","workspace_id","workspace_perms"
+,1,0,"admin","$2y$12$xxx",1,"",0,"",0,1
+,2,0,"editor","$2y$12$xxx",0,"1",3,"1",0,1
+,3,0,"pages-only","$2y$12$xxx",0,"1",3,"2",0,1
+,4,0,"german-content","$2y$12$xxx",0,"1",3,"3",0,1
+"sys_workspace"
+,"uid","pid","title"
+,1,0,"Entwurf"
+"pages"
+,"uid","pid","title","doktype","sys_language_uid","l10n_parent","tstamp","description","seo_title","no_index","canonical_link","hidden","editlock","perms_userid","perms_user","perms_everybody"
+,1,0,"Website",1,0,0,1798000000,"","",0,"",0,0,1,31,31
+,2,1,"Alt",1,0,0,1700000000,"","",0,"",0,0,1,31,31
+,3,1,"Alt mit neuem Inhalt",1,0,0,1700000000,"","",0,"",0,0,1,31,31
+,4,1,"Alt mit geloeschtem Element",1,0,0,1700000000,"","",0,"",0,0,1,31,31
+,5,1,"Genau zwoelf Monate",1,0,0,1767225600,"","",0,"",0,0,1,31,31
+,6,1,"Eine Sekunde aelter",1,0,0,1767225599,"","",0,"",0,0,1,31,31
+,7,1,"Versteckt",1,0,0,1700000000,"","",0,"",1,0,1,31,31
+,8,1,"Gesperrt",1,0,0,1700000000,"","",0,"",0,1,1,31,31
+,9,1,"Nur ansehen",1,0,0,1700000000,"","",0,"",0,0,1,1,1
+,10,1,"With new content",1,1,3,1700000000,"","",0,"",0,0,1,31,31
+,11,1,"Old",1,1,2,1700000000,"","",0,"",0,0,1,31,31
+,12,1,"Ohne Zeitangabe",1,0,0,0,"","",0,"",0,0,1,31,31
+,13,1,"Element fuer alle Sprachen",1,0,0,1700000000,"","",0,"",0,0,1,31,31
+,20,1,"Leistungen",1,0,0,1798000000,"Was wir tun","",0,"",0,0,1,31,31
+,21,1,"leistungen ",1,0,0,1798000000,"","",0,"",0,0,1,31,31
+,22,1,"Leistungen",1,1,20,1798000000,"","",0,"",0,0,1,31,31
+,23,1,"Anders",1,0,0,1798000000,"","Kontakt",0,"",0,0,1,31,31
+,24,1,"Kontakt",1,0,0,1798000000,"","",0,"",0,0,1,31,31
+,25,1,"Kontakt",1,0,0,1798000000,"","",1,"",0,0,1,31,31
+,26,1,"Kontakt",1,0,0,1798000000,"","",0,"t3://page?uid=24",0,0,1,31,31
+,27,1,"Team",1,0,0,1798000000,"Unser Angebot","",0,"",0,0,1,31,31
+,28,1,"Presse",1,0,0,1798000000,"unser  angebot","",0,"",0,0,1,31,31
+,29,1,"",1,0,0,1798000000,"","",0,"",0,0,1,31,31
+,30,1,"Team",1,0,0,1798000000,"","",0,"",0,0,1,1,1
+,14,1,"Neu uebersetzt",1,0,0,1700000000,"","",0,"",0,0,1,31,31
+,15,1,"Translated anew",1,1,14,1700000000,"","",0,"",0,0,1,31,31
+,31,1,"Leistungen",1,1,24,1798000000,"","",0,"",0,0,1,31,31
+,40,0,"Zweite Website",1,0,0,1798000000,"","",0,"",0,0,1,31,31
+,41,40,"Leistungen",1,0,0,1798000000,"Was wir tun","",0,"",0,0,1,31,31
+"tt_content"
+,"uid","pid","CType","header","sys_language_uid","l18n_parent","tstamp","deleted","hidden","editlock","sorting"
+,301,2,"text","Alt",0,0,1699999900,0,0,0,1
+,302,3,"text","Neu",0,0,1798000000,0,0,0,1
+,303,4,"text","Geloescht",0,0,1798000000,1,0,0,1
+,304,2,"text","Old text",1,0,1700000001,0,0,0,1
+,305,13,"text","Ueberall",-1,0,1798000000,0,0,0,1
+,306,14,"text","Neu",0,0,1798000000,0,0,0,1
+,307,14,"text","Deleted long ago",1,0,1700000000,1,0,0,1

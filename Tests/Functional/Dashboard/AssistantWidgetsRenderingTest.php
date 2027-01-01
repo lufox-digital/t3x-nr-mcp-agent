@@ -17,6 +17,7 @@ use Netresearch\NrMcpAgent\Dashboard\EditPageWidget;
 use Netresearch\NrMcpAgent\Dashboard\ImprovePageWidget;
 use Netresearch\NrMcpAgent\Dashboard\QuickTasksWidget;
 use Netresearch\NrMcpAgent\Dashboard\RecommendationsWidget;
+use Netresearch\NrMcpAgent\Domain\Repository\EditablePageRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\MissingDescriptionRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\PageChoiceRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\SkillTrustRepository;
@@ -32,6 +33,7 @@ use Netresearch\NrMcpAgent\Service\Assistant\NullOpenPointReader;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPoint;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPointReaderInterface;
 use Netresearch\NrMcpAgent\Service\Assistant\PageSuggestion;
+use Netresearch\NrMcpAgent\Service\Assistant\RedirectConflicts;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillLabels;
 use Netresearch\NrMcpAgent\Service\Assistant\VisibleOpenPointReader;
 use Netresearch\NrMcpAgent\Service\OpenPoint\OpenPointVisibility;
@@ -135,7 +137,7 @@ final class AssistantWidgetsRenderingTest extends FunctionalTestCase
             new ChatToolbarItem($config, $this->get(PageRenderer::class)),
         ];
         $pages = new PageChoiceRepository($this->get(ConnectionPool::class), $this->get(SiteFinder::class), $this->get(TcaSchemaFactory::class));
-        $tour  = $descriptions ? new DescriptionTour(new MissingDescriptionRepository($this->get(ConnectionPool::class), $this->get(SiteFinder::class)), $labels, $resolver, $this->get(CacheManager::class)->getCache(DescriptionTour::CACHE)) : null;
+        $tour  = $descriptions ? new DescriptionTour(new MissingDescriptionRepository($this->get(EditablePageRepository::class)), $labels, $resolver, $this->get(CacheManager::class)->getCache(DescriptionTour::CACHE)) : null;
 
         $widget = match ($class) {
             ImprovePageWidget::class     => new ImprovePageWidget(...$common, ...[new ConfiguredGuidedSkillProvider($config, $labels, $resolver), $this->chatStart()]),
@@ -354,14 +356,22 @@ final class AssistantWidgetsRenderingTest extends FunctionalTestCase
         self::assertStringContainsString('No open recommendations.', $html);
     }
 
+    /** The fixture's pages carry fixed times, which are long ago. */
+    private function changeEveryPageNow(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->executeStatement('UPDATE pages SET tstamp = ' . time());
+    }
+
     /**
-     * As the dashboard renders it here: no image lacks an alt text, so that
-     * tile is a success; the SEO tour does not exist here, so there is no
-     * meta-description tile, which could start nothing.
+     * As the dashboard renders it here: no image lacks an alt text and every
+     * page was changed just now, so those tiles are a success; the SEO tour
+     * does not exist here, so there is no meta-description tile, which could
+     * start nothing.
      */
     #[Test]
     public function withNothingOpenTheRecommendationsSayItIsDone(): void
     {
+        $this->changeEveryPageNow();
         $html = $this->renderFromRegistry('nrMcpAgentRecommendations');
 
         self::assertStringContainsString('<p class="nr-mcp-agent-intro">I’ve checked: nothing is open right now. Well done!</p>', $html);
@@ -378,12 +388,15 @@ final class AssistantWidgetsRenderingTest extends FunctionalTestCase
         self::assertStringNotContainsString('nr-mcp-agent-tile-brokenLinks', $this->renderFromRegistry('nrMcpAgentRecommendations'));
     }
 
-    /** Without the modules that hold their lists, "Check website" has no row for broken links and missing translations. */
+    /** Without the modules that hold their lists, "Check website" has no row for broken links, missing translations and redirects. */
     #[Test]
     public function withoutTheirModulesTheChecksHaveNoRow(): void
     {
         self::assertFalse(ExtensionManagementUtility::isLoaded('info'));
+        self::assertFalse(ExtensionManagementUtility::isLoaded('redirects'));
         self::assertNull($this->get(MissingTranslations::class)->summary());
+        self::assertNull($this->get(RedirectConflicts::class)->summary());
+        $this->changeEveryPageNow();
         self::assertSame(1, substr_count($this->renderFromRegistry('nrMcpAgentWebsiteCheck'), 'class="nr-mcp-agent-rows-item"'));
     }
 

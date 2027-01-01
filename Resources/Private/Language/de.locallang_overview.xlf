@@ -528,6 +528,10 @@
                 <source>Kinds of content on the dashboard</source>
                 <target>Inhaltsarten im Dashboard</target>
             </trans-unit>
+            <trans-unit id="setting.outdatedContentMonths" resname="setting.outdatedContentMonths">
+                <source>Months without a change until content counts as outdated</source>
+                <target>Monate ohne Änderung, ab denen Inhalte als veraltet gelten</target>
+            </trans-unit>
             <trans-unit id="setting.altTextExcludedTables" resname="setting.altTextExcludedTables">
                 <source>Tables left out of the alternative-text check</source>
                 <target>Tabellen ohne Alternativtext-Prüfung</target>

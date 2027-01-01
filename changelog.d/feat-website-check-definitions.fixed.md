@@ -1,0 +1,1 @@
+- A dashboard widget with many rows scrolls instead of cutting off the last ones.
