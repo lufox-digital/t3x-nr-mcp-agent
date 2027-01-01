@@ -1,1 +1,0 @@
-- The extension setting `dashboardContentTypes` names the kinds of content that the dashboard widget "Create content" offers, and their order. The default, `page,news`, offers what the widget offered before.

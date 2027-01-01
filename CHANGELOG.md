@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.5] - 2027-01-01
+
+### Added
+
+- The dashboard widget "Recommended for your website" shows how many broken links TYPO3's link check (EXT:linkvalidator) found that the user may edit. "View" opens the list with the same number of links. Without a stored broken link the tile says that it cannot tell whether the check has run. It appears only where EXT:linkvalidator is installed and the user may open its module.
+- The dashboard widget "Check website" lists "Broken links" with the same number and list, and "Missing translations": the standard pages without a version in a language of their site, with a link to the localization overview of EXT:info. A row appears only while there is something to do and the user may open the list.
+- The extension setting `dashboardContentTypes` names the kinds of content that the widget "Create content" offers, and their order. The default is `page,news`, as before.
+
+### Changed
+
+- The minimized floating chat sits in the bottom right corner, like the minimized column. Its bar has a button that opens the chat again at the place the user gave it.
+- The widget "Improve a page" shows a description below the name of each guided tour, from the label `skill.<key>.description`.
+
+### Fixed
+
+- In a browser window narrower than the floating chat, the chat is as wide as the window allows. Before, its left part was outside the window.
+- The minimized chat no longer covers the button that adds a widget to the dashboard.
+- In a narrow chat, the row of conversations shows only as many tabs as have room for a word of their title. The others are in the "More" list.
+- "New chat" and "Show all chats" in the widget "Recent chats" have a visible distance.
+
 ## [0.40.4] - 2026-12-31
 
 ### Changed
