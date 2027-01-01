@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.6] - 2027-01-01
+
+### Added
+
+- The dashboard widget "Recommended for your website" counts possibly outdated content: pages whose properties and content elements have not changed for more than twelve months. The new setting `outdatedContentMonths` changes the number of months, 0 switches the check off. "View" opens the list (ADR-037).
+- The dashboard widget "Check website" lists four more checks with their numbers, each while it finds something: outdated content, form elements without an existing form, SEO problems (missing titles, and titles and meta descriptions that several pages share), and the redirects TYPO3's integrity check marked with a conflict. The first three open a list of their own with as many rows as the number says; for outdated content and SEO problems a button starts the matching guided tour. Redirects open the redirects module, filtered by the most frequent conflict (ADR-037).
+
+### Fixed
+
+- A dashboard widget with many rows scrolls instead of cutting off the last ones.
+
 ## [0.40.5] - 2027-01-01
 
 ### Added
