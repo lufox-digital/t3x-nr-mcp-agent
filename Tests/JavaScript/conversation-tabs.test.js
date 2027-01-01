@@ -291,21 +291,62 @@ describe('ai-chat-panel conversation row', () => {
             expect(el.shadowRoot.querySelectorAll('#conv-more-list [role="option"]')).toHaveLength(28);
         });
 
-        test('it follows the width of the column', async () => {
+        /** Mount the panel and hand out what a browser calls when the row gets another width. */
+        async function mountResizable(config) {
             let resized;
             globalThis.ResizeObserver = class {
                 constructor(callback) { this.callback = callback; }
                 observe(target) { if (target.classList.contains('conv-tabs')) resized = () => this.callback([{target, contentRect: {width: 0}}]); }
                 disconnect() {}
             };
-            const el = await mountPanel({conversations: conversations(30), activeUid: 30});
+            const el = await mountPanel(config);
             await settled(el);
 
-            widths.set('conv-tabs', 900);
-            resized();
-            await settled(el);
+            return {el, async resize(value) {
+                widths.set('conv-tabs', value);
+                resized();
+                await settled(el);
+                await Promise.resolve();
+            }};
+        }
+
+        test('it follows the width of the column', async () => {
+            const {el, resize} = await mountResizable({conversations: conversations(30), activeUid: 30});
+
+            await resize(900);
 
             expect(el.shadowRoot.querySelectorAll('.conv-tablist [role="tab"]')).toHaveLength(VISIBLE_TAB_COUNT);
+        });
+
+        test('the "more" list stays closed when its button comes back', async () => {
+            const {el, resize} = await mountResizable({conversations: conversations(4), activeUid: 4});
+            el.shadowRoot.querySelector('.conv-tab-more').click();
+            await settled(el);
+
+            await resize(900);
+            expect(el.shadowRoot.querySelector('.conv-tab-more')).toBeNull();
+            await resize(443);
+
+            expect(el.shadowRoot.querySelector('.conv-tab-more').getAttribute('aria-expanded')).toBe('false');
+            expect(el.shadowRoot.querySelector('.conv-more-search')).toBeNull();
+        });
+
+        test('the focus stays on its conversation, or goes to "more" with it', async () => {
+            const {el, resize} = await mountResizable({conversations: conversations(4), activeUid: 1});
+            await resize(900);
+            const tabs = () => [...el.shadowRoot.querySelectorAll('.conv-tablist [role="tab"]')];
+            const title = () => el.shadowRoot.activeElement?.querySelector('.tab-title')?.textContent.trim();
+
+            tabs()[3].focus();
+            expect(title()).toBe('Chat 1');
+            await resize(443);
+            expect(title()).toBe('Chat 1');
+
+            await resize(900);
+            tabs()[2].focus();
+            expect(title()).toBe('Chat 2');
+            await resize(443);
+            expect(el.shadowRoot.activeElement).toBe(el.shadowRoot.querySelector('.conv-tab-more'));
         });
 
         test('no tab is narrower than a readable title needs, except the only one', async () => {

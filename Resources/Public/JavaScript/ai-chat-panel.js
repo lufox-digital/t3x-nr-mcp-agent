@@ -1600,7 +1600,21 @@ export class AiChatPanel extends LitElement {
                 room -= child.offsetWidth + TAB_GAP;
             }
         }
-        this._tabLimit = tabsThatFit(room, this._moreWidth, listedConversations(this.chat.conversations, this.chat.activeUid).length);
+        const count = listedConversations(this.chat.conversations, this.chat.activeUid).length;
+        const limit = tabsThatFit(room, this._moreWidth, count);
+        if (count <= limit) {
+            this._moreOpen = false;
+        }
+        if (limit === this._tabLimit) {
+            return;
+        }
+        this._tabLimit = limit;
+        // A tab that goes into the "more" list takes the keyboard focus with it.
+        const focused = this.renderRoot.activeElement;
+        if (focused?.matches('.conv-tablist [role="tab"]')) {
+            const tab = `.conv-tablist [aria-describedby="${focused.getAttribute('aria-describedby')}"]`;
+            void this.updateComplete.then(() => (this.renderRoot.querySelector(tab) ?? this.renderRoot.querySelector('.conv-tab-more'))?.focus());
+        }
     }
 
     _unmarkColumnMount() {
