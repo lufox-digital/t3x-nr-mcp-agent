@@ -947,9 +947,9 @@ chat module.
         *Localization* setting limits them to the languages they are
         translated into. The row opens the localization overview (EXT:info)
         with every page and language below the start page, translated or not.
-        Several page trees are treated as for the broken links. The row is
-        left out where you may not open that overview, and in a draft
-        workspace.
+        Several page trees are treated as for the broken links, and a site
+        inside another one counts on its own. The row is left out where you
+        may not open that overview, and in a draft workspace.
 
 Only tours and tasks the chat can actually start are offered: a configured
 skill that does not exist (yet), is not attached to the chat, or cannot run

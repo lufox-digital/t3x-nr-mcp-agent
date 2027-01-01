@@ -193,7 +193,7 @@ final class BrokenLinksTileTest extends FunctionalTestCase
 
         $row = $this->tile('nrMcpAgentWebsiteCheck');
 
-        self::assertMatchesRegularExpression('#<form method="post" action="[^"]*/module/[^"]*id=1"> <input type="hidden" name="report_values" value="1" /><input type="hidden" name="report_search_levels" value="999" />(<input type="hidden" name="report_SET\[[a-z]+\]" value="1" />)+ <button type="submit" class="nr-mcp-agent-row"><span class="nr-mcp-agent-row-text"><span class="nr-mcp-agent-row-label">Broken links</span><span class="nr-mcp-agent-row-secondary">4 found\. Below “Website”\. In your other page trees: 1\. As of [^<]*(29-12-25|2025-12-29)[^<]*\.</span></span>#', $row);
+        self::assertMatchesRegularExpression('#<form method="post" action="[^"]*/module/[^"]*id=1"> <input type="hidden" name="report_values" value="1" /><input type="hidden" name="report_search_levels" value="999" />(<input type="hidden" name="report_SET\[[a-z]+\]" value="1" />)+ <button type="submit" class="nr-mcp-agent-row"><span class="nr-mcp-agent-row-text"><span class="nr-mcp-agent-row-label">Broken links</span><span class="nr-mcp-agent-row-secondary">4 found\. Below “Website”\. Elsewhere: 1\. As of [^<]*(29-12-25|2025-12-29)[^<]*\.</span></span>#', $row);
     }
 
     #[Test]

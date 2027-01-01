@@ -192,6 +192,27 @@ final class MissingTranslationsRowTest extends FunctionalTestCase
         )));
     }
 
+    /** The overview cannot be opened on a site whose root page is hidden, so nothing points to its pages. */
+    #[Test]
+    public function aSiteWithAHiddenRootPageInsideAnotherOneIsLeftOut(): void
+    {
+        $this->get(SiteWriter::class)->write('hidden', [
+            'rootPageId' => 13,
+            'base'       => 'https://hidden.example.com/',
+            'languages'  => [
+                ['languageId' => 0, 'title' => 'English', 'locale' => 'en_US.UTF-8', 'base' => '/', 'flag' => 'us'],
+                ['languageId' => 5, 'title' => 'Dansk', 'locale' => 'da_DK.UTF-8', 'base' => '/da/', 'flag' => 'dk'],
+            ],
+        ]);
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['pid' => 13], ['uid' => 24]);
+        $this->login(1);
+
+        $summary = $this->get(MissingTranslations::class)->summary();
+
+        self::assertSame(7, $summary['count'] ?? null);
+        self::assertSame(2, $summary['elsewhere'] ?? null);
+    }
+
     /** A broken page tree, outside every site, must not keep the dashboard waiting. */
     #[Test]
     public function aPageThatIsItsOwnParentDoesNotStopTheCount(): void
@@ -226,7 +247,7 @@ final class MissingTranslationsRowTest extends FunctionalTestCase
         $this->login(1);
 
         self::assertMatchesRegularExpression(
-            '#<a class="nr-mcp-agent-row" href="[^"]*/translations\?[^"]*id=1&amp;depth=999&amp;lang=0"><span class="nr-mcp-agent-row-text"><span class="nr-mcp-agent-row-label">Missing translations</span><span class="nr-mcp-agent-row-secondary">9 found\. Below “Website”\. In your other page trees: 2\.</span>#',
+            '#<a class="nr-mcp-agent-row" href="[^"]*/translations\?[^"]*id=1&amp;depth=999&amp;lang=0"><span class="nr-mcp-agent-row-text"><span class="nr-mcp-agent-row-label">Missing translations</span><span class="nr-mcp-agent-row-secondary">9 found\. Below “Website”\. Elsewhere: 2\.</span>#',
             $this->widget(),
         );
     }

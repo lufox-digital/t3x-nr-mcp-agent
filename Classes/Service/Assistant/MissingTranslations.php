@@ -77,28 +77,34 @@ readonly class MissingTranslations
             return ['count' => 0, 'elsewhere' => 0, 'page' => '', 'uri' => ''];
         }
 
-        $pages   = $this->pages->findTree($user);
-        $starts  = new StartPages($pages, $user);
-        $missing = $this->missingPerPage($pages, $languages, $starts);
-        $best    = 0;
-        $counts  = [];
-        $total   = [];
+        $pages  = $this->pages->findTree($user);
+        $starts = new StartPages($pages, $user);
+        $sites  = [];
         foreach ($this->openablePages($starts, array_keys($languages)) as $start) {
-            $site           = $this->siteRoot($start, $languages, $starts);
-            $listed         = array_filter($missing, static fn (int $uid): bool => $starts->lists($start, $uid), ARRAY_FILTER_USE_KEY);
-            $counts[$start] = array_sum(array_column(array_filter($listed, static fn (array $page): bool => $page['site'] === $site), 'count'));
-            $total += $listed;
-            if ($counts[$start] > ($counts[$best] ?? 0)) {
-                $best = $start;
-            }
+            $sites[$start] = $this->siteRoot($start, $languages, $starts);
         }
 
-        $count = $counts[$best] ?? 0;
+        $counts = array_fill_keys(array_keys($sites), 0);
+        $total  = 0;
+        foreach ($this->missingPerPage($pages, $languages, $starts) as $uid => $missing) {
+            $isListed = false;
+            foreach ($starts->upwards($uid) as $start => $page) {
+                if (($sites[$start] ?? null) === $missing['site'] && $starts->lists($start, $uid)) {
+                    $isListed = true;
+                    $counts[$start] += $missing['count'];
+                }
+            }
+
+            $total += $isListed ? $missing['count'] : 0;
+        }
+
+        $count = $counts === [] ? 0 : max($counts);
+        $best  = (int) array_search($count, $counts, true);
 
         return [
             'count'     => $count,
-            'elsewhere' => array_sum(array_column($total, 'count')) - $count,
-            'page'      => $starts->title($best),
+            'elsewhere' => $total - $count,
+            'page'      => $count === 0 ? '' : $starts->title($best),
             'uri'       => $count === 0 ? '' : (string) $this->uriBuilder->buildUriFromRoute(self::MODULE, ['id' => $best, 'depth' => self::ALL_LEVELS, 'lang' => 0]),
         ];
     }
@@ -137,9 +143,13 @@ readonly class MissingTranslations
     private function openablePages(StartPages $starts, array $siteRoots): array
     {
         $pages = $starts->all();
+        $own   = array_fill_keys($pages, true);
         foreach ($siteRoots as $root) {
-            if (array_filter($starts->all(), static fn (int $start): bool => $starts->lists($start, $root)) !== []) {
-                $pages[] = $root;
+            foreach ($starts->upwards($root) as $start => $page) {
+                if (isset($own[$start]) && $starts->lists($start, $root)) {
+                    $pages[] = $root;
+                    break;
+                }
             }
         }
 
