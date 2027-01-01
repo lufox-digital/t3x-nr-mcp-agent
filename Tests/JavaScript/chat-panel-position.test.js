@@ -106,6 +106,26 @@ describe('in a window narrower than the chat', () => {
         expect(panel.style.width).toBe('358px');
     });
 
+    test('pulling only its height leaves the width alone where the window is narrower than the smallest chat', async () => {
+        Object.defineProperty(window, 'innerWidth', {value: 320, configurable: true});
+        Object.assign(panel, {state: 'expanded', _posX: null, _posY: null});
+        await panel.updateComplete;
+        panel.getBoundingClientRect = () => ({left: 16, width: 288, height: 350});
+        const grip = Object.assign(document.createElement('div'), {setPointerCapture() {}});
+        const at = (type, clientY) => Object.assign(new Event(type), {button: 0, isPrimary: true, clientX: 300, clientY});
+        grip.addEventListener('pointerdown', (e) => panel._onResizeStart(e));
+        try {
+            grip.dispatchEvent(at('pointerdown', 500));
+            grip.dispatchEvent(at('pointermove', 460));
+            expect(panel.style.width).toBe('288px');
+            expect(panel.style.height).toBe('310px');
+        } finally {
+            grip.dispatchEvent(at('pointerup', 460));
+            delete panel.getBoundingClientRect;
+            Object.assign(panel, {_width: 480, _height: 350});
+        }
+    });
+
     test('it has its own width again in a wider window', async () => {
         Object.defineProperty(window, 'innerWidth', {value: 390, configurable: true});
         Object.assign(panel, {state: 'expanded', _posX: null, _posY: null});
@@ -175,6 +195,24 @@ describe('minimized', () => {
         expect(button('reopen')).toBeNull();
         // No conversation is open, so there is no input to go to.
         expect(panel.shadowRoot.activeElement).toBe(button('minimize'));
+    });
+
+    test('Escape pressed elsewhere minimizes the chat and leaves the focus where it is', async () => {
+        const field = document.body.appendChild(document.createElement('input'));
+        try {
+            Object.assign(panel, {state: 'expanded'});
+            await panel.updateComplete;
+            field.focus();
+
+            field.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+            await panel.updateComplete;
+            await Promise.resolve();
+
+            expect(panel.state).toBe('collapsed');
+            expect(document.activeElement).toBe(field);
+        } finally {
+            field.remove();
+        }
     });
 
     test('in the dashboard it leaves the corner to the button that adds a widget', async () => {

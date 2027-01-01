@@ -2036,11 +2036,14 @@ export class AiChatPanel extends LitElement {
     }
 
     collapse() {
+        const focused = this.ownerDocument.activeElement === this;
         this.state = STATES.COLLAPSED;
         this._saveState();
-        // The minimize button is gone; keyboard focus moves to the bar's way
-        // back instead of falling to the body.
-        void this.updateComplete.then(() => this.renderRoot?.querySelector('[data-action="reopen"]')?.focus());
+        // The minimize button is gone; keyboard focus in the chat moves to the
+        // bar's way back instead of falling to the body.
+        if (focused) {
+            void this.updateComplete.then(() => this.renderRoot?.querySelector('[data-action="reopen"]')?.focus());
+        }
     }
 
     hide() {
@@ -2444,7 +2447,8 @@ export class AiChatPanel extends LitElement {
             if (!ev.isPrimary) return;
             // Constrain right edge to viewport, not just a percentage of viewport width
             const maxW = window.innerWidth - this._startLeft;
-            const newW = Math.max(MIN_WIDTH, Math.min(this._startWidth + (ev.clientX - this._startX), maxW));
+            const minW = Math.min(MIN_WIDTH, window.innerWidth - 2 * FLOATING_MARGIN);
+            const newW = Math.max(minW, Math.min(this._startWidth + (ev.clientX - this._startX), maxW));
             const newH = Math.max(MIN_HEIGHT, Math.min(this._startHeight + (ev.clientY - this._startY), window.innerHeight));
             this.style.width = newW + 'px';
             this.style.height = newH + 'px';
