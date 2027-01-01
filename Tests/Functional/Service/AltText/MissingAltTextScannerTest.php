@@ -347,10 +347,10 @@ final class MissingAltTextScannerTest extends FunctionalTestCase
         yield 'page under a hidden page that extends to subpages' => [15, HiddenReason::ParentPage, 0];
         yield 'page under a hidden page that does not extend to subpages' => [48, null, 0];
         yield 'page under an expired page that extends to subpages' => [51, HiddenReason::Expired, 946684800];
-        yield 'page under a scheduled page that extends to subpages' => [52, HiddenReason::Scheduled, 4102444800];
-        yield 'page with a future start time' => [20, HiddenReason::Scheduled, 4102444800];
+        yield 'page under a scheduled page that extends to subpages' => [52, HiddenReason::Scheduled, 2145916800];
+        yield 'page with a future start time' => [20, HiddenReason::Scheduled, 2145916800];
         yield 'page past its end time' => [21, HiddenReason::Expired, 946684800];
-        yield 'content element with a future start time' => [22, HiddenReason::Scheduled, 4102444800];
+        yield 'content element with a future start time' => [22, HiddenReason::Scheduled, 2145916800];
         yield 'hidden record' => [29, HiddenReason::Record, 0];
         yield 'hidden reference' => [31, HiddenReason::Image, 0];
     }

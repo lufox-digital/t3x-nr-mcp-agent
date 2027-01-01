@@ -1,0 +1,2 @@
+- In a narrow chat panel or column, the row of conversations shows only as many tabs as have room for a word of their title. The others are in the "More" list. Before, every tab but the open one shrank to one letter.
+- "New chat" and "Show all chats" in the dashboard widget "Recent chats" have a visible distance.

@@ -7,8 +7,9 @@
  *
  * The tab row used to render every conversation and wrap into as many rows as
  * it took; with thirty conversations the rows filled the panel and the chat
- * itself was pushed out of sight (NEXT-172). The row now holds a fixed number
- * of tabs and never wraps.
+ * itself was pushed out of sight (NEXT-172). The row holds at most
+ * VISIBLE_TAB_COUNT tabs, fewer where they would get narrower than
+ * TAB_MIN_WIDTH, and never wraps.
  *
  * Order: pinned conversations first, then by last activity, newest first:
  * `lastActivityAt`, when the last message was written (ADR-027). A list
@@ -24,8 +25,14 @@
  * area belongs to is never hidden behind a menu.
  */
 
-/** Tabs shown in the row, the active one included. */
+/** Tabs shown in the row at most, the active one included. */
 export const VISIBLE_TAB_COUNT = 4;
+
+/** The smallest width of a tab in px: the status icon and a word of its title. */
+export const TAB_MIN_WIDTH = 90;
+
+/** The space between two tabs, and before the buttons after them, in px (`gap` of the row). */
+export const TAB_GAP = 2;
 
 /**
  * When the conversation last moved, in milliseconds since the epoch.
@@ -118,6 +125,19 @@ export function splitConversationTabs(conversations, activeUid, limit = VISIBLE_
     }
 
     return {visible, overflow};
+}
+
+/**
+ * How many tabs the row has room for when each keeps its smallest width.
+ *
+ * @param {number} room the row's width without its buttons, in px
+ * @param {number} more the width of the "more" button, needed only for a rest
+ * @param {number} count the conversations the row could show
+ * @returns {number} from 1 to VISIBLE_TAB_COUNT
+ */
+export function tabsThatFit(room, more, count) {
+    const fit = (width) => Math.max(1, Math.min(VISIBLE_TAB_COUNT, Math.floor((width + TAB_GAP) / (TAB_MIN_WIDTH + TAB_GAP))));
+    return count <= fit(room) ? fit(room) : fit(room - more - TAB_GAP);
 }
 
 /**

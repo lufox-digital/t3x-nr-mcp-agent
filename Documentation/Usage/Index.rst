@@ -721,8 +721,10 @@ The panel has four states:
     Drag the top edge to resize.
 
 In the expanded state the conversations sit in one row of tabs above the
-chat. The row holds four of them: pinned conversations first, then the ones
-with the most recent message, and always the one that is open. A tab shows
+chat. The row holds up to four of them, fewer where a narrow panel or column
+would leave no room for a word of each title: pinned conversations first,
+then the ones with the most recent message, and always the one that is open.
+A tab shows
 the status icon and the title; its tooltip adds the context, the status in
 words and the time. The others are behind **More (n)** at the end of the
 row, which opens a list with a search field and the same lines as the
@@ -867,7 +869,8 @@ chat module.
 
 **Create content**
     One button per kind of content the assistant can create for you: **New
-    page**, and **News** where EXT:news is installed. A kind is offered only
+    page**, and **News** where EXT:news is installed. Which kinds, and in
+    which order, is set by :confval:`dashboardContentTypes`. A kind is offered only
     where you may create its records and the tool that creates them is
     enabled for your chat, and that the tool would not refuse for you (the
     default language, and for news its table settings and nr-llm's
@@ -878,9 +881,10 @@ chat module.
 
 **Improve a page**
     One row per guided tour (by default *Optimise SEO* and *Improve
-    content*). A row opens the page module and starts the tour in the chat
-    beside it; the tour asks for the page, which you choose in the page tree
-    and confirm with **Check this page**.
+    content*), with a description below the name when its label
+    ``skill.<key>.description`` is set. A row opens the page module and
+    starts the tour in the chat beside it; the tour asks for the page, which
+    you choose in the page tree and confirm with **Check this page**.
 
 **Frequent tasks**
     Shortcuts into the chat, set by :confval:`dashboardQuickTasks` (none by

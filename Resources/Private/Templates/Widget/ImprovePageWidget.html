@@ -15,7 +15,7 @@
                         <ul class="nr-mcp-agent-rows" role="list">
                             <f:for each="{rows}" as="row">
                                 <li class="nr-mcp-agent-rows-item">
-                                    <f:render partial="Widget/ActionRow" arguments="{uri: row.uri, label: row.label, start: 1, skill: row.skill, pageModule: 1}" />
+                                    <f:render partial="Widget/ActionRow" arguments="{uri: row.uri, label: row.label, secondary: row.description, start: 1, skill: row.skill, pageModule: 1}" />
                                 </li>
                             </f:for>
                         </ul>

@@ -471,6 +471,18 @@ link the chat would refuse.
     The guided tours the *Improve a page* widget offers, comma-separated,
     in this order.
 
+..  confval:: dashboardContentTypes
+    :type: string
+    :default: page,news
+
+    The kinds of content the *Create content* widget offers, comma-separated,
+    in this order. Possible are ``page`` (a new page) and ``news`` (a news
+    article, EXT:news). Any other name is ignored. The setting does not
+    replace a right: a kind is offered only where the user may create its
+    records and the chat can call the tool that creates them. With an empty
+    list, or with nothing left to offer, the widget says that an
+    administrator can enable the tools.
+
 ..  confval:: dashboardQuickTasks
     :type: string
     :default: (empty)
@@ -567,6 +579,12 @@ setting on this page.
     document format only the provider reads, and refuses such an upload; an
     image attached before is not sent, and a document attached before (a
     PDF) goes as its extracted text.
+
+    One case is left out: if an approval card or a question is open when you
+    change this setting, any answer to it, a refusal too, continues that run,
+    and the run sends an image that it sent before to the same provider once
+    more. The next message follows the setting. To avoid that, leave the card
+    or the question unanswered and go on in a new chat.
 
     Any other value sends no image, so a value written by hand that is not
     one of the two never sends images by mistake.

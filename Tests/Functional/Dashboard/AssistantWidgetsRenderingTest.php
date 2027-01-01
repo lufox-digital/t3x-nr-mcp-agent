@@ -227,7 +227,7 @@ final class AssistantWidgetsRenderingTest extends FunctionalTestCase
     }
 
     /**
-     * One row per tour, the whole row a link: to the chat module that starts
+     * One row per tour with the description of its skill, the whole row a link: to the chat module that starts
      * the tour, where the chat panel is not available, and with what the
      * panel needs to start it beside the page module, where the tour asks for
      * the page (chat-start.js). No form, no page choice in the widget.
@@ -241,9 +241,13 @@ final class AssistantWidgetsRenderingTest extends FunctionalTestCase
         self::assertStringNotContainsString('<select', $html);
         self::assertStringContainsString('<p class="nr-mcp-agent-intro">Choose a page, and we’ll go through it together step by step.</p>', $html);
         self::assertStringContainsString('<ul class="nr-mcp-agent-rows" role="list">', $html);
-        foreach (['3:seo-optimieren' => 'Optimise SEO', '3:inhalt-verbessern' => 'Improve content'] as $skill => $title) {
+        $tours = [
+            '3:seo-optimieren'    => ['Optimise SEO', 'Check and improve the page title, meta description and headings for search engines.'],
+            '3:inhalt-verbessern' => ['Improve content', 'Check the texts of the page for clarity, structure and spelling, and improve them.'],
+        ];
+        foreach ($tours as $skill => [$title, $description]) {
             self::assertMatchesRegularExpression(
-                '#<a class="nr-mcp-agent-row" href="' . preg_quote(htmlspecialchars($this->chatStart()->build($skill)), '#') . '" data-nr-chat-start="1" data-nr-chat-skill="' . preg_quote($skill, '#') . '" data-nr-chat-page="" data-nr-chat-language="" data-nr-chat-page-module="1"><span class="nr-mcp-agent-row-text"><span class="nr-mcp-agent-row-label">' . $title . '</span></span><svg class="nr-mcp-agent-row-chevron"[^>]*aria-hidden="true" focusable="false">#',
+                '#<a class="nr-mcp-agent-row" href="' . preg_quote(htmlspecialchars($this->chatStart()->build($skill)), '#') . '" data-nr-chat-start="1" data-nr-chat-skill="' . preg_quote($skill, '#') . '" data-nr-chat-page="" data-nr-chat-language="" data-nr-chat-page-module="1"><span class="nr-mcp-agent-row-text"><span class="nr-mcp-agent-row-label">' . $title . '</span><span class="nr-mcp-agent-row-secondary">' . preg_quote($description, '#') . '</span></span><svg class="nr-mcp-agent-row-chevron"[^>]*aria-hidden="true" focusable="false">#',
                 $html,
             );
         }

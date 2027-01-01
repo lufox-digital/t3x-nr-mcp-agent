@@ -69,7 +69,9 @@ test.describe('The "AI Assistant" dashboard', () => {
 
         await expect(frame.locator('.nr-mcp-agent-edit-page').getByRole('link', { name: 'Choose a page to edit' })).toBeVisible();
         await expect(frame.locator('.nr-mcp-agent-create').getByRole('link')).toHaveText(['New page']);
-        await expect(frame.locator('.nr-mcp-agent-improve').getByRole('listitem')).toHaveText(['Optimise SEO']);
+        await expect(frame.locator('.nr-mcp-agent-improve .nr-mcp-agent-row-label')).toHaveText(['Optimise SEO']);
+        await expect(frame.locator('.nr-mcp-agent-improve .nr-mcp-agent-row-secondary'))
+            .toHaveText(['Check and improve the page title, meta description and headings for search engines.']);
         await expect(frame.locator('.nr-mcp-agent-website-check').getByRole('link')).toHaveText(['Missing alt texts', 'Pages without a meta description']);
         await expect(frame.locator('.nr-mcp-agent-recommendations .nr-mcp-agent-intro'))
             .toHaveText('I’ve found a few things on your website that need work. Let’s tackle them together.');

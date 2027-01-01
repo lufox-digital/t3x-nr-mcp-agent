@@ -54,28 +54,32 @@ async function ensureConversations(page: Page, n: number): Promise<void> {
 }
 
 /** Open the panel at a fixed size, show the first `count` conversations, and measure. */
-async function measure(page: Page, count: number) {
-    return page.evaluate(async (count) => {
+async function measure(page: Page, count: number, width = 480) {
+    return page.evaluate(async ({ count, width }) => {
         const panel = document.querySelector('ai-chat-panel') as any;
         await panel.chat.loadConversations();
         // The conversations are created empty, and the lists leave out a chat
         // without a message (ADR-027); this measures the row, so they count
         // as written to.
-        panel.chat.conversations = panel.chat.conversations.slice(0, count).map((c: any) => ({...c, messageCount: Math.max(1, c.messageCount ?? 0)}));
+        panel.chat.conversations = panel.chat.conversations.slice(0, count).map((c: any) => ({...c, displayTitle: `A title longer than its tab ${c.uid}`, messageCount: Math.max(1, c.messageCount ?? 0)}));
         panel.chat.activeUid = panel.chat.conversations[0].uid;
-        panel._width = 480;
+        panel._width = width;
         panel._height = 500;
         panel.state = 'expanded';
         panel.requestUpdate();
-        await panel.updateComplete;
+        // The row measures itself after a render, which can render it again.
+        while (!(await panel.updateComplete));
         const root = panel.shadowRoot;
+        const list = root.querySelector('.conv-tablist');
         const height = (selector: string) => Math.round(root.querySelector(selector).getBoundingClientRect().height);
         return {
             row: height('.conv-tabs'),
             chat: height('.panel-messages'),
             tabs: root.querySelectorAll('.conv-tablist [role="tab"]').length,
+            narrowest: Math.min(...[...list.children].map((tab: Element) => tab.getBoundingClientRect().width)),
+            cutOff: list.scrollWidth - list.clientWidth,
         };
-    }, count);
+    }, { count, width });
 }
 
 test.describe('AI Chat Panel conversation row', () => {
@@ -93,14 +97,23 @@ test.describe('AI Chat Panel conversation row', () => {
         expect(many.chat).toBe(few.chat);
     });
 
+    test('every tab has room for a word of its title', async ({ page }) => {
+        // Two tabs fit here, but not at their full width.
+        const many = await measure(page, 30, 444);
+
+        expect(many.tabs).toBe(2);
+        expect(many.narrowest).toBeGreaterThanOrEqual(90);
+        expect(many.cutOff).toBe(0);
+    });
+
     test('the rest of the conversations are reachable from the keyboard', async ({ page }) => {
-        await measure(page, 30);
+        const { tabs } = await measure(page, 30);
         await page.locator('ai-chat-panel .conv-tab-more').focus();
         await page.keyboard.press('Enter');
 
         const search = page.locator('ai-chat-panel .conv-more-search');
         await expect(search).toBeFocused();
-        await expect(page.locator('ai-chat-panel #conv-more-list [role="option"]')).toHaveCount(26);
+        await expect(page.locator('ai-chat-panel #conv-more-list [role="option"]')).toHaveCount(30 - tabs);
 
         await page.keyboard.press('ArrowDown');
         const picked = await search.getAttribute('aria-activedescendant');

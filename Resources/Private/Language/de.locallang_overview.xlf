@@ -524,6 +524,10 @@
                 <source>Guided skills on the dashboard</source>
                 <target>Geführte Skills im Dashboard</target>
             </trans-unit>
+            <trans-unit id="setting.dashboardContentTypes" resname="setting.dashboardContentTypes">
+                <source>Kinds of content on the dashboard</source>
+                <target>Inhaltsarten im Dashboard</target>
+            </trans-unit>
             <trans-unit id="setting.altTextExcludedTables" resname="setting.altTextExcludedTables">
                 <source>Tables left out of the alternative-text check</source>
                 <target>Tabellen ohne Alternativtext-Prüfung</target>

@@ -73,6 +73,14 @@ final class DashboardSettingsTest extends TestCase
     }
 
     #[Test]
+    public function theKindsOfContentKeepTheirOrderAndDropDuplicatesAndInvalidNames(): void
+    {
+        self::assertSame(['page', 'news'], $this->configured([])->getDashboardContentTypes());
+        self::assertSame(['news', 'page'], $this->configured(['dashboardContentTypes' => ' news , page,news,,Bad Name,<x>'])->getDashboardContentTypes());
+        self::assertSame([], $this->configured(['dashboardContentTypes' => ''])->getDashboardContentTypes());
+    }
+
+    #[Test]
     public function aTaskNeedsAPageOnlyWhenItSaysSo(): void
     {
         $config = $this->configured(['dashboardQuickTasks' => 'seo-optimieren|page, neue-seite ,inhalt-verbessern | page']);
