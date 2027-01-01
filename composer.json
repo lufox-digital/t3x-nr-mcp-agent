@@ -39,6 +39,8 @@
         "phpunit/phpunit": "^10.5 || ^11.0",
         "typo3/cms-dashboard": "^13.4 || ^14.3",
         "typo3/cms-fluid-styled-content": "^13.4 || ^14.3",
+        "typo3/cms-info": "^13.4 || ^14.3",
+        "typo3/cms-linkvalidator": "^13.4 || ^14.3",
         "typo3/cms-seo": "^13.4 || ^14.3",
         "typo3/cms-workspaces": "^13.4 || ^14.3"
     },
@@ -46,6 +48,7 @@
         "netresearch/nr-vault": "For secure API key storage (^0.16.0 || ^1.1)",
         "phpoffice/phpspreadsheet": "^3.0 — Required for XLSX upload support",
         "typo3/cms-dashboard": "For the \"AI Chat\" dashboard widget",
+        "typo3/cms-linkvalidator": "For the number of broken links on the dashboard",
         "typo3/cms-seo": "For the social-image and SEO-title checks behind the dashboard's page suggestions"
     },
     "autoload": {

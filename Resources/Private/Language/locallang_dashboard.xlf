@@ -220,6 +220,21 @@
             <trans-unit id="create.hint" resname="create.hint">
                 <source>Your request waits in the chat until you complete and send it.</source>
             </trans-unit>
+            <trans-unit id="brokenLinks.label" resname="brokenLinks.label">
+                <source>Broken links</source>
+            </trans-unit>
+            <trans-unit id="brokenLinks.labelOne" resname="brokenLinks.labelOne">
+                <source>Broken link</source>
+            </trans-unit>
+            <trans-unit id="brokenLinks.none" resname="brokenLinks.none">
+                <source>I don’t know of any broken links. I can’t see here whether TYPO3’s link check has already gone through your pages.</source>
+            </trans-unit>
+            <trans-unit id="brokenLinks.asOf" resname="brokenLinks.asOf">
+                <source>As of %s.</source>
+            </trans-unit>
+            <trans-unit id="tile.elsewhere" resname="tile.elsewhere">
+                <source>Below “%1$s”. Elsewhere: %2$d.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

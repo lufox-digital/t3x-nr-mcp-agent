@@ -905,11 +905,23 @@ chat module.
         on the most recently changed of them, beside the page module. The
         tile is left out where you may not edit the meta description or the
         SEO tour is not available to you.
+    -   **Broken links** found by TYPO3's own link check (EXT:linkvalidator),
+        in records and fields you may edit. **View** opens the list in the
+        module of the link check, with as many links as the tile counts. That
+        module shows a page and everything below it: where you have several
+        page trees, the tile counts the one with the most broken links, names
+        it, and says how many more the others hold. *As of* is the oldest
+        check among these links. The dashboard starts no check. That is the
+        job of the scheduler task of EXT:linkvalidator, or of the button in the
+        module. The tile is left out where EXT:linkvalidator is not installed,
+        where you may not open its module, and in a draft workspace, where
+        that module does not work.
 
     A count of 0 is shown as done (*No missing alt texts – great!*, *Every
-    page you may edit has a meta description – great!*).
-    Broken links and outdated content are not counted: the extension has no
-    exact source for them.
+    page you may edit has a meta description – great!*), except for broken
+    links: the link check stores only what is broken, so nothing shows whether
+    it has gone through your pages, and the tile says that.
+    Outdated content is not counted: nothing defines when content is outdated.
 
     Below the tiles, the points guided tours left open: changes a tour
     proposed that an editor skipped, until a change to the same record and

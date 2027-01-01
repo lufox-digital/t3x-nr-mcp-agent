@@ -23,6 +23,7 @@ use Netresearch\NrMcpAgent\Dashboard\WebsiteCheckWidget;
 use Netresearch\NrMcpAgent\Domain\Repository\MissingDescriptionRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\PageChoiceRepository;
 use Netresearch\NrMcpAgent\Service\AltText\MissingAltTextList;
+use Netresearch\NrMcpAgent\Service\Assistant\BrokenLinks;
 use Netresearch\NrMcpAgent\Service\Assistant\ChatStartUriBuilder;
 use Netresearch\NrMcpAgent\Service\Assistant\ContentTypeProvider;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
@@ -129,9 +130,20 @@ final class AssistantWidgetsTest extends TestCase
     }
 
     /**
+     * @param array{count: int, elsewhere: int, page: string, checked: int, uri: string, post: array<string, string>}|null $summary
+     */
+    private function brokenLinks(?array $summary): BrokenLinks
+    {
+        $brokenLinks = $this->createMock(BrokenLinks::class);
+        $brokenLinks->method('summary')->willReturn($summary);
+
+        return $brokenLinks;
+    }
+
+    /**
      * @param array{count: int, pages: int, records: int}|null $altTexts
      */
-    private function recommendations(bool $available, OpenPointReaderInterface $reader, PageChoiceRepository $pages, ?array $altTexts = null, ?DescriptionTour $descriptions = null): RecommendationsWidget
+    private function recommendations(bool $available, OpenPointReaderInterface $reader, PageChoiceRepository $pages, ?array $altTexts = null, ?DescriptionTour $descriptions = null, ?BrokenLinks $brokenLinks = null): RecommendationsWidget
     {
         $list = null;
         if ($altTexts !== null) {
@@ -151,6 +163,7 @@ final class AssistantWidgetsTest extends TestCase
             $this->chatStart(),
             $list,
             $descriptions,
+            $brokenLinks,
         );
     }
 
@@ -484,6 +497,69 @@ final class AssistantWidgetsTest extends TestCase
 
         self::assertSame([], $this->recommendations(true, $this->noPoints(), $pages, null, $this->descriptionTour($first, 'seo-optimieren'))->templateVariables()['tiles']);
         self::assertSame(['descriptions'], array_column($this->recommendations(true, $this->noPoints(), $pages, null, $this->descriptionTour($first))->templateVariables()['tiles'], 'key'));
+    }
+
+    /**
+     * The broken-link tile names the age of the check, and the page tree the
+     * number is for where another one holds broken links too. "View" sends
+     * the filter of linkvalidator's module along.
+     */
+    #[Test]
+    public function theBrokenLinkTileOpensTheListOfTheLinkCheck(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SYS'] = ['ddmmyy' => 'Y-m-d', 'hhmm' => 'H:i'];
+
+        $tiles = fn (int $count, int $elsewhere, string $page): array => $this->recommendations(
+            true,
+            $this->noPoints(),
+            $this->createMock(PageChoiceRepository::class),
+            null,
+            null,
+            $this->brokenLinks(['count' => $count, 'elsewhere' => $elsewhere, 'page' => $page, 'checked' => 1767052800, 'uri' => '/links', 'post' => ['report_values' => '1']]),
+        )->templateVariables()['tiles'];
+
+        self::assertSame([[
+            'key'    => 'brokenLinks',
+            'count'  => 3,
+            'label'  => 'brokenLinks.label',
+            'detail' => 'brokenLinks.asOf',
+            'done'   => '',
+            'action' => ['text' => 'altTexts.view', 'name' => 'tile.actionName', 'uri' => '/links', 'start' => null, 'post' => ['report_values' => '1']],
+        ]], $tiles(3, 0, 'Website'));
+        self::assertSame('brokenLinks.labelOne', $tiles(1, 0, 'Website')[0]['label']);
+        self::assertSame('tile.elsewhere brokenLinks.asOf', $tiles(3, 2, 'Website')[0]['detail']);
+    }
+
+    /**
+     * No stored broken link does not mean that the check ran: the tile is no
+     * success, and the opening sentence does not say that nothing is open,
+     * even with every other tile done.
+     */
+    #[Test]
+    public function withoutBrokenLinksNothingClaimsThatTheCheckRan(): void
+    {
+        $variables = fn (int $altTexts): array => $this->recommendations(
+            true,
+            $this->noPoints(),
+            $this->createMock(PageChoiceRepository::class),
+            ['count' => $altTexts, 'pages' => $altTexts, 'records' => 0],
+            null,
+            $this->brokenLinks(['count' => 0, 'elsewhere' => 0, 'page' => '', 'checked' => 0, 'uri' => '', 'post' => []]),
+        )->templateVariables();
+
+        self::assertSame(
+            ['key' => 'brokenLinks', 'count' => 0, 'label' => 'brokenLinks.label', 'detail' => '', 'done' => 'brokenLinks.none', 'action' => null, 'unknown' => true],
+            $variables(0)['tiles'][1],
+        );
+        self::assertSame('recommendations.description', $variables(0)['intro']);
+        self::assertSame('recommendations.intro', $variables(2)['intro']);
+    }
+
+    /** Null: linkvalidator is not installed, or its module is not open to the user. */
+    #[Test]
+    public function noBrokenLinkTileWithoutTheLinkCheck(): void
+    {
+        self::assertSame([], $this->recommendations(true, $this->noPoints(), $this->createMock(PageChoiceRepository::class), null, null, $this->brokenLinks(null))->templateVariables()['tiles']);
     }
 
     /**

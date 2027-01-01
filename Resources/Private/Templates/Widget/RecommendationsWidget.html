@@ -21,6 +21,14 @@
                                             <f:then>
                                                 <a class="btn btn-primary nr-mcp-agent-tile-action" href="{tile.action.uri}" aria-label="{tile.action.name}" data-nr-chat-start="1" data-nr-chat-skill="{tile.action.start.skill}" data-nr-chat-page="{tile.action.start.page}" data-nr-chat-language="{tile.action.start.language}">{tile.action.text}</a>
                                             </f:then>
+                                            <f:else if="{tile.action.post}">
+                                                <f:comment>The address carries TYPO3's route token, which the backend checks. The scanner looks for Django's.
+                                                nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token
+                                                </f:comment><form class="nr-mcp-agent-tile-form" method="post" action="{tile.action.uri}">
+                                                    <f:for each="{tile.action.post}" key="name" as="value"><input type="hidden" name="{name}" value="{value}" /></f:for>
+                                                    <button type="submit" class="btn btn-primary nr-mcp-agent-tile-action" aria-label="{tile.action.name}">{tile.action.text}</button>
+                                                </form>
+                                            </f:else>
                                             <f:else>
                                                 <a class="btn btn-primary nr-mcp-agent-tile-action" href="{tile.action.uri}" aria-label="{tile.action.name}">{tile.action.text}</a>
                                             </f:else>
@@ -29,7 +37,7 @@
                                 </f:then>
                                 <f:else>
                                     <li class="nr-mcp-agent-tile nr-mcp-agent-tile-{tile.key} nr-mcp-agent-tile-done">
-                                        <svg class="nr-mcp-agent-tile-check" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="5 12.5 10 17.5 19 7"/></svg>
+                                        <f:if condition="{tile.unknown}"><f:else><svg class="nr-mcp-agent-tile-check" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="5 12.5 10 17.5 19 7"/></svg></f:else></f:if>
                                         <p class="nr-mcp-agent-tile-done-text">{tile.done}</p>
                                     </li>
                                 </f:else>

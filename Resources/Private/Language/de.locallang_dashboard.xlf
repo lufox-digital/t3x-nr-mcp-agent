@@ -292,6 +292,26 @@
                 <source>Your request waits in the chat until you complete and send it.</source>
                 <target>Deine Anfrage wartet im Chat, bis du sie ergänzt und abschickst.</target>
             </trans-unit>
+            <trans-unit id="brokenLinks.label" resname="brokenLinks.label">
+                <source>Broken links</source>
+                <target>Broken Links</target>
+            </trans-unit>
+            <trans-unit id="brokenLinks.labelOne" resname="brokenLinks.labelOne">
+                <source>Broken link</source>
+                <target>Broken Link</target>
+            </trans-unit>
+            <trans-unit id="brokenLinks.none" resname="brokenLinks.none">
+                <source>I don’t know of any broken links. I can’t see here whether TYPO3’s link check has already gone through your pages.</source>
+                <target>Ich kenne keine Broken Links. Ob die Linkprüfung von TYPO3 deine Seiten schon durchgesehen hat, kann ich hier nicht sehen.</target>
+            </trans-unit>
+            <trans-unit id="brokenLinks.asOf" resname="brokenLinks.asOf">
+                <source>As of %s.</source>
+                <target>Stand: %s.</target>
+            </trans-unit>
+            <trans-unit id="tile.elsewhere" resname="tile.elsewhere">
+                <source>Below “%1$s”. Elsewhere: %2$d.</source>
+                <target>Unter „%1$s“. An anderen Stellen: %2$d.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
