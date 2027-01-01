@@ -10,7 +10,7 @@ import {conversationTitle, conversationTooltip, filterConversations, listedConve
 import {conversationListStyles, conversationTime, renderConversationSummary, renderStatusIcon} from '@netresearch/nr-mcp-agent/conversation-list.js';
 import {markdownStyles} from '@netresearch/nr-mcp-agent/markdown-styles.js';
 import {themeStyles} from '@netresearch/nr-mcp-agent/theme.js';
-import {AVATAR_ASSISTANT, AVATAR_USER, ICON_PAPERCLIP, ICON_SEND, ICON_COMPOSE, ICON_MINIMIZE, ICON_MAXIMIZE, ICON_RESTORE, ICON_CLOSE, ICON_COLUMN, ICON_POPOUT, ICON_CHEVRON_DOWN, ICON_UPLOAD, ICON_DOWNLOAD, ICON_RENAME, ICON_INSTRUCTIONS, ICON_ACTIVITY, ICON_APPROVAL} from '@netresearch/nr-mcp-agent/icons.js';
+import {AVATAR_ASSISTANT, AVATAR_USER, ICON_PAPERCLIP, ICON_SEND, ICON_COMPOSE, ICON_MINIMIZE, ICON_MAXIMIZE, ICON_RESTORE, ICON_REOPEN, ICON_CLOSE, ICON_COLUMN, ICON_POPOUT, ICON_CHEVRON_DOWN, ICON_UPLOAD, ICON_DOWNLOAD, ICON_RENAME, ICON_INSTRUCTIONS, ICON_ACTIVITY, ICON_APPROVAL} from '@netresearch/nr-mcp-agent/icons.js';
 import {COLUMN_DEFAULT_WIDTH, COLUMN_MIN_WIDTH, LAYOUT, clampColumnWidth, columnMaxWidth, findColumnMount, markColumnMount, readColumnWidth, readLayoutPreference, saveColumnWidth, saveLayoutPreference, readFoldedModuleMenu, saveFoldedModuleMenu, setModuleMenuOpen, splitterKeyWidth} from '@netresearch/nr-mcp-agent/chat-column.js';
 import {chatActivityStyles, renderActivity} from '@netresearch/nr-mcp-agent/chat-activity.js';
 import {chatGuidedStyles, renderEndTour, renderReadOnlyNotice, renderHighlightAnnouncement, renderPageChange, renderPageChoice, renderProgress, renderRoundLimit, renderTourEnd, sendHighlight} from '@netresearch/nr-mcp-agent/chat-guided.js';
@@ -35,6 +35,13 @@ const DEFAULT_WIDTH = 480;
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 120;
 const COLLAPSED_HEIGHT = 36;
+// The space between the floating panel and the window's edges where nobody moved it.
+const FLOATING_MARGIN = 16;
+// The minimized panel's corner and width, as the stylesheet has them for the column.
+const COLLAPSED_MARGIN = 24;
+const COLLAPSED_WIDTH = 360;
+// In the dashboard that corner holds TYPO3's round button to add a widget: its width and a gap.
+const ADD_WIDGET_SPACE = 64;
 // How much of the panel must stay on screen when it is pushed off an edge —
 // enough of the header to grab and drag it back.
 const MIN_VISIBLE = 64;
@@ -1027,9 +1034,9 @@ export class AiChatPanel extends LitElement {
         /* Minimized in the column: a bar in the bottom right corner. */
         :host([layout="column"]:not([narrow])[state="collapsed"]) {
             position: fixed;
-            inset-inline-end: 24px;
+            inset-inline-end: var(--_corner-inset, 24px);
             bottom: 24px;
-            width: min(360px, calc(100vw - 48px));
+            width: min(360px, calc(100vw - 24px - var(--_corner-inset, 24px)));
             z-index: calc(var(--typo3-zindex-modal-backdrop, 1050) - 10);
             border-radius: 10px;
             border-inline-end: none;
@@ -1129,6 +1136,11 @@ export class AiChatPanel extends LitElement {
                 : refreshPage;
             document.addEventListener(type, listener, {signal});
         }
+        // Another module: the minimized chat's corner may hold a button or not.
+        document.addEventListener('typo3-module-loaded', (e) => {
+            this._module = e.detail?.module ?? '';
+            this._applySize();
+        }, {signal});
         // Which module and page are beside the panel now, for the row above
         // the input (NEXT-221); the events above keep it current.
         refreshPage();
@@ -1230,9 +1242,23 @@ export class AiChatPanel extends LitElement {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         return {
-            x: vw - this._width - 16,
-            y: vh - this._height - 16,
+            x: vw - this._floatingWidth() - FLOATING_MARGIN,
+            y: vh - this._height - FLOATING_MARGIN,
         };
+    }
+
+    /** The floating panel's width: the chosen one, less where the window is narrower. */
+    _floatingWidth() {
+        return Math.min(this._width, window.innerWidth - 2 * FLOATING_MARGIN);
+    }
+
+    /** How far the minimized chat keeps from the trailing edge, in px. */
+    _cornerInset() {
+        // A link inside a module changes only its iframe: the event names the
+        // new module, the router's attribute stays.
+        const module = this._module ?? document.querySelector('typo3-backend-module-router')?.getAttribute('module');
+
+        return COLLAPSED_MARGIN + (module === 'dashboard' ? ADD_WIDGET_SPACE : 0);
     }
 
     _applySize() {
@@ -1264,6 +1290,7 @@ export class AiChatPanel extends LitElement {
             this.style.bottom = '';
             this.style.height = '';
             this.style.width = this.state === STATES.COLLAPSED ? '' : this._columnWidthNow() + 'px';
+            this.style.setProperty('--_corner-inset', this._cornerInset() + 'px');
             return;
         }
 
@@ -1277,14 +1304,15 @@ export class AiChatPanel extends LitElement {
             return;
         }
 
+        // Minimized, it sits in the bottom right corner like the minimized
+        // column; _posX and _posY keep the place it returns to.
         if (this.state === STATES.COLLAPSED) {
-            const pos = this._constrainPosition(this._getPosition().x, this._getPosition().y);
-            this.style.top = pos.y + 'px';
-            this.style.left = pos.x + 'px';
-            this.style.width = this._width + 'px';
+            this.style.top = '';
+            this.style.left = '';
+            this.style.right = this._cornerInset() + 'px';
+            this.style.bottom = COLLAPSED_MARGIN + 'px';
+            this.style.width = Math.min(COLLAPSED_WIDTH, window.innerWidth - this._cornerInset() - COLLAPSED_MARGIN) + 'px';
             this.style.height = COLLAPSED_HEIGHT + 'px';
-            this.style.right = '';
-            this.style.bottom = '';
             return;
         }
 
@@ -1292,7 +1320,7 @@ export class AiChatPanel extends LitElement {
         const pos = this._constrainPosition(this._getPosition().x, this._getPosition().y);
         this.style.top = pos.y + 'px';
         this.style.left = pos.x + 'px';
-        this.style.width = this._width + 'px';
+        this.style.width = this._floatingWidth() + 'px';
         this.style.height = this._height + 'px';
         this.style.right = '';
         this.style.bottom = '';
@@ -1978,8 +2006,8 @@ export class AiChatPanel extends LitElement {
     _constrainPosition(x, y) {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const w = this._width;
-        const h = this.state === STATES.COLLAPSED ? COLLAPSED_HEIGHT : this._height;
+        const w = this._floatingWidth();
+        const h = this._height;
 
         x = Math.max(MIN_VISIBLE - w, Math.min(x, vw - MIN_VISIBLE));
         y = Math.max(0, Math.min(y, vh - MIN_VISIBLE));
@@ -2013,11 +2041,12 @@ export class AiChatPanel extends LitElement {
     }
 
     collapse() {
+        const focused = this.ownerDocument.activeElement === this;
         this.state = STATES.COLLAPSED;
         this._saveState();
-        // The column's minimize button is gone with the column; keyboard
-        // focus moves to the bar's way back instead of falling to the body.
-        if (this._docked()) {
+        // The minimize button is gone; keyboard focus in the chat moves to the
+        // bar's way back instead of falling to the body.
+        if (focused) {
             void this.updateComplete.then(() => this.renderRoot?.querySelector('[data-action="reopen"]')?.focus());
         }
     }
@@ -2423,7 +2452,8 @@ export class AiChatPanel extends LitElement {
             if (!ev.isPrimary) return;
             // Constrain right edge to viewport, not just a percentage of viewport width
             const maxW = window.innerWidth - this._startLeft;
-            const newW = Math.max(MIN_WIDTH, Math.min(this._startWidth + (ev.clientX - this._startX), maxW));
+            const minW = Math.min(MIN_WIDTH, window.innerWidth - 2 * FLOATING_MARGIN);
+            const newW = Math.max(minW, Math.min(this._startWidth + (ev.clientX - this._startX), maxW));
             const newH = Math.max(MIN_HEIGHT, Math.min(this._startHeight + (ev.clientY - this._startY), window.innerHeight));
             this.style.width = newW + 'px';
             this.style.height = newH + 'px';
@@ -2438,7 +2468,10 @@ export class AiChatPanel extends LitElement {
 
             const w = Number.parseFloat(this.style.width) || this._width;
             const h = Number.parseFloat(this.style.height) || this._height;
-            this._width = w;
+            // Pulling only the height keeps the width chosen for a wider window.
+            if (w !== this._startWidth) {
+                this._width = w;
+            }
             if (h < 50) {
                 this._height = COLLAPSED_HEIGHT;
                 this.state = STATES.COLLAPSED;
@@ -2468,18 +2501,21 @@ export class AiChatPanel extends LitElement {
             this._saveState();
         } else if (e.key === 'ArrowDown') {
             e.preventDefault();
-            this._height = Math.max(this._height - 50, COLLAPSED_HEIGHT);
-            if (this._height < 50) { this._height = COLLAPSED_HEIGHT; this.state = STATES.COLLAPSED; }
-            else this.state = STATES.EXPANDED;
+            if (this._height - 50 < MIN_HEIGHT) {
+                this.collapse();
+                return;
+            }
+            this._height -= 50;
+            this.state = STATES.EXPANDED;
             this._saveState();
         } else if (e.key === 'ArrowRight') {
             e.preventDefault();
-            const maxW = window.innerWidth * 0.9;
-            this._width = Math.min(this._width + 50, maxW);
+            const shown = this._floatingWidth();
+            this._width = Math.max(this._width, Math.min(shown + 50, window.innerWidth * 0.9));
             this._saveState();
         } else if (e.key === 'ArrowLeft') {
             e.preventDefault();
-            this._width = Math.max(this._width - 50, MIN_WIDTH);
+            this._width = Math.min(this._width, Math.max(this._floatingWidth() - 50, MIN_WIDTH));
             this._saveState();
         }
     }
@@ -2507,7 +2543,7 @@ export class AiChatPanel extends LitElement {
             if (data.state && data.state !== STATES.HIDDEN) {
                 this._lastVisibleState = data.state;
             }
-            if (typeof data.height === 'number' && data.height >= COLLAPSED_HEIGHT) {
+            if (typeof data.height === 'number' && data.height >= MIN_HEIGHT) {
                 this._height = data.height;
             }
             if (typeof data.width === 'number' && data.width >= MIN_WIDTH) {
@@ -2617,8 +2653,13 @@ export class AiChatPanel extends LitElement {
                 ${this.chat.status ? html`
                     <span class="status-badge status-${statusTone(this.chat.status)}" title="${statusLabel(this.chat.status)}">${renderStatusIcon(this.chat.status)}</span>
                 ` : nothing}
-                <button class="btn-icon" data-action="minimize" @click=${() => this.collapse()}
-                        title="${lll('panel.collapse')}" aria-label="${lll('panel.collapse')}">${ICON_MINIMIZE(14)}</button>
+                ${this.state === STATES.COLLAPSED ? html`
+                    <button class="btn-icon" data-action="reopen" @click=${() => this.expand()}
+                            title="${lll('panel.reopen')}" aria-label="${lll('panel.reopen')}">${ICON_REOPEN(14)}</button>
+                ` : html`
+                    <button class="btn-icon" data-action="minimize" @click=${() => this.collapse()}
+                            title="${lll('panel.collapse')}" aria-label="${lll('panel.collapse')}">${ICON_MINIMIZE(14)}</button>
+                `}
                 <button class="btn-icon" @click=${() => this.maximize()}
                         title="${this.state === STATES.MAXIMIZED ? lll('panel.restore') : lll('panel.maximize')}"
                         aria-label="${this.state === STATES.MAXIMIZED ? lll('panel.restore') : lll('panel.maximize')}">

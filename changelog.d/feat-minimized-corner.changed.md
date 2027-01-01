@@ -1,0 +1,1 @@
+- The minimized floating chat window sits in the bottom right corner of the backend, like the minimized chat column. Opened again, it returns to the place the user gave it. Its bar has a button that opens the chat again, in place of the minimize button, which did nothing there.

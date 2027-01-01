@@ -252,6 +252,7 @@ test.describe('Chat as a column beside the page tree', () => {
     });
 
     test('minimizes to a bar in the corner and opens again', async ({ page }) => {
+        await openModule(page, 'dashboard');
         const uid = await seededConversation(page);
         const panel = await openColumn(page);
         await selectConversation(page, uid);
@@ -270,7 +271,9 @@ test.describe('Chat as a column beside the page tree', () => {
 
         const viewport = page.viewportSize()!;
         const box = (await panel.boundingBox())!;
-        expect(Math.round(viewport.width - (box.x + box.width)), 'the bar is not in the right corner').toBe(24);
+        // In the dashboard TYPO3's button to add a widget has the corner.
+        const add = (await page.frameLocator('iframe[name="list_frame"]').locator('.btn-dashboard-add-widget').first().boundingBox())!;
+        expect(box.x + box.width, 'the bar covers the button that adds a widget').toBeLessThanOrEqual(add.x);
         expect(Math.round(viewport.height - (box.y + box.height)), 'the bar is not at the bottom').toBe(24);
         const e = await edges(page);
         expect(e.router!.width, 'the module did not get its width back').toBe(e.area!.width);
@@ -279,6 +282,13 @@ test.describe('Chat as a column beside the page tree', () => {
             expect(Math.min(target.width, target.height), 'a button of the bar is smaller than 44px').toBeGreaterThanOrEqual(44);
         }
 
+        await openModule(page, 'web_layout');
+        await expect.poll(async () => {
+            const moved = (await panel.boundingBox())!;
+            return Math.round(viewport.width - (moved.x + moved.width));
+        }, 'the bar is not in the right corner').toBe(24);
+
+        await panel.locator('[data-action="reopen"]').focus();
         await page.keyboard.press('Enter');
         await expect(panel).toHaveAttribute('state', 'expanded');
         await expect(page.locator(OPEN_AREA)).toHaveCount(1);

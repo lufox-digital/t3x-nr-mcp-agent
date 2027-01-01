@@ -707,8 +707,9 @@ page tree, list module, or any other backend module.
 The panel has four states:
 
 *   **Hidden** -- Only the toolbar button is visible.
-*   **Collapsed** -- A minimal bar at the bottom showing the active
-    conversation title.
+*   **Collapsed** -- A minimal bar in the bottom right corner showing the
+    active conversation title. Expanded again, the panel returns to the place
+    you gave it.
 *   **Expanded** -- Resizable panel with the full chat interface.
 *   **Maximized** -- Full-height with conversation sidebar.
 

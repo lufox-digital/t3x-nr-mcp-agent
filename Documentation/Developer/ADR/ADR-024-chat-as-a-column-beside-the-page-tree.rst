@@ -85,8 +85,9 @@ floating.
     they describe one browser window.
 -   Minimized, the column is the existing *collapsed* state, drawn as a bar in
     the bottom right corner. A new state would have repeated what *collapsed*
-    already means: chat kept, header only, reached by :kbd:`Escape`. There is
-    no *maximized* state in the column.
+    already means: chat kept, header only, reached by :kbd:`Escape`. The
+    minimized floating panel sits in the same corner. There is no *maximized*
+    state in the column.
 -   The page the chat is about follows the page tree: ``ModuleStateStorage``
     (``web``) is read where the module URL carries a page, because a tree
     click updates it before the module has loaded the page. The panel listens

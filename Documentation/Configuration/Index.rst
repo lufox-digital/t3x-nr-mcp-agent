@@ -160,8 +160,8 @@ across module navigation.
 The panel supports four states:
 
 *   **Hidden** -- Default. Only the toolbar button is visible.
-*   **Collapsed** -- Minimal header bar showing the active
-    conversation title and status.
+*   **Collapsed** -- Minimal header bar in the bottom right corner
+    showing the active conversation title and status.
 *   **Expanded** -- Resizable panel with chat messages, input,
     and a compact conversation switcher.
 *   **Maximized** -- Full-height panel with a sidebar for
