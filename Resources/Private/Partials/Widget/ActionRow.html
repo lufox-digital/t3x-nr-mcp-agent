@@ -16,7 +16,9 @@
         <a class="nr-mcp-agent-row" href="{uri}" data-nr-chat-start="1" data-nr-chat-skill="{skill}" data-nr-chat-page="{page}" data-nr-chat-language="{language}" data-nr-chat-page-module="{f:if(condition: pageModule, then: '1', else: '0')}"><f:render section="content" arguments="{label: label, secondary: secondary}" /></a>
     </f:then>
     <f:else if="{post}">
-        <form method="post" action="{uri}">
+        <f:comment>The address carries TYPO3's route token, which the backend checks. The scanner looks for Django's.
+        nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token
+        </f:comment><form method="post" action="{uri}">
             <f:for each="{post}" key="name" as="value"><input type="hidden" name="{name}" value="{value}" /></f:for>
             <button type="submit" class="nr-mcp-agent-row"><f:render section="content" arguments="{label: label, secondary: secondary}" /></button>
         </form>

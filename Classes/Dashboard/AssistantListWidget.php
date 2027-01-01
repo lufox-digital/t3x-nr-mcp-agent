@@ -47,7 +47,11 @@ abstract class AssistantListWidget extends AbstractAssistantWidget implements Ja
      */
     protected function where(string $page, int $elsewhere): string
     {
-        return $elsewhere === 0 ? '' : sprintf($this->label('tile.elsewhere'), $page !== '' ? $page : $this->label('page.untitled'), $elsewhere) . ' ';
+        if ($elsewhere === 0) {
+            return '';
+        }
+
+        return sprintf($this->label('tile.elsewhere'), $page !== '' ? $page : $this->label('page.untitled'), $elsewhere) . ' ';
     }
 
     /** The age of the link check behind a number. */
