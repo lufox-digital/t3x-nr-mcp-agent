@@ -331,6 +331,17 @@ describe('ai-chat-panel conversation row', () => {
             expect(el.shadowRoot.querySelector('.conv-more-search')).toBeNull();
         });
 
+        test('the focus goes to the open conversation when the "more" list loses its button', async () => {
+            const {el, resize} = await mountResizable({conversations: conversations(4), activeUid: 4});
+            el.shadowRoot.querySelector('.conv-tab-more').click();
+            await settled(el);
+            expect(el.shadowRoot.activeElement).toBe(el.shadowRoot.querySelector('.conv-more-search'));
+
+            await resize(900);
+
+            expect(el.shadowRoot.activeElement?.getAttribute('aria-selected')).toBe('true');
+        });
+
         test('the focus stays on its conversation, or goes to "more" with it', async () => {
             const {el, resize} = await mountResizable({conversations: conversations(4), activeUid: 1});
             await resize(900);

@@ -1,1 +1,1 @@
-- The dashboard widget "Improve a page" shows the description of the skill below the name of each guided tour.
+- The dashboard widget "Improve a page" shows a description below the name of each guided tour. It comes from the label `skill.<key>.description`.

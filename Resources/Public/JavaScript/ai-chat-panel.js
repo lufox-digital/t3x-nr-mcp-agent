@@ -1609,11 +1609,19 @@ export class AiChatPanel extends LitElement {
             return;
         }
         this._tabLimit = limit;
-        // A tab that goes into the "more" list takes the keyboard focus with it.
+        // Keyboard focus stays on its conversation: a tab takes it into the
+        // "more" list, and a list without a button leaves it to the open chat.
         const focused = this.renderRoot.activeElement;
+        let tab = null;
         if (focused?.matches('.conv-tablist [role="tab"]')) {
-            const tab = `.conv-tablist [aria-describedby="${focused.getAttribute('aria-describedby')}"]`;
-            void this.updateComplete.then(() => (this.renderRoot.querySelector(tab) ?? this.renderRoot.querySelector('.conv-tab-more'))?.focus());
+            tab = `[aria-describedby="${focused.getAttribute('aria-describedby')}"]`;
+        } else if (count <= limit && focused?.closest('.conv-tab-more, .conv-more-popover')) {
+            tab = '[aria-selected="true"]';
+        }
+        if (tab !== null) {
+            void this.updateComplete.then(() => (this.renderRoot.querySelector('.conv-tablist ' + tab)
+                ?? this.renderRoot.querySelector('.conv-tab-more')
+                ?? this.renderRoot.querySelector('.conv-tablist [role="tab"]'))?.focus());
         }
     }
 
