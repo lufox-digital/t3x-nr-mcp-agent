@@ -156,6 +156,53 @@ final class MissingTranslationsRowTest extends FunctionalTestCase
     }
 
     /**
+     * The overview shows the languages of the site it is opened on. A site on
+     * page 10, inside the first one, therefore counts on its own.
+     *
+     * @return iterable<string, array{languages: int, count: int, elsewhere: int, page: string}>
+     */
+    public static function languagesOfASiteInsideAnotherOne(): iterable
+    {
+        yield 'fewer missing there than around it' => ['languages' => 1, 'count' => 7, 'elsewhere' => 3, 'page' => 'Website'];
+        yield 'more missing there' => ['languages' => 8, 'count' => 8, 'elsewhere' => 9, 'page' => 'Ohne Uebersetzung'];
+    }
+
+    #[Test]
+    #[DataProvider('languagesOfASiteInsideAnotherOne')]
+    public function aSiteInsideAnotherOneCountsOnItsOwn(int $languages, int $count, int $elsewhere, string $page): void
+    {
+        $language = static fn (int $id): array => ['languageId' => $id, 'title' => 'Language ' . $id, 'locale' => 'en_US.UTF-8', 'base' => '/' . $id . '/', 'flag' => 'us'];
+        $this->get(SiteWriter::class)->write('nested', [
+            'rootPageId' => 10,
+            'base'       => 'https://nested.example.com/',
+            'languages'  => array_map($language, [0, ...range(5, 4 + $languages)]),
+        ]);
+        $this->login(1);
+
+        $summary = $this->get(MissingTranslations::class)->summary();
+
+        self::assertNotNull($summary);
+        self::assertSame(
+            ['count' => $count, 'elsewhere' => $elsewhere, 'page' => $page],
+            array_intersect_key($summary, ['count' => 1, 'elsewhere' => 1, 'page' => 1]),
+        );
+        self::assertCount($count, array_unique(array_intersect(
+            $this->offeredByTheOverview($summary['uri']),
+            $languages === 1 ? ['11:2', '18:1', '18:2', '22:1', '22:2', '24:1', '24:2'] : array_map(static fn (int $id): string => '10:' . $id, range(5, 12)),
+        )));
+    }
+
+    /** A broken page tree, outside every site, must not keep the dashboard waiting. */
+    #[Test]
+    public function aPageThatIsItsOwnParentDoesNotStopTheCount(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['pid' => 30], ['uid' => 30]);
+        $this->login(1);
+
+        self::assertSame(9, $this->get(MissingTranslations::class)->summary()['count'] ?? null);
+    }
+
+    /**
      * With FE/hidePagesIfNotTranslatedByDefault the "Localization" setting
      * means the opposite: a page is only shown untranslated where it is set.
      */

@@ -39,7 +39,9 @@ use TYPO3\CMS\Core\Type\Bitmask\PageTranslationVisibility;
  * level below one start page (StartPages). It shows every page below it with
  * its languages, translated or not, so it is longer than this number. As with
  * the broken links the number is that of the start page with the most of
- * them.
+ * them; a site inside another one counts on its own. Below a hidden start page
+ * nothing is counted. For a user who may not edit the default language the
+ * overview opens with one language, and its menu offers the others.
  *
  * Null where the user may not open that module (EXT:info may be missing) and
  * in a draft workspace, whose changes the count does not read.
@@ -70,15 +72,21 @@ readonly class MissingTranslations
             return null;
         }
 
+        $languages = $this->languagesByRoot($user);
+        if (array_filter($languages) === []) {
+            return ['count' => 0, 'elsewhere' => 0, 'page' => '', 'uri' => ''];
+        }
+
         $pages   = $this->pages->findTree($user);
-        $missing = $this->missingPerPage($pages, $this->languagesByRoot($user));
         $starts  = new StartPages($pages, $user);
+        $missing = $this->missingPerPage($pages, $languages, $starts);
         $best    = 0;
         $counts  = [];
         $total   = [];
-        foreach ($starts->all() as $start) {
+        foreach ($this->openablePages($starts, array_keys($languages)) as $start) {
+            $site           = $this->siteRoot($start, $languages, $starts);
             $listed         = array_filter($missing, static fn (int $uid): bool => $starts->lists($start, $uid), ARRAY_FILTER_USE_KEY);
-            $counts[$start] = array_sum($listed);
+            $counts[$start] = array_sum(array_column(array_filter($listed, static fn (array $page): bool => $page['site'] === $site), 'count'));
             $total += $listed;
             if ($counts[$start] > ($counts[$best] ?? 0)) {
                 $best = $start;
@@ -89,7 +97,7 @@ readonly class MissingTranslations
 
         return [
             'count'     => $count,
-            'elsewhere' => array_sum($total) - $count,
+            'elsewhere' => array_sum(array_column($total, 'count')) - $count,
             'page'      => $starts->title($best),
             'uri'       => $count === 0 ? '' : (string) $this->uriBuilder->buildUriFromRoute(self::MODULE, ['id' => $best, 'depth' => self::ALL_LEVELS, 'lang' => 0]),
         ];
@@ -117,15 +125,54 @@ readonly class MissingTranslations
     }
 
     /**
-     * How many languages each page lacks, whoever may see it; pages that lack
-     * none are left out.
+     * Where the overview can be opened: on the user's start pages, and on the
+     * root page of a site inside one of them. The overview shows the languages
+     * of the site it is opened on for every page below, so a site inside
+     * another one needs a list of its own.
+     *
+     * @param list<int> $siteRoots
+     *
+     * @return list<int>
+     */
+    private function openablePages(StartPages $starts, array $siteRoots): array
+    {
+        $pages = $starts->all();
+        foreach ($siteRoots as $root) {
+            if (array_filter($starts->all(), static fn (int $start): bool => $starts->lists($start, $root)) !== []) {
+                $pages[] = $root;
+            }
+        }
+
+        return array_values(array_unique($pages));
+    }
+
+    /**
+     * The root page of the site a page belongs to, the nearest one as in
+     * SiteFinder::getSiteByPageId(); 0 without a site.
+     *
+     * @param array<int, array<int, true>> $languages
+     */
+    private function siteRoot(int $uid, array $languages, StartPages $starts): int
+    {
+        foreach ($starts->upwards($uid) as $current => $page) {
+            if (isset($languages[$current])) {
+                return $current;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * How many languages each page lacks, whoever may see it, and the root
+     * page of its site; pages that lack none are left out.
      *
      * @param array<int, TreePage>         $pages
      * @param array<int, array<int, true>> $languages
      *
-     * @return array<int, int>
+     * @return array<int, array{count: int, site: int}>
      */
-    private function missingPerPage(array $pages, array $languages): array
+    private function missingPerPage(array $pages, array $languages, StartPages $starts): array
     {
         $translated = $this->pages->findTranslatedLanguages();
         $missing    = [];
@@ -135,15 +182,10 @@ readonly class MissingTranslations
                 continue;
             }
 
-            // The nearest site root decides, as in SiteFinder::getSiteByPageId().
-            $root = $uid;
-            while (!isset($languages[$root]) && isset($pages[$root])) {
-                $root = $pages[$root]['pid'];
-            }
-
-            $count = count(array_diff_key($languages[$root] ?? [], $translated[$uid] ?? []));
+            $site  = $this->siteRoot($uid, $languages, $starts);
+            $count = count(array_diff_key($languages[$site] ?? [], $translated[$uid] ?? []));
             if ($count > 0) {
-                $missing[$uid] = $count;
+                $missing[$uid] = ['count' => $count, 'site' => $site];
             }
         }
 
