@@ -22,7 +22,9 @@
                                                 <a class="btn btn-primary nr-mcp-agent-tile-action" href="{tile.action.uri}" aria-label="{tile.action.name}" data-nr-chat-start="1" data-nr-chat-skill="{tile.action.start.skill}" data-nr-chat-page="{tile.action.start.page}" data-nr-chat-language="{tile.action.start.language}">{tile.action.text}</a>
                                             </f:then>
                                             <f:else if="{tile.action.post}">
-                                                <form class="nr-mcp-agent-tile-form" method="post" action="{tile.action.uri}">
+                                                <f:comment>The address carries TYPO3's route token, which the backend checks. The scanner looks for Django's.
+                                                nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token
+                                                </f:comment><form class="nr-mcp-agent-tile-form" method="post" action="{tile.action.uri}">
                                                     <f:for each="{tile.action.post}" key="name" as="value"><input type="hidden" name="{name}" value="{value}" /></f:for>
                                                     <button type="submit" class="btn btn-primary nr-mcp-agent-tile-action" aria-label="{tile.action.name}">{tile.action.text}</button>
                                                 </form>

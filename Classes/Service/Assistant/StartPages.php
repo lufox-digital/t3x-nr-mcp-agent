@@ -77,19 +77,20 @@ final readonly class StartPages
             return true;
         }
 
-        if (!$withHidden && $page['hidden']) {
-            return false;
-        }
+        return ($withHidden || !$page['hidden'])
+            && ($page['translationOf'] === $start || $this->isReached($start, $page['pid'], $withHidden));
+    }
 
-        if ($page['translationOf'] === $start) {
-            return true;
-        }
-
-        for ($current = $page['pid']; $current !== $start; $current = $parent['pid']) {
-            $parent = $this->pages[$current] ?? null;
-            if ($parent === null || !$parent['readable'] || (!$withHidden && $parent['hidden'] && $parent['extendToSubpages'])) {
+    /** Whether every page from the given one up to the start page is one the user may see. */
+    private function isReached(int $start, int $uid, bool $withHidden): bool
+    {
+        while ($uid !== $start) {
+            $page = $this->pages[$uid] ?? null;
+            if ($page === null || !$page['readable'] || (!$withHidden && $page['hidden'] && $page['extendToSubpages'])) {
                 return false;
             }
+
+            $uid = $page['pid'];
         }
 
         return true;

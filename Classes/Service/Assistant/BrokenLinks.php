@@ -85,18 +85,14 @@ readonly class BrokenLinks
         $checked   = [];
         $total     = [];
         foreach ($starts->all() as $start) {
-            $settings       = $this->settings($start);
-            $fields         = $this->searchFields($settings);
-            $counts[$start] = 0;
-            $rows           = $user->isAdmin() ? $all : $byFields[serialize($fields)] ??= $this->links->countByPage($linkTypes, $fields);
-            foreach ($rows as $row) {
-                if (!$this->isListed($row) || !$starts->lists($start, $row['page'], (bool) ($settings['checkhidden'] ?? false))) {
-                    continue;
-                }
-
-                $counts[$start] += $row['count'];
-                $checked[$start] = min($checked[$start] ?? $row['checked'], $row['checked']);
-
+            $settings        = $this->settings($start);
+            $fields          = $this->searchFields($settings);
+            $withHidden      = (bool) ($settings['checkhidden'] ?? false);
+            $rows            = $user->isAdmin() ? $all : $byFields[serialize($fields)] ??= $this->links->countByPage($linkTypes, $fields);
+            $listed          = array_filter($rows, fn (array $row): bool => $this->isListed($row) && $starts->lists($start, $row['page'], $withHidden));
+            $counts[$start]  = array_sum(array_column($listed, 'count'));
+            $checked[$start] = $listed === [] ? 0 : min(array_column($listed, 'checked'));
+            foreach ($listed as $row) {
                 $total[$row['table'] . ':' . $row['field'] . ':' . $row['page']] = $row['count'];
             }
 

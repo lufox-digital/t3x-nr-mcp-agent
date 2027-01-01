@@ -29,6 +29,8 @@ readonly class BrokenLinkCountRepository
 {
     private const TABLE = 'tx_linkvalidator_link';
 
+    private const RECORD_TABLE = self::TABLE . '.table_name';
+
     public function __construct(
         private ConnectionPool $connectionPool,
     ) {}
@@ -54,13 +56,13 @@ readonly class BrokenLinkCountRepository
 
         $page = sprintf(
             'CASE WHEN %s = %s THEN %s ELSE %s END',
-            $qb->quoteIdentifier(self::TABLE . '.table_name'),
+            $qb->quoteIdentifier(self::RECORD_TABLE),
             $qb->quote('pages'),
             $qb->quoteIdentifier(self::TABLE . '.record_uid'),
             $qb->quoteIdentifier(self::TABLE . '.record_pid'),
         );
         $rows = $qb
-            ->select(self::TABLE . '.table_name', self::TABLE . '.field')
+            ->select(self::RECORD_TABLE, self::TABLE . '.field')
             ->addSelectLiteral(
                 $page . ' AS ' . $qb->quoteIdentifier('page_uid'),
                 $qb->expr()->count(self::TABLE . '.uid', 'amount'),
@@ -69,7 +71,7 @@ readonly class BrokenLinkCountRepository
             ->from(self::TABLE)
             ->join(self::TABLE, 'pages', 'pages', $qb->expr()->eq(self::TABLE . '.record_pid', $qb->quoteIdentifier('pages.uid')))
             ->where($qb->expr()->in(self::TABLE . '.link_type', $qb->createNamedParameter($linkTypes, Connection::PARAM_STR_ARRAY)))
-            ->groupBy(self::TABLE . '.table_name', self::TABLE . '.field', 'page_uid')
+            ->groupBy(self::RECORD_TABLE, self::TABLE . '.field', 'page_uid')
             ->executeQuery()
             ->fetchAllAssociative();
 
