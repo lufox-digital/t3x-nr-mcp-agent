@@ -119,10 +119,16 @@ describe('in a window narrower than the chat', () => {
             grip.dispatchEvent(at('pointermove', 460));
             expect(panel.style.width).toBe('288px');
             expect(panel.style.height).toBe('310px');
-        } finally {
+
             grip.dispatchEvent(at('pointerup', 460));
+            await panel.updateComplete;
+            Object.defineProperty(window, 'innerWidth', {value: VIEWPORT.width, configurable: true});
+            panel._applySize();
+            expect(panel.style.width).toBe('480px');
+            expect(panel.style.height).toBe('310px');
+        } finally {
             delete panel.getBoundingClientRect;
-            Object.assign(panel, {_width: 480, _height: 350});
+            Object.assign(panel, {_resizing: false, _width: 480, _height: 350});
         }
     });
 

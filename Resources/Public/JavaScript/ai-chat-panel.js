@@ -2463,7 +2463,10 @@ export class AiChatPanel extends LitElement {
 
             const w = Number.parseFloat(this.style.width) || this._width;
             const h = Number.parseFloat(this.style.height) || this._height;
-            this._width = w;
+            // Pulling only the height keeps the width chosen for a wider window.
+            if (w !== this._startWidth) {
+                this._width = w;
+            }
             if (h < 50) {
                 this._height = COLLAPSED_HEIGHT;
                 this.state = STATES.COLLAPSED;
