@@ -551,7 +551,7 @@ final class AssistantWidgetsTest extends TestCase
             ['key' => 'brokenLinks', 'count' => 0, 'label' => 'brokenLinks.label', 'detail' => '', 'done' => 'brokenLinks.none', 'action' => null, 'unknown' => true],
             $variables(0)['tiles'][1],
         );
-        self::assertSame('recommendations.empty', $variables(0)['intro']);
+        self::assertSame('recommendations.description', $variables(0)['intro']);
         self::assertSame('recommendations.intro', $variables(2)['intro']);
     }
 

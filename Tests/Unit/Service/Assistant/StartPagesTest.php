@@ -18,7 +18,8 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 /**
  * Tree: 1 › 2 (hidden) › 3, 1 › 4 (hidden with its subpages) › 5,
  * 1 › 6 (not readable) › 7, 1 › 8; 9 is a translation of 1, 10 a hidden
- * translation of 8; 20 is a second root page, 21 a root page's translation.
+ * translation of 8; 11 and 12 are each other's parent; 20 is a second root
+ * page.
  */
 final class StartPagesTest extends TestCase
 {
@@ -44,6 +45,8 @@ final class StartPagesTest extends TestCase
             8  => $page(1),
             9  => $page(0, translationOf: 1),
             10 => $page(1, hidden: true, translationOf: 8),
+            11 => $page(12),
+            12 => $page(11),
         ], $user);
     }
 
@@ -72,6 +75,8 @@ final class StartPagesTest extends TestCase
         yield 'below another start page' => [20, 8, false, false];
         yield 'the page above' => [8, 1, false, false];
         yield 'an unknown page' => [1, 99, false, false];
+        yield 'a page whose parents form a circle' => [1, 11, false, false];
+        yield 'on a start page whose parents form a circle' => [12, 8, false, false];
         yield 'on a hidden start page' => [2, 2, false, true];
         yield 'below a hidden start page' => [2, 3, false, true];
         yield 'on a start page whose parent hides its subpages' => [5, 5, false, true];

@@ -84,28 +84,42 @@ final readonly class StartPages
     /** Whether every page from the given one up to the start page is one the user may see. */
     private function isReached(int $start, int $uid, bool $withHidden): bool
     {
-        while ($uid !== $start) {
-            $page = $this->pages[$uid] ?? null;
-            if ($page === null || !$page['readable'] || (!$withHidden && $page['hidden'] && $page['extendToSubpages'])) {
-                return false;
+        foreach ($this->upwards($uid) as $current => $page) {
+            if ($current === $start) {
+                return true;
             }
 
-            $uid = $page['pid'];
+            if (!$page['readable'] || (!$withHidden && $page['hidden'] && $page['extendToSubpages'])) {
+                return false;
+            }
         }
 
-        return true;
+        return false;
     }
 
     /** Hidden itself, or below a page that passes its hidden state on. */
     private function isHidden(int $uid): bool
     {
-        $page   = $this->pages[$uid] ?? null;
-        $hidden = $page !== null && $page['hidden'];
-        while (!$hidden && $page !== null) {
-            $page   = $this->pages[$page['pid']] ?? null;
-            $hidden = $page !== null && $page['hidden'] && $page['extendToSubpages'];
+        foreach ($this->upwards($uid) as $current => $page) {
+            if ($page['hidden'] && ($current === $uid || $page['extendToSubpages'])) {
+                return true;
+            }
         }
 
-        return $hidden;
+        return false;
+    }
+
+    /**
+     * The page and the pages above it, the nearest first. Pages whose parents
+     * form a circle end the way at the first repeated page.
+     *
+     * @return iterable<int, TreePage>
+     */
+    public function upwards(int $uid): iterable
+    {
+        for ($seen = []; isset($this->pages[$uid]) && !isset($seen[$uid]); $uid = $this->pages[$uid]['pid']) {
+            $seen[$uid] = true;
+            yield $uid => $this->pages[$uid];
+        }
     }
 }

@@ -104,9 +104,10 @@ final class RecommendationsWidget extends AssistantListWidget
         return [
             'available' => true,
             'intro'     => $this->label(match (true) {
-                $open   => 'recommendations.intro',
-                $done   => 'recommendations.allDone',
-                default => 'recommendations.empty',
+                $open         => 'recommendations.intro',
+                $done         => 'recommendations.allDone',
+                $tiles === [] => 'recommendations.empty',
+                default       => 'recommendations.description',
             }),
             'tiles'  => $tiles,
             'points' => $points,

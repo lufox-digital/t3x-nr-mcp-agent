@@ -198,6 +198,7 @@ final class BrokenLinksTileTest extends FunctionalTestCase
 
         self::assertMatchesRegularExpression('#<li class="nr-mcp-agent-tile nr-mcp-agent-tile-brokenLinks nr-mcp-agent-tile-done"> <p class="nr-mcp-agent-tile-done-text">I don’t know of any broken links\. I can’t see here whether TYPO3’s link check has already gone through your pages\.</p> </li>#', $html);
         self::assertStringNotContainsString('nothing is open right now', $html);
+        self::assertStringNotContainsString('No open recommendations', $html);
         // The other tiles keep their success state.
         self::assertStringContainsString('nr-mcp-agent-tile-check', $html);
     }
