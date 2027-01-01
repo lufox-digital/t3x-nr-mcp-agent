@@ -294,6 +294,10 @@ describe('minimized', () => {
             document.dispatchEvent(new CustomEvent('typo3-module-loaded', {detail: {module: 'web_layout'}}));
             expect(place()).toMatchObject({right: '24px', width: '342px'});
 
+            // A page that names no module is not the dashboard either.
+            document.dispatchEvent(new CustomEvent('typo3-module-loaded', {detail: {url: '/typo3/chat'}}));
+            expect(place()).toMatchObject({right: '24px', width: '342px'});
+
             router.setAttribute('module', 'web_layout');
             document.dispatchEvent(new CustomEvent('typo3-module-loaded', {detail: {module: 'dashboard'}}));
             expect(place()).toMatchObject({right: '88px', width: '278px'});

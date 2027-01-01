@@ -1138,7 +1138,7 @@ export class AiChatPanel extends LitElement {
         }
         // Another module: the minimized chat's corner may hold a button or not.
         document.addEventListener('typo3-module-loaded', (e) => {
-            this._module = e.detail?.module;
+            this._module = e.detail?.module ?? '';
             this._applySize();
         }, {signal});
         // Which module and page are beside the panel now, for the row above
