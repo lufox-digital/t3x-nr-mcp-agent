@@ -31,7 +31,8 @@ $GLOBALS['TYPO3_CONF_VARS']['BE']['customPermOptions']['tx_nrmcpagent'] = [
 
 // The dashboard's page counts (DescriptionTour): per user, workspace and
 // languages, five minutes at most, and dropped whenever DataHandler writes a
-// page (DashboardCountInvalidation). Each dashboard widget is rendered in a
+// page, or for the counts that read them, a content element or a redirect
+// (DashboardCountInvalidation). Each dashboard widget is rendered in a
 // request of its own, so a count two widgets show is read once. In the "pages"
 // group, so clearing the page caches clears them too.
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['nrmcpagent_dashboard'] ??= [

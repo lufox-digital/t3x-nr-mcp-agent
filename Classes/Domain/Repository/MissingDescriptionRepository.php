@@ -10,8 +10,6 @@ declare(strict_types=1);
 namespace Netresearch\NrMcpAgent\Domain\Repository;
 
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 
 /**
@@ -30,12 +28,7 @@ use TYPO3\CMS\Core\Type\Bitmask\Permission;
  */
 readonly class MissingDescriptionRepository
 {
-    private EditablePageRepository $pages;
-
-    public function __construct(ConnectionPool $connectionPool, SiteFinder $siteFinder)
-    {
-        $this->pages = new EditablePageRepository($connectionPool, $siteFinder);
-    }
+    public function __construct(private EditablePageRepository $pages) {}
 
     /**
      * How many page versions lack a meta description, how many of them are

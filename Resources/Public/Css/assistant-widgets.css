@@ -36,6 +36,8 @@
 
 /* Rows: the whole row is the link. */
 .nr-mcp-agent-rows {
+    /* Taller than the widget, the list scrolls with the widget and is not cut off. */
+    flex: none;
     margin: 0;
     padding: 0;
     list-style: none;

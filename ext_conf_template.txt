@@ -40,6 +40,9 @@ dashboardGuidedSkills = seo-optimieren,inhalt-verbessern
 # cat=basic/dashboard; type=string; label=Kinds of content offered by the "Create content" dashboard widget: comma-separated, in this order. Possible are page (a new page) and news (EXT:news). A kind the user may not create, or whose tool or extension is missing, is not shown. Any other name is ignored.
 dashboardContentTypes = page,news
 
+# cat=basic/dashboard; type=int+; label=Outdated content, months without a change: the dashboard widgets "Recommended for your website" and "Check website" count a page whose properties and content elements were not changed for more than this many months. 0 switches the check off. A value that is not a whole number counts as 12.
+outdatedContentMonths = 12
+
 # cat=basic/altText; type=string; label=Missing alt texts, excluded tables: comma-separated table names whose image references the check leaves out, e.g. records that have no frontend output. Empty by default: every table with an image field is checked.
 altTextExcludedTables =
 

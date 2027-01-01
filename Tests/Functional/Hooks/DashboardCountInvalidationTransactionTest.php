@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Tests\Functional\Hooks;
 
+use Netresearch\NrMcpAgent\Domain\Repository\EditablePageRepository;
 use Netresearch\NrMcpAgent\Domain\Repository\MissingDescriptionRepository;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillLabels;
@@ -21,7 +22,6 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
-use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -89,7 +89,7 @@ final class DashboardCountInvalidationTransactionTest extends FunctionalTestCase
         $resolver = $this->createMock(SkillResolverInterface::class);
         $resolver->method('resolve')->willReturn('3:seo-optimieren');
         $tour = new DescriptionTour(
-            new MissingDescriptionRepository($this->get(ConnectionPool::class), $this->get(SiteFinder::class)),
+            new MissingDescriptionRepository($this->get(EditablePageRepository::class)),
             new SkillLabels($this->get(LanguageServiceFactory::class)),
             $resolver,
             $this->get(CacheManager::class)->getCache(DescriptionTour::CACHE),

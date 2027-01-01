@@ -10,6 +10,7 @@ declare(strict_types=1);
 use Netresearch\NrMcpAgent\Controller\ChatModuleController;
 use Netresearch\NrMcpAgent\Controller\MissingAltTextsController;
 use Netresearch\NrMcpAgent\Controller\OverviewController;
+use Netresearch\NrMcpAgent\Controller\PageCheckController;
 
 return [
     'nr_mcp_agent_chat' => [
@@ -36,6 +37,11 @@ return [
             'missingAltTexts' => [
                 'path'   => '/missing-alt-texts',
                 'target' => MissingAltTextsController::class . '::listAction',
+            ],
+            // The lists of the other site-wide checks (ADR-037): route nr_mcp_agent_chat.pageCheck.
+            'pageCheck' => [
+                'path'   => '/page-check',
+                'target' => PageCheckController::class . '::listAction',
             ],
         ],
     ],

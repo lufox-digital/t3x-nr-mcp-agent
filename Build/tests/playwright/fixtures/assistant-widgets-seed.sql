@@ -17,7 +17,8 @@
 -- writes it.
 --
 -- Page 9100 has no meta description and is the most recently changed page,
--- so the tile starts the tour on it.
+-- so the tile starts the tour on it. Page 9101 was last changed two years ago,
+-- the only one that long ago.
 
 INSERT INTO be_users (username, password, admin, tstamp, crdate)
 SELECT 'e2e-widgets', password, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
@@ -31,7 +32,8 @@ VALUES (0, 'e2e-assistant', @widgets_uid, 'AI Assistant',
     UNIX_TIMESTAMP(), UNIX_TIMESTAMP());
 
 INSERT INTO pages (uid, pid, title, doktype, sorting, perms_userid, perms_user, perms_group, perms_everybody, description, crdate, tstamp)
-VALUES (9100, 1, 'E2E Without description', 1, 9100, 1, 31, 27, 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP() + 100000);
+VALUES (9100, 1, 'E2E Without description', 1, 9100, 1, 31, 27, 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP() + 100000),
+       (9101, 1, 'E2E Long unchanged', 1, 9101, 1, 31, 27, 0, 'Unchanged for two years.', UNIX_TIMESTAMP() - 63072000, UNIX_TIMESTAMP() - 63072000);
 
 INSERT INTO tx_nrllm_skill_source
     (uid, pid, title, type, url, trust_level, sync_status, enabled, tstamp, crdate, deleted, hidden)

@@ -23,7 +23,7 @@ use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
  *
  * Where the cache cannot be read or written (its tables are missing when a
  * deploy skipped `extension:setup`), the count is read directly and the
- * failure logged, once per widget request. Without a user nothing is kept.
+ * failure logged, once per count. Without a user nothing is kept.
  */
 final readonly class DashboardCountCache
 {

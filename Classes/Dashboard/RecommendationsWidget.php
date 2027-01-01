@@ -16,6 +16,8 @@ use Netresearch\NrMcpAgent\Service\Assistant\BrokenLinks;
 use Netresearch\NrMcpAgent\Service\Assistant\ChatStartUriBuilder;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
 use Netresearch\NrMcpAgent\Service\Assistant\OpenPointReaderInterface;
+use Netresearch\NrMcpAgent\Service\Assistant\PageCheckList;
+use Netresearch\NrMcpAgent\Service\Assistant\PageChecks;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillLabels;
 use Netresearch\NrMcpAgent\Service\Assistant\SkillResolverInterface;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
@@ -33,11 +35,13 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
  *   page module (chat-start.js); left out where the user may not write a
  *   meta description or the SEO tour is not available to them;
  * - broken links TYPO3's link check found (BrokenLinks): "View" opens the
- *   list in linkvalidator's module; left out where that is not available.
+ *   list in linkvalidator's module; left out where that is not available;
+ * - pages whose content may be outdated (PageChecks, ADR-037): "View" opens
+ *   the list; left out where the check is switched off or the user may not
+ *   edit content.
  * A tile whose count is 0 says so instead of offering an action. For broken
  * links that is no success, because the stored data does not say whether the
  * check ever ran.
- * Outdated content is not counted: nothing defines when content is outdated.
  *
  * The points come from OpenPointReaderInterface. Whatever the reader returns,
  * a point is shown only when the editor may access its page, the chat would
@@ -73,6 +77,8 @@ final class RecommendationsWidget extends AssistantListWidget
         private readonly ?MissingAltTextList $altTexts = null,
         private readonly ?DescriptionTour $descriptions = null,
         private readonly ?BrokenLinks $brokenLinks = null,
+        private readonly ?PageChecks $pageChecks = null,
+        private readonly ?PageCheckList $pageCheckList = null,
         array $options = [],
     ) {
         parent::__construct($configuration, $backendViewFactory, $options);
@@ -92,7 +98,7 @@ final class RecommendationsWidget extends AssistantListWidget
             return ['available' => false, 'intro' => '', 'tiles' => [], 'points' => []];
         }
 
-        $tiles  = array_values(array_filter([$this->altTextTile(), $this->descriptionTile(), $this->brokenLinkTile()], static fn (?array $tile): bool => $tile !== null));
+        $tiles  = array_values(array_filter([$this->altTextTile(), $this->descriptionTile(), $this->brokenLinkTile(), $this->outdatedTile()], static fn (?array $tile): bool => $tile !== null));
         $points = $this->points();
         $open   = $points !== [] || array_filter($tiles, static fn (array $tile): bool => $tile['count'] > 0) !== [];
         $done   = $tiles !== [] && array_filter($tiles, static fn (array $tile): bool => ($tile['unknown'] ?? false) === true) === [];
@@ -255,6 +261,40 @@ final class RecommendationsWidget extends AssistantListWidget
                 'uri'   => $summary['uri'],
                 'start' => null,
                 'post'  => $summary['post'],
+            ],
+        ];
+    }
+
+    /**
+     * The tile for content that may be outdated: the count, from when on
+     * content counts as outdated, and the list.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function outdatedTile(): ?array
+    {
+        $count = $this->pageChecks?->count(PageChecks::OUTDATED);
+        if ($count === null || !$this->pageChecks instanceof PageChecks || !$this->pageCheckList instanceof PageCheckList) {
+            return null;
+        }
+
+        $label  = $this->label($count === 1 ? 'outdated.labelOne' : 'outdated.label');
+        $months = $this->pageChecks->months();
+        if ($count === 0) {
+            return $this->doneTile('outdated', $label, $this->months('outdated.done', $months));
+        }
+
+        return [
+            'key'    => 'outdated',
+            'count'  => $count,
+            'label'  => $label,
+            'detail' => $this->months('outdated.detail', $months),
+            'done'   => '',
+            'action' => [
+                'text'  => $this->label('altTexts.view'),
+                'name'  => sprintf($this->label('tile.actionName'), $this->label('altTexts.view'), $count, $label),
+                'uri'   => $this->pageCheckList->uri(PageChecks::OUTDATED),
+                'start' => null,
             ],
         ];
     }

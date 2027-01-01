@@ -397,6 +397,9 @@
             <trans-unit id="setting.dashboardContentTypes" resname="setting.dashboardContentTypes">
                 <source>Kinds of content on the dashboard</source>
             </trans-unit>
+            <trans-unit id="setting.outdatedContentMonths" resname="setting.outdatedContentMonths">
+                <source>Months without a change until content counts as outdated</source>
+            </trans-unit>
             <trans-unit id="setting.altTextExcludedTables" resname="setting.altTextExcludedTables">
                 <source>Tables left out of the alternative-text check</source>
             </trans-unit>

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrMcpAgent\Tests\Unit\Configuration;
 
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration as Typo3ExtensionConfiguration;
@@ -36,6 +37,31 @@ final class DashboardSettingsTest extends TestCase
         GeneralUtility::addInstance(Typo3ExtensionConfiguration::class, $mock);
 
         return new ExtensionConfiguration();
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, int}>
+     */
+    public static function outdatedContentMonths(): iterable
+    {
+        yield 'not set' => [[], 12];
+        yield 'set' => [['outdatedContentMonths' => ' 6 '], 6];
+        yield 'switched off' => [['outdatedContentMonths' => '0'], 0];
+        yield 'empty' => [['outdatedContentMonths' => ''], 12];
+        yield 'negative' => [['outdatedContentMonths' => '-3'], 12];
+        yield 'not a number' => [['outdatedContentMonths' => 'ein Jahr'], 12];
+        yield 'a hundred years' => [['outdatedContentMonths' => '1200'], 1200];
+        yield 'more than a hundred years' => [['outdatedContentMonths' => '99999999999999999999'], 1200];
+    }
+
+    /**
+     * @param array<string, string> $settings
+     */
+    #[Test]
+    #[DataProvider('outdatedContentMonths')]
+    public function contentCountsAsOutdatedAfterTheConfiguredMonths(array $settings, int $months): void
+    {
+        self::assertSame($months, $this->configured($settings)->getOutdatedContentMonths());
     }
 
     #[Test]

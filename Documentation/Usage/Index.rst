@@ -921,12 +921,16 @@ chat module.
         module. The tile is left out where EXT:linkvalidator is not installed,
         where you may not open its module, and in a draft workspace, where
         that module does not work.
+    -   **Possibly outdated content**: pages whose properties and content
+        elements have not changed for more than twelve months, or as many as
+        :confval:`outdatedContentMonths` says. **View** opens the list (see
+        :ref:`usage-page-checks`). The tile is left out where the check is
+        switched off or you may not edit content elements.
 
     A count of 0 is shown as done (*No missing alt texts – great!*, *Every
     page you may edit has a meta description – great!*), except for broken
     links: the link check stores only what is broken, so nothing shows whether
     it has gone through your pages, and the tile says that.
-    Outdated content is not counted: nothing defines when content is outdated.
 
     Below the tiles, the points guided tours left open: changes a tour
     proposed that an editor skipped, until a change to the same record and
@@ -939,11 +943,12 @@ chat module.
     Site-wide checks, one row each. **Missing alt texts** is always listed
     and opens the list, also when nothing is open. **Pages without a meta
     description** is listed while one is open and starts the SEO tour as
-    the tile does. Two more rows show their number in a second line:
+    the tile does. The other rows show their number in a second line, and each
+    is listed only while it finds something:
 
-    -   **Broken links**, listed while there are any: the number and the list
+    -   **Broken links**: the number and the list
         of the tile in **Recommended for your website**.
-    -   **Missing translations**, listed while there are any: standard pages
+    -   **Missing translations**: standard pages
         you may see below your start pages, without a version in a language
         of their site. A page that lacks two languages counts twice. Languages count
         that are enabled in the site configuration and that you may edit. A
@@ -955,6 +960,21 @@ chat module.
         Several page trees are treated as for the broken links, and a site
         inside another one counts on its own. The row is left out where you
         may not open that overview, and in a draft workspace.
+    -   **Outdated content**, **Forms with problems** and **SEO problems**:
+        each opens its list, which has as many rows as the number says (see
+        :ref:`usage-page-checks`).
+    -   **Redirects** that TYPO3's own check (``redirects:checkintegrity``,
+        EXT:redirects) marked with a conflict: the source of the redirect is
+        the address of a page, or, in TYPO3 14, another redirect always comes
+        first. The row opens the redirects module with these redirects. The
+        module filters by one kind of conflict, so the number is that of the
+        most frequent kind, and the row says how many redirects have another
+        one. *As of* is the last run of the check, which the dashboard does not
+        start; run it regularly with the scheduler. The number is kept for at
+        most five minutes and counted again when a redirect is saved. In TYPO3 13.4 the check
+        does not take the mark off a redirect you have corrected. Whether the
+        target of a redirect still exists is not checked. The row is left out
+        where EXT:redirects is not installed or you may not open its module.
 
 Only tours and tasks the chat can actually start are offered: a configured
 skill that does not exist (yet), is not attached to the chat, or cannot run
@@ -963,6 +983,60 @@ is set up yet. For a user the chat is not available to, each widget says so
 instead.
 Offering a page is not permission to change it: what the assistant does on
 the page is checked again when it does it.
+
+.. _usage-page-checks:
+
+Outdated content, forms and SEO problems
+========================================
+
+These three checks have a list each, opened from **Check website**, and for
+outdated content also from **Recommended for your website**. A list shows the
+pages you may edit, in the languages you may edit, without hidden pages,
+folders, links, shortcuts, mount points and spacers. It is checked when it
+opens. The number on the dashboard is kept for at most five minutes and
+counted again as soon as a page or a content element is saved.
+
+**Open page** opens the page in the page module. Where the matching guided
+tour is available to you, a second button starts it on the page in the chat:
+*Improve content* for outdated content, *Optimise SEO* for SEO problems.
+
+**Possibly outdated content**
+    Pages that have not changed for more than twelve months, the longest
+    unchanged first. Your administrator can set another number of months
+    (:confval:`outdatedContentMonths`). A change is a change of the page
+    properties or of a content element on the page, also when an element was
+    hidden or deleted. A translation counts on its own. Where the website shows
+    elements of the default language in place of missing translations (fallback
+    type *fallback*), a change of such an element counts for the translation
+    too; fallbacks to another language are not followed. In a
+    draft workspace your changes there count too. A page for which TYPO3 has
+    stored no time of change is left out.
+
+    Old is not wrong: the check cannot tell whether a text is still correct.
+    When you have checked a page that needs no change, save a new date in its
+    property *Last Update*, and the page leaves the list. That needs the right
+    to edit page properties and this field. A translation takes the date over
+    from the default language; where the field has a value of its own, save a
+    new date there too. Records that a plugin shows on a page, such as news, are not
+    considered.
+
+**Forms with problems**
+    Form elements (EXT:form) that show visitors no form: no form is chosen,
+    or the chosen one was deleted or moved. Hidden elements are left out, and
+    so are elements in a further language that the website does not show, such
+    as the translation of a hidden element. The check looks at whether the form exists, not at its settings. It is left
+    out in a draft workspace and for users who may not edit form elements.
+
+**SEO problems**
+    Pages without a title, and pages whose title or meta description another
+    page of the same website and language has too; upper and lower case and
+    extra spaces make no difference. The title is the SEO title where one is
+    set; if you may not edit the SEO title, the title of such a page is not
+    checked. Pages outside every website are not compared with each other.
+    Pages that are hidden from search engines or name another address as
+    the original (*Canonical link*) are left out. Only pages you may edit are
+    compared. Pages without a meta description have a row of their own in
+    **Check website**.
 
 .. _usage-missing-alt-texts:
 

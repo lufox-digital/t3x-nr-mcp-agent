@@ -11,6 +11,8 @@ namespace Netresearch\NrMcpAgent\Tests\Unit\Hooks;
 
 use Netresearch\NrMcpAgent\Hooks\DashboardCountInvalidation;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
+use Netresearch\NrMcpAgent\Service\Assistant\PageChecks;
+use Netresearch\NrMcpAgent\Service\Assistant\RedirectConflicts;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Rule\InvocationOrder;
 use PHPUnit\Framework\TestCase;
@@ -39,10 +41,10 @@ final class DashboardCountInvalidationTest extends TestCase
     }
 
     /** A hook whose dashboard cache expects to be flushed as often as $flushes says. */
-    private function hook(InvocationOrder $flushes): DashboardCountInvalidation
+    private function hook(InvocationOrder $flushes, string $tag = DescriptionTour::CACHE_TAG): DashboardCountInvalidation
     {
         $cache = $this->createMock(FrontendInterface::class);
-        $cache->expects($flushes)->method('flushByTag')->with(DescriptionTour::CACHE_TAG);
+        $cache->expects($flushes)->method('flushByTag')->with($tag);
         $cache->expects(self::never())->method('flush');
         $cacheManager = $this->createMock(CacheManager::class);
         $cacheManager->method('getCache')->with(DescriptionTour::CACHE)->willReturn($cache);
@@ -62,13 +64,35 @@ final class DashboardCountInvalidationTest extends TestCase
         $this->hook(self::once())->processCmdmap_afterFinish($this->dataHandler([], ['pages' => [17 => ['delete' => 1]]]));
     }
 
+    /** The counts that read no content element are kept. */
     #[Test]
-    public function aWriteWithoutPagesKeepsTheCounts(): void
+    public function aContentWriteFlushesOnlyTheCountsThatReadContent(): void
+    {
+        $this->hook(self::once(), PageChecks::CONTENT_TAG)->processDatamap_afterAllOperations($this->dataHandler(['tt_content' => [5 => ['header' => 'Neu']], 'pages' => []]));
+        $this->hook(self::once(), PageChecks::CONTENT_TAG)->processCmdmap_afterFinish($this->dataHandler([], ['tt_content' => [5 => ['delete' => 1]], 'pages' => []]));
+    }
+
+    #[Test]
+    public function aRedirectWriteFlushesOnlyTheCountOfRedirects(): void
+    {
+        $this->hook(self::once(), RedirectConflicts::CACHE_TAG)->processDatamap_afterAllOperations($this->dataHandler(['sys_redirect' => [5 => ['target' => '/neu']]]));
+        $this->hook(self::once(), RedirectConflicts::CACHE_TAG)->processCmdmap_afterFinish($this->dataHandler([], ['sys_redirect' => [5 => ['delete' => 1]]]));
+    }
+
+    /** Every count carries the page tag, so one flush drops them all. */
+    #[Test]
+    public function aWriteOfAPageAndItsContentFlushesOnce(): void
+    {
+        $this->hook(self::once())->processDatamap_afterAllOperations($this->dataHandler(['tt_content' => [5 => ['header' => 'Neu']], 'pages' => [3 => ['title' => 'Neu']]]));
+    }
+
+    #[Test]
+    public function aWriteWithoutPagesAndContentKeepsTheCounts(): void
     {
         $hook = $this->hook(self::never());
 
-        $hook->processDatamap_afterAllOperations($this->dataHandler(['tt_content' => [5 => ['header' => 'Neu']], 'pages' => []]));
-        $hook->processCmdmap_afterFinish($this->dataHandler([], ['tt_content' => [5 => ['delete' => 1]], 'pages' => []]));
+        $hook->processDatamap_afterAllOperations($this->dataHandler(['sys_category' => [5 => ['title' => 'Neu']], 'pages' => [], 'tt_content' => []]));
+        $hook->processCmdmap_afterFinish($this->dataHandler([], ['sys_category' => [5 => ['delete' => 1]], 'pages' => []]));
     }
 
     /** Where an override removed the cache, there is nothing to flush and no error. */

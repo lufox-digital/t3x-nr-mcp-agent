@@ -155,6 +155,7 @@ All settings are in **Admin Tools > Settings > Extension Configuration > nr_mcp_
 | `maxActiveConversationsPerUser` | `3` | Max concurrent processing conversations |
 | `autoArchiveDays` | `30` | Auto-archive after N days of inactivity |
 | `attachmentFolder` | `ai-chat` | Folder for chat attachments in the default storage; a per-user subfolder is created inside it |
+| `outdatedContentMonths` | `12` | Months without a change after which the dashboard counts a page's content as outdated; 0 switches the check off |
 | `altTextExcludedTables` | *(empty)* | Tables the check for missing alt texts leaves out |
 | `altTextExcludedFields` | `pages.og_image,pages.twitter_image,pages.nav_icon,be_users.avatar,backend_layout.icon` | Image fields (`table.field`) the check leaves out |
 

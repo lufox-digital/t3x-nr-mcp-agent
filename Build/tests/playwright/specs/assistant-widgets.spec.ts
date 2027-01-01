@@ -12,7 +12,8 @@ import { test, expect, waitForBackend, dashboardWidgetsLoaded } from '../fixture
  * Fixtures (seed-and-test.sh, `configured` variant): assistant-widgets-seed.sql
  * gives the administrator `e2e-widgets` a dashboard with the widgets of the
  * preset, a process skill under the slug `seo-optimieren`, the enabled tool
- * that creates pages, and page 9100 without a meta description, changed last.
+ * that creates pages, page 9100 without a meta description, changed last, and
+ * page 9101, changed two years ago.
  * No model is called: a tour started on a page shows its start message, and
  * its run then fails against the unreachable provider.
  */
@@ -72,7 +73,10 @@ test.describe('The "AI Assistant" dashboard', () => {
         await expect(frame.locator('.nr-mcp-agent-improve .nr-mcp-agent-row-label')).toHaveText(['Optimise SEO']);
         await expect(frame.locator('.nr-mcp-agent-improve .nr-mcp-agent-row-secondary'))
             .toHaveText(['Check and improve the page title, meta description and headings for search engines.']);
-        await expect(frame.locator('.nr-mcp-agent-website-check').getByRole('link')).toHaveText(['Missing alt texts', 'Pages without a meta description']);
+        const checks = frame.locator('.nr-mcp-agent-website-check .nr-mcp-agent-row-label');
+        await expect(checks.nth(0)).toHaveText('Missing alt texts');
+        await expect(checks.nth(1)).toHaveText('Pages without a meta description');
+        await expect(checks.filter({ hasText: 'Outdated content' })).toHaveCount(1);
         await expect(frame.locator('.nr-mcp-agent-recommendations .nr-mcp-agent-intro'))
             .toHaveText('I’ve found a few things on your website that need work. Let’s tackle them together.');
         // The action's name says the number and what it counts.
@@ -93,6 +97,22 @@ test.describe('The "AI Assistant" dashboard', () => {
         // The tour's start, sent for the editor (ADR-023), is the first message.
         await expect(panel.locator('.panel-messages')).toContainText('Check this page', { timeout: 15000 });
         await expect.poll(() => panel.evaluate((el: any) => el.chat.tour?.pageUid ?? 0)).toBe(9100);
+    });
+
+    test('the tile of outdated content opens a list with as many rows as it counts, and a row opens its page', async ({ page }) => {
+        const frame = await openDashboard(page);
+        const tile = frame.locator('.nr-mcp-agent-tile-outdated');
+        await expect(tile.locator('.nr-mcp-agent-tile-count')).toHaveText('1');
+
+        await tile.getByRole('link', { name: 'View: 1 Possibly outdated content' }).click();
+
+        await expect(frame.getByRole('heading', { level: 1, name: 'Possibly outdated content' })).toBeVisible();
+        await expect(frame.locator('tbody tr')).toHaveCount(1);
+        await expect(frame.getByRole('rowheader')).toContainText('E2E Long unchanged');
+        await frame.getByRole('link', { name: 'Open page “E2E Long unchanged”' }).focus();
+        await page.keyboard.press('Enter');
+
+        await expect.poll(() => page.frame({ name: 'list_frame' })?.url() ?? '').toMatch(/\/module\/web\/layout\?.*id=9101/);
     });
 
     test('"Improve a page" opens the page module and the tour asks for the page there, by keyboard', async ({ page }) => {

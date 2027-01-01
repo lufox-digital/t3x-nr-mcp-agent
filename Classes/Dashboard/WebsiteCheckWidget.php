@@ -15,7 +15,11 @@ use Netresearch\NrMcpAgent\Service\Assistant\BrokenLinks;
 use Netresearch\NrMcpAgent\Service\Assistant\ChatStartUriBuilder;
 use Netresearch\NrMcpAgent\Service\Assistant\DescriptionTour;
 use Netresearch\NrMcpAgent\Service\Assistant\MissingTranslations;
+use Netresearch\NrMcpAgent\Service\Assistant\PageCheckList;
+use Netresearch\NrMcpAgent\Service\Assistant\PageChecks;
+use Netresearch\NrMcpAgent\Service\Assistant\RedirectConflicts;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
+use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 
 /**
@@ -33,8 +37,11 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
  * - "Fehlende Übersetzungen", listed while a page lacks a version in a
  *   language of its site (MissingTranslations, which defines it): it opens
  *   the localization overview.
- * Redirects are no row: TYPO3's integrity check does not record a broken
- * target.
+ * - "Veraltete Inhalte", "Formulare mit Auffälligkeiten" and "SEO-Probleme"
+ *   (PageChecks, which defines them, ADR-037), each listed while it finds
+ *   something: they open the list of this extension (PageCheckList).
+ * - "Redirects", listed while TYPO3's integrity check has marked one with a
+ *   conflict (RedirectConflicts): it opens the redirects module.
  */
 final class WebsiteCheckWidget extends AssistantListWidget
 {
@@ -50,6 +57,9 @@ final class WebsiteCheckWidget extends AssistantListWidget
         private readonly ?DescriptionTour $descriptions = null,
         private readonly ?BrokenLinks $brokenLinks = null,
         private readonly ?MissingTranslations $translations = null,
+        private readonly ?PageChecks $pageChecks = null,
+        private readonly ?PageCheckList $pageCheckList = null,
+        private readonly ?RedirectConflicts $redirects = null,
         array $options = [],
     ) {
         parent::__construct($configuration, $backendViewFactory, $options);
@@ -100,6 +110,67 @@ final class WebsiteCheckWidget extends AssistantListWidget
             ];
         }
 
-        return ['available' => true, 'checks' => $checks];
+        return ['available' => true, 'checks' => [...$checks, ...$this->pageChecks(), ...$this->redirects()]];
+    }
+
+    /**
+     * The checks whose list this extension shows, each while it finds something.
+     *
+     * @return list<array{label: string, uri: string, start: null, secondary: string}>
+     */
+    private function pageChecks(): array
+    {
+        if (!$this->pageChecks instanceof PageChecks || !$this->pageCheckList instanceof PageCheckList) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ([PageChecks::OUTDATED, PageChecks::FORMS, PageChecks::SEO] as $check) {
+            $count = $this->pageChecks->count($check) ?? 0;
+            if ($count > 0) {
+                $detail = $check === PageChecks::OUTDATED ? $this->months('outdated.detail', $this->pageChecks->months()) : $this->label('websiteCheck.' . $check . '.detail');
+                $rows[] = [
+                    'label'     => 'websiteCheck.' . $check,
+                    'uri'       => $this->pageCheckList->uri($check),
+                    'start'     => null,
+                    'secondary' => sprintf($this->label('websiteCheck.found'), $count) . ' ' . $detail,
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array{label: string, uri: string, start: null, secondary: string}>
+     */
+    private function redirects(): array
+    {
+        $redirects = $this->redirects?->summary();
+        if ($redirects === null || $redirects['count'] === 0) {
+            return [];
+        }
+
+        $details = [
+            sprintf($this->label('websiteCheck.found'), $redirects['count']),
+            sprintf($this->label('websiteCheck.redirects.kind'), $this->translated($redirects['kind'])),
+            $redirects['elsewhere'] > 0 ? sprintf($this->label('websiteCheck.redirects.elsewhere'), $redirects['elsewhere']) : '',
+            $redirects['checked'] > 0 ? $this->checkedOn($redirects['checked']) : '',
+        ];
+
+        return [[
+            'label'     => 'websiteCheck.redirects',
+            'uri'       => $redirects['uri'],
+            'start'     => null,
+            'secondary' => implode(' ', array_filter($details, static fn (string $detail): bool => $detail !== '')),
+        ]];
+    }
+
+    /** TYPO3's own label, in the editor's language. */
+    private function translated(string $label): string
+    {
+        $language = $GLOBALS['LANG'] ?? null;
+
+        return $language instanceof LanguageService ? $language->sL($label) : $label;
     }
 }

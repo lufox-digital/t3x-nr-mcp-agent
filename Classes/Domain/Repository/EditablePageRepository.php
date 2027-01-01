@@ -35,7 +35,7 @@ use TYPO3\CMS\Core\Type\Bitmask\Permission;
  *   BackendUserAuthentication::isInWebMount() reads stops at the first that
  *   does not), grants them "show page" and the permission asked for ("edit
  *   page" or "edit content"), and is not locked for editing (`editlock`,
- *   binding everyone but admins);
+ *   binding everyone but admins; its translations hold a copy of the lock);
  * - the chat would start on it in its language: the user may edit the
  *   language and the page's site has it, a page outside every site only its
  *   default language (the rule of PageChoiceRepository::mayStartIn()).
@@ -96,40 +96,39 @@ readonly class EditablePageRepository
      * @param int          $permission Permission::PAGE_EDIT or Permission::CONTENT_EDIT
      * @param list<string> $columns    further columns of `pages`, which a workspace version replaces
      *
-     * @return list<PageVersion>
+     * @return iterable<PageVersion> one after the other, as a large website has many
      */
-    public function findVersions(BackendUserAuthentication $user, int $permission, array $columns = []): array
+    public function findVersions(BackendUserAuthentication $user, int $permission, array $columns = []): iterable
     {
         $languages = $user->workspace < 0 ? [] : array_values(array_filter($this->languagesInUse($user->workspace), $user->checkLanguageAccess(...)));
         if ($languages === []) {
-            return [];
+            return;
         }
 
-        $versioned   = [...self::VERSIONED_COLUMNS, ...$columns];
-        $versions    = $this->versions($user->workspace, $versioned);
-        $pages       = $this->editablePages($user, $permission, $columns, $versions);
-        $languageSet = array_fill_keys($languages, true);
-        $rows        = isset($languageSet[0]) ? array_column($pages, 'row') : [];
-        foreach ($this->translations(array_keys($pages), array_values(array_filter($languages, static fn (int $language): bool => $language > 0)), $user->workspace, $columns) as $row) {
-            $row = $this->overlay($row, $versions, $versioned);
-            if ($row !== null) {
-                $rows[] = $row;
+        $versioned = [...self::VERSIONED_COLUMNS, ...$columns];
+        $versions  = $this->versions($user->workspace, $versioned);
+        $pages     = $this->editablePages($user, $permission, $columns, $versions);
+        if (in_array(0, $languages, true)) {
+            foreach ($pages as $uid => $page) {
+                if ($this->isShown($page['row'])) {
+                    yield ['pageUid' => $uid, 'languageUid' => 0, 'site' => $page['site']?->getRootPageId() ?? 0, 'row' => $page['row']];
+                }
             }
         }
 
-        $found = [];
-        foreach ($rows as $row) {
-            $language = $this->int($row['sys_language_uid'] ?? 0);
-            $pageUid  = $language > 0 ? $this->int($row['l10n_parent'] ?? 0) : $this->int($row['uid'] ?? 0);
-            $page     = $pages[$pageUid] ?? null;
-            if ($page === null || !$this->isShown($row) || (bool) ($page['row']['hidden'] ?? false) || !$this->siteHas($page['site'], $language)) {
+        foreach ($this->translations(array_keys($pages), array_values(array_filter($languages, static fn (int $language): bool => $language > 0)), $user->workspace, $columns) as $row) {
+            $row = $this->overlay($row, $versions, $versioned);
+            if ($row === null || !$this->isShown($row)) {
                 continue;
             }
 
-            $found[] = ['pageUid' => $pageUid, 'languageUid' => $language, 'site' => $page['site']?->getRootPageId() ?? 0, 'row' => $row];
+            $pageUid  = $this->int($row['l10n_parent'] ?? 0);
+            $language = $this->int($row['sys_language_uid'] ?? 0);
+            $page     = $pages[$pageUid] ?? null;
+            if ($page !== null && !(bool) ($page['row']['hidden'] ?? false) && $this->siteHas($page['site'], $language)) {
+                yield ['pageUid' => $pageUid, 'languageUid' => $language, 'site' => $page['site']?->getRootPageId() ?? 0, 'row' => $row];
+            }
         }
-
-        return $found;
     }
 
     /**

@@ -241,6 +241,48 @@
             <trans-unit id="websiteCheck.found" resname="websiteCheck.found">
                 <source>%d found.</source>
             </trans-unit>
+            <trans-unit id="outdated.label" resname="outdated.label">
+                <source>Possibly outdated content</source>
+            </trans-unit>
+            <trans-unit id="outdated.labelOne" resname="outdated.labelOne">
+                <source>Possibly outdated content</source>
+            </trans-unit>
+            <trans-unit id="outdated.detail" resname="outdated.detail">
+                <source>Not changed for more than %d months.</source>
+            </trans-unit>
+            <trans-unit id="outdated.detailOne" resname="outdated.detailOne">
+                <source>Not changed for more than a month.</source>
+            </trans-unit>
+            <trans-unit id="outdated.done" resname="outdated.done">
+                <source>I don’t know of any page you may edit that hasn’t changed for more than %d months – great!</source>
+            </trans-unit>
+            <trans-unit id="outdated.doneOne" resname="outdated.doneOne">
+                <source>I don’t know of any page you may edit that hasn’t changed for more than a month – great!</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.outdated" resname="websiteCheck.outdated">
+                <source>Outdated content</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.forms" resname="websiteCheck.forms">
+                <source>Forms with problems</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.forms.detail" resname="websiteCheck.forms.detail">
+                <source>No form is chosen, or it does not exist.</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.seo" resname="websiteCheck.seo">
+                <source>SEO problems</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.seo.detail" resname="websiteCheck.seo.detail">
+                <source>Missing titles, or titles and meta descriptions used more than once.</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.redirects" resname="websiteCheck.redirects">
+                <source>Redirects</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.redirects.kind" resname="websiteCheck.redirects.kind">
+                <source>Conflict: %s.</source>
+            </trans-unit>
+            <trans-unit id="websiteCheck.redirects.elsewhere" resname="websiteCheck.redirects.elsewhere">
+                <source>With another conflict: %d.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -54,10 +54,16 @@ abstract class AssistantListWidget extends AbstractAssistantWidget implements Ja
         return sprintf($this->label('tile.elsewhere'), $page !== '' ? $page : $this->label('page.untitled'), $elsewhere) . ' ';
     }
 
-    /** The age of the link check behind a number. */
+    /** The age of TYPO3's own check behind a number. */
     protected function checkedOn(int $time): string
     {
         return sprintf($this->label('brokenLinks.asOf'), BackendUtility::datetime($time));
+    }
+
+    /** A text with the number of months after which content counts as outdated; one month has its own form. */
+    protected function months(string $key, int $months): string
+    {
+        return $months === 1 ? $this->label($key . 'One') : sprintf($this->label($key), $months);
     }
 
     protected function label(string $key): string
