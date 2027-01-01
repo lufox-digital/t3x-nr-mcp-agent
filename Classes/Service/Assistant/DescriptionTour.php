@@ -9,10 +9,8 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Service\Assistant;
 
-use Doctrine\DBAL\Exception as DatabaseException;
 use Netresearch\NrMcpAgent\Domain\Repository\MissingDescriptionRepository;
 use Psr\Log\LoggerInterface;
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 
 /**
@@ -23,15 +21,10 @@ use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
  * to them (it has no title, or the chat's catalogue does not resolve it for
  * them): the dashboard then has nothing to offer for them.
  *
- * The dashboard renders each widget in a request of its own, so the count is
- * kept in the cache CACHE, per user, workspace, groups and languages, for at
- * most five minutes (ext_localconf.php). DashboardCountInvalidation drops it
- * whenever DataHandler writes a page, so an editor's own change shows on the
- * next dashboard; a change of permissions shows within five minutes.
- *
- * Where the cache cannot be read or written (its tables are missing when a
- * deploy skipped `extension:setup`), the count is read directly and the
- * failure logged, once per widget request.
+ * The count is kept in the cache CACHE (DashboardCountCache).
+ * DashboardCountInvalidation drops it whenever DataHandler writes a page, so
+ * an editor's own change shows on the next dashboard; a change of permissions
+ * shows within five minutes.
  */
 final readonly class DescriptionTour
 {
@@ -62,7 +55,7 @@ final readonly class DescriptionTour
             return null;
         }
 
-        $summary = $this->counted();
+        $summary = (new DashboardCountCache($this->cache, $this->logger))->remember('descriptions', [self::CACHE_TAG], $this->descriptions->summary(...));
         if ($summary === null) {
             return null;
         }
@@ -74,71 +67,5 @@ final readonly class DescriptionTour
             'translations' => $summary['translations'],
             'start'        => $first === null ? null : ['skill' => $skill, 'pageUid' => $first['pageUid'], 'languageUid' => $first['languageUid'], 'title' => $first['title']],
         ];
-    }
-
-    /**
-     * The repository's answer, from the cache where it holds one for this
-     * user as they are now.
-     *
-     * @return array{count: int, translations: int, first: array{pageUid: int, languageUid: int, title: string}|null}|null
-     */
-    private function counted(): ?array
-    {
-        $key = $this->cacheKey();
-        if ($key === null) {
-            return $this->descriptions->summary();
-        }
-
-        try {
-            $cached = $this->cache->get($key);
-        } catch (DatabaseException $exception) {
-            $this->cacheFailed($exception);
-
-            return $this->descriptions->summary();
-        }
-
-        if (is_array($cached) && array_key_exists('summary', $cached)) {
-            /** @var array{count: int, translations: int, first: array{pageUid: int, languageUid: int, title: string}|null}|null $summary */
-            $summary = $cached['summary'];
-
-            return $summary;
-        }
-
-        $summary = $this->descriptions->summary();
-        try {
-            $this->cache->set($key, ['summary' => $summary], [self::CACHE_TAG]);
-        } catch (DatabaseException $exception) {
-            $this->cacheFailed($exception);
-        }
-
-        return $summary;
-    }
-
-    private function cacheFailed(DatabaseException $exception): void
-    {
-        $this->logger?->warning('The dashboard cache "{cache}" is not usable, the page count is read directly. Run "typo3 extension:setup" to create its tables.', [
-            'cache'     => self::CACHE,
-            'exception' => $exception,
-        ]);
-    }
-
-    /** What the count depends on besides the pages: who, where, and what they may do. Null without a user. */
-    private function cacheKey(): ?string
-    {
-        $user = $GLOBALS['BE_USER'] ?? null;
-        if (!$user instanceof BackendUserAuthentication || !is_array($user->user)) {
-            return null;
-        }
-
-        return 'descriptions_' . hash('xxh128', (string) json_encode([
-            $user->user['uid'] ?? 0,
-            $user->workspace,
-            $user->isAdmin(),
-            $user->userGroupsUID,
-            $user->groupData['allowed_languages'] ?? '',
-            $user->groupData['webmounts'] ?? '',
-            $user->groupData['tables_modify'] ?? '',
-            $user->groupData['non_exclude_fields'] ?? '',
-        ]));
     }
 }
