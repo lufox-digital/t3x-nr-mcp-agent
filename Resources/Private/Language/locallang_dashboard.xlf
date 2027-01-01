@@ -233,7 +233,7 @@
                 <source>As of %s.</source>
             </trans-unit>
             <trans-unit id="tile.elsewhere" resname="tile.elsewhere">
-                <source>Below “%1$s”. In your other page trees: %2$d.</source>
+                <source>Below “%1$s”. Elsewhere: %2$d.</source>
             </trans-unit>
         </body>
     </file>

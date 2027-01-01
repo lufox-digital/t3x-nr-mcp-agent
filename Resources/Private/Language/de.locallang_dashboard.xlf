@@ -309,8 +309,8 @@
                 <target>Stand: %s.</target>
             </trans-unit>
             <trans-unit id="tile.elsewhere" resname="tile.elsewhere">
-                <source>Below “%1$s”. In your other page trees: %2$d.</source>
-                <target>Unter „%1$s“. In deinen anderen Seitenbäumen: %2$d.</target>
+                <source>Below “%1$s”. Elsewhere: %2$d.</source>
+                <target>Unter „%1$s“. An anderen Stellen: %2$d.</target>
             </trans-unit>
         </body>
     </file>

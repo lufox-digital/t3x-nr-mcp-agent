@@ -45,6 +45,7 @@ final class BrokenLinksTileTest extends FunctionalTestCase
 
     protected array $configurationToUseInTestInstance = [
         'EXTENSIONS' => ['nr_mcp_agent' => ['llmTaskUid' => '1']],
+        'SYS'        => ['phpTimeZone' => 'UTC'],
     ];
 
     protected function setUp(): void
@@ -181,7 +182,7 @@ final class BrokenLinksTileTest extends FunctionalTestCase
     {
         $this->login(6);
 
-        self::assertStringContainsString('<p class="nr-mcp-agent-tile-detail">Below “Website”. In your other page trees: 1. As of ', $this->tile());
+        self::assertStringContainsString('<p class="nr-mcp-agent-tile-detail">Below “Website”. Elsewhere: 1. As of ', $this->tile());
     }
 
     /**
