@@ -132,6 +132,26 @@ describe('in a window narrower than the chat', () => {
         }
     });
 
+    test('the arrow keys start from the width in sight and never work backwards', async () => {
+        Object.defineProperty(window, 'innerWidth', {value: 390, configurable: true});
+        Object.assign(panel, {state: 'expanded', _posX: null, _posY: null});
+        await panel.updateComplete;
+        const press = async (key) => {
+            panel.shadowRoot.querySelector('.resize-grip').dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
+            await panel.updateComplete;
+        };
+        try {
+            await press('ArrowRight');
+            expect(panel.style.width).toBe('358px');
+            expect(panel._width).toBe(480);
+
+            await press('ArrowLeft');
+            expect(panel.style.width).toBe('320px');
+        } finally {
+            panel._width = 480;
+        }
+    });
+
     test('it has its own width again in a wider window', async () => {
         Object.defineProperty(window, 'innerWidth', {value: 390, configurable: true});
         Object.assign(panel, {state: 'expanded', _posX: null, _posY: null});
@@ -203,6 +223,41 @@ describe('minimized', () => {
         expect(panel.shadowRoot.activeElement).toBe(button('minimize'));
     });
 
+    test('made smaller and smaller with the keyboard, it is minimized and opens again at a usable height', async () => {
+        Object.assign(panel, {state: 'expanded', _posX: 300, _posY: 200});
+        await panel.updateComplete;
+        const grip = panel.shadowRoot.querySelector('.resize-grip');
+        grip.focus();
+
+        for (let i = 0; i < 20 && panel.state === 'expanded'; i++) {
+            grip.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}));
+        }
+        await panel.updateComplete;
+        await Promise.resolve();
+        try {
+            expect(panel.state).toBe('collapsed');
+            expect(panel.shadowRoot.activeElement).toBe(panel.shadowRoot.querySelector('[data-action="reopen"]'));
+
+            panel.expand();
+            await panel.updateComplete;
+            expect(Number.parseFloat(panel.style.height)).toBeGreaterThanOrEqual(120);
+        } finally {
+            panel._height = 350;
+        }
+    });
+
+    test('a height too small to use, stored earlier, is not taken over', () => {
+        localStorage.setItem('ai-chat-panel', JSON.stringify({state: 'collapsed', height: 36, width: 480}));
+        panel._height = 350;
+        try {
+            panel._restoreState();
+            expect(panel._height).toBe(350);
+        } finally {
+            localStorage.clear();
+            panel._height = 350;
+        }
+    });
+
     test('Escape pressed elsewhere minimizes the chat and leaves the focus where it is', async () => {
         const field = document.body.appendChild(document.createElement('input'));
         try {
@@ -234,10 +289,16 @@ describe('minimized', () => {
             panel._applySize();
             expect(place()).toMatchObject({right: '88px', width: '278px'});
 
-            router.setAttribute('module', 'web_layout');
-            document.dispatchEvent(new CustomEvent('typo3-module-loaded'));
+            // A link inside the module or "Back" changes only the iframe: the
+            // event names the module, the router keeps the old one.
+            document.dispatchEvent(new CustomEvent('typo3-module-loaded', {detail: {module: 'web_layout'}}));
             expect(place()).toMatchObject({right: '24px', width: '342px'});
+
+            router.setAttribute('module', 'web_layout');
+            document.dispatchEvent(new CustomEvent('typo3-module-loaded', {detail: {module: 'dashboard'}}));
+            expect(place()).toMatchObject({right: '88px', width: '278px'});
         } finally {
+            panel._module = null;
             router.remove();
         }
     });

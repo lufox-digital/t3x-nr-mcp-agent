@@ -1137,7 +1137,10 @@ export class AiChatPanel extends LitElement {
             document.addEventListener(type, listener, {signal});
         }
         // Another module: the minimized chat's corner may hold a button or not.
-        document.addEventListener('typo3-module-loaded', () => this._applySize(), {signal});
+        document.addEventListener('typo3-module-loaded', (e) => {
+            this._module = e.detail?.module;
+            this._applySize();
+        }, {signal});
         // Which module and page are beside the panel now, for the row above
         // the input (NEXT-221); the events above keep it current.
         refreshPage();
@@ -1251,7 +1254,9 @@ export class AiChatPanel extends LitElement {
 
     /** How far the minimized chat keeps from the trailing edge, in px. */
     _cornerInset() {
-        const module = document.querySelector('typo3-backend-module-router')?.getAttribute('module');
+        // A link inside a module changes only its iframe: the event names the
+        // new module, the router's attribute stays.
+        const module = this._module ?? document.querySelector('typo3-backend-module-router')?.getAttribute('module');
 
         return COLLAPSED_MARGIN + (module === 'dashboard' ? ADD_WIDGET_SPACE : 0);
     }
@@ -2496,18 +2501,21 @@ export class AiChatPanel extends LitElement {
             this._saveState();
         } else if (e.key === 'ArrowDown') {
             e.preventDefault();
-            this._height = Math.max(this._height - 50, COLLAPSED_HEIGHT);
-            if (this._height < 50) { this._height = COLLAPSED_HEIGHT; this.state = STATES.COLLAPSED; }
-            else this.state = STATES.EXPANDED;
+            if (this._height - 50 < MIN_HEIGHT) {
+                this.collapse();
+                return;
+            }
+            this._height -= 50;
+            this.state = STATES.EXPANDED;
             this._saveState();
         } else if (e.key === 'ArrowRight') {
             e.preventDefault();
-            const maxW = window.innerWidth * 0.9;
-            this._width = Math.min(this._width + 50, maxW);
+            const shown = this._floatingWidth();
+            this._width = Math.max(this._width, Math.min(shown + 50, window.innerWidth * 0.9));
             this._saveState();
         } else if (e.key === 'ArrowLeft') {
             e.preventDefault();
-            this._width = Math.max(this._width - 50, MIN_WIDTH);
+            this._width = Math.min(this._width, Math.max(this._floatingWidth() - 50, MIN_WIDTH));
             this._saveState();
         }
     }
@@ -2535,7 +2543,7 @@ export class AiChatPanel extends LitElement {
             if (data.state && data.state !== STATES.HIDDEN) {
                 this._lastVisibleState = data.state;
             }
-            if (typeof data.height === 'number' && data.height >= COLLAPSED_HEIGHT) {
+            if (typeof data.height === 'number' && data.height >= MIN_HEIGHT) {
                 this._height = data.height;
             }
             if (typeof data.width === 'number' && data.width >= MIN_WIDTH) {
