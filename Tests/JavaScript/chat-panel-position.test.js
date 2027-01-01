@@ -89,6 +89,36 @@ describe('panel positioning', () => {
     });
 });
 
+describe('in a window narrower than the chat', () => {
+    afterEach(async () => {
+        Object.defineProperty(window, 'innerWidth', {value: VIEWPORT.width, configurable: true});
+        Object.assign(panel, {state: 'hidden', _posX: null, _posY: null});
+        await panel.updateComplete;
+    });
+
+    test('the floating chat is as wide as the window allows, with its left edge in sight', async () => {
+        Object.defineProperty(window, 'innerWidth', {value: 390, configurable: true});
+
+        Object.assign(panel, {state: 'expanded', _posX: null, _posY: null});
+        await panel.updateComplete;
+
+        expect(panel.style.left).toBe('16px');
+        expect(panel.style.width).toBe('358px');
+    });
+
+    test('it has its own width again in a wider window', async () => {
+        Object.defineProperty(window, 'innerWidth', {value: 390, configurable: true});
+        Object.assign(panel, {state: 'expanded', _posX: null, _posY: null});
+        await panel.updateComplete;
+
+        Object.defineProperty(window, 'innerWidth', {value: VIEWPORT.width, configurable: true});
+        panel._applySize();
+
+        expect(panel.style.width).toBe('480px');
+        expect(panel.style.left).toBe(VIEWPORT.width - 480 - 16 + 'px');
+    });
+});
+
 describe('minimized', () => {
     /** Where the panel is drawn, from its inline styles. */
     const place = () => Object.fromEntries(['top', 'left', 'right', 'bottom', 'width', 'height'].map((name) => [name, panel.style[name]]));

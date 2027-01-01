@@ -1,0 +1,1 @@
+- In a browser window narrower than the floating chat, the chat is as wide as the window allows. Before, its left part with the title was outside the window.

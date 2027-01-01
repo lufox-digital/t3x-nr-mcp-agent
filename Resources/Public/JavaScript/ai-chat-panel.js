@@ -35,6 +35,8 @@ const DEFAULT_WIDTH = 480;
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 120;
 const COLLAPSED_HEIGHT = 36;
+// The space between the floating panel and the window's edges where nobody moved it.
+const FLOATING_MARGIN = 16;
 // The minimized panel's corner and width, as the stylesheet has them for the column.
 const COLLAPSED_MARGIN = 24;
 const COLLAPSED_WIDTH = 360;
@@ -1233,9 +1235,14 @@ export class AiChatPanel extends LitElement {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         return {
-            x: vw - this._width - 16,
-            y: vh - this._height - 16,
+            x: vw - this._floatingWidth() - FLOATING_MARGIN,
+            y: vh - this._height - FLOATING_MARGIN,
         };
+    }
+
+    /** The floating panel's width: the chosen one, less where the window is narrower. */
+    _floatingWidth() {
+        return Math.min(this._width, window.innerWidth - 2 * FLOATING_MARGIN);
     }
 
     _applySize() {
@@ -1296,7 +1303,7 @@ export class AiChatPanel extends LitElement {
         const pos = this._constrainPosition(this._getPosition().x, this._getPosition().y);
         this.style.top = pos.y + 'px';
         this.style.left = pos.x + 'px';
-        this.style.width = this._width + 'px';
+        this.style.width = this._floatingWidth() + 'px';
         this.style.height = this._height + 'px';
         this.style.right = '';
         this.style.bottom = '';
@@ -1982,7 +1989,7 @@ export class AiChatPanel extends LitElement {
     _constrainPosition(x, y) {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const w = this._width;
+        const w = this._floatingWidth();
         const h = this._height;
 
         x = Math.max(MIN_VISIBLE - w, Math.min(x, vw - MIN_VISIBLE));
