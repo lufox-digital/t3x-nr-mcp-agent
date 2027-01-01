@@ -111,8 +111,8 @@ What the chat tells you besides the answer
     adds credit or raises the limit of the provider account; sending the
     message again does not help before that. Administrators read what to do
     at the provider instead, with a button to the LLM providers module, which
-    shows the provider in use. The chat can tell this case only with
-    nr-llm 0.56 or newer.
+    shows the provider in use. The chat can tell this case only from version
+    0.56 of nr-llm on.
 *   **This step is still waiting for a decision.** A message such as
     "weiter" or "habe alles freigegeben" while an approval card is on
     screen does not start a new run and does not approve anything:
