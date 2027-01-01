@@ -1592,7 +1592,7 @@ export class AiChatPanel extends LitElement {
             return;
         }
         const style = getComputedStyle(row);
-        let room = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+        let room = row.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
         for (const child of row.children) {
             if (child.classList.contains('conv-tab-more')) {
                 this._moreWidth = child.offsetWidth;
