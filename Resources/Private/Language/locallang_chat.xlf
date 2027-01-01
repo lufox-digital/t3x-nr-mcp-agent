@@ -356,6 +356,39 @@
             <trans-unit id="chat.roundLimit" resname="chat.roundLimit">
                 <source>The assistant stopped before it finished: it reached the most steps it may take for one answer. Send a message to let it go on.</source>
             </trans-unit>
+            <trans-unit id="chat.budgetLimit" resname="chat.budgetLimit">
+                <source>The assistant stopped before it finished: an AI budget limit is reached. It did nothing after that. What was saved before stays saved. Please contact your administrator.</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.named" resname="chat.budgetLimit.named">
+                <source>The assistant stopped before it finished: an AI budget limit is reached (%s). It did nothing after that. What was saved before stays saved. Please contact your administrator.</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.dailyRequests" resname="chat.budgetLimit.dailyRequests">
+                <source>your requests per day</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.dailyTokens" resname="chat.budgetLimit.dailyTokens">
+                <source>your tokens per day</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.dailyCost" resname="chat.budgetLimit.dailyCost">
+                <source>your cost per day</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.monthlyRequests" resname="chat.budgetLimit.monthlyRequests">
+                <source>your requests per month</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.monthlyTokens" resname="chat.budgetLimit.monthlyTokens">
+                <source>your tokens per month</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.monthlyCost" resname="chat.budgetLimit.monthlyCost">
+                <source>your cost per month</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.configurationDailyRequests" resname="chat.budgetLimit.configurationDailyRequests">
+                <source>requests of all users per day with this AI configuration</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.configurationDailyTokens" resname="chat.budgetLimit.configurationDailyTokens">
+                <source>tokens of all users per day with this AI configuration</source>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.configurationDailyCost" resname="chat.budgetLimit.configurationDailyCost">
+                <source>cost of all users per day with this AI configuration</source>
+            </trans-unit>
             <trans-unit id="chat.stepOpen" resname="chat.stepOpen">
                 <source>The assistant is waiting for you. Reply with a message, or select "Continue" to go on with the next step of the tour.</source>
             </trans-unit>

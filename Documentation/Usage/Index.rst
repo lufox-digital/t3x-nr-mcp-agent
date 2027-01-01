@@ -113,6 +113,14 @@ What the chat tells you besides the answer
     at the provider instead, with a button to the LLM providers module, which
     shows the provider in use. The chat can tell this case only from version
     0.56 of nr-llm on.
+*   **An AI budget limit is reached.** An administrator can limit the
+    requests, tokens and cost in nr-llm: for you per day and per month, and
+    for an AI configuration per day, where the calls of all its users count.
+    When a limit is reached, the assistant stops, also in the middle of a
+    task or after you approved a change. It does nothing after that; what was
+    saved before stays saved. The line names the limit when nr-llm names it.
+    A new message is refused in the same way until the day or the month is
+    over or an administrator raises the limit.
 *   **This step is still waiting for a decision.** A message such as
     "weiter" or "habe alles freigegeben" while an approval card is on
     screen does not start a new run and does not approve anything:

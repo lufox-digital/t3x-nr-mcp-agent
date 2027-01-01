@@ -471,6 +471,50 @@
                 <source>The assistant stopped before it finished: it reached the most steps it may take for one answer. Send a message to let it go on.</source>
                 <target>Der Assistent hat angehalten, bevor er fertig war: Er hat die Höchstzahl an Schritten für eine Antwort erreicht. Schreib eine Nachricht, damit er weitermacht.</target>
             </trans-unit>
+            <trans-unit id="chat.budgetLimit" resname="chat.budgetLimit">
+                <source>The assistant stopped before it finished: an AI budget limit is reached. It did nothing after that. What was saved before stays saved. Please contact your administrator.</source>
+                <target>Der Assistent hat angehalten, bevor er fertig war: Ein Limit des KI-Budgets ist erreicht. Danach hat er nichts mehr getan. Was vorher gespeichert wurde, bleibt gespeichert. Bitte kontaktiere deinen Administrator.</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.named" resname="chat.budgetLimit.named">
+                <source>The assistant stopped before it finished: an AI budget limit is reached (%s). It did nothing after that. What was saved before stays saved. Please contact your administrator.</source>
+                <target>Der Assistent hat angehalten, bevor er fertig war: Ein Limit des KI-Budgets ist erreicht (%s). Danach hat er nichts mehr getan. Was vorher gespeichert wurde, bleibt gespeichert. Bitte kontaktiere deinen Administrator.</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.dailyRequests" resname="chat.budgetLimit.dailyRequests">
+                <source>your requests per day</source>
+                <target>deine Anfragen pro Tag</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.dailyTokens" resname="chat.budgetLimit.dailyTokens">
+                <source>your tokens per day</source>
+                <target>deine Tokens pro Tag</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.dailyCost" resname="chat.budgetLimit.dailyCost">
+                <source>your cost per day</source>
+                <target>deine Kosten pro Tag</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.monthlyRequests" resname="chat.budgetLimit.monthlyRequests">
+                <source>your requests per month</source>
+                <target>deine Anfragen pro Monat</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.monthlyTokens" resname="chat.budgetLimit.monthlyTokens">
+                <source>your tokens per month</source>
+                <target>deine Tokens pro Monat</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.monthlyCost" resname="chat.budgetLimit.monthlyCost">
+                <source>your cost per month</source>
+                <target>deine Kosten pro Monat</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.configurationDailyRequests" resname="chat.budgetLimit.configurationDailyRequests">
+                <source>requests of all users per day with this AI configuration</source>
+                <target>Anfragen aller Nutzer pro Tag mit dieser KI-Konfiguration</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.configurationDailyTokens" resname="chat.budgetLimit.configurationDailyTokens">
+                <source>tokens of all users per day with this AI configuration</source>
+                <target>Tokens aller Nutzer pro Tag mit dieser KI-Konfiguration</target>
+            </trans-unit>
+            <trans-unit id="chat.budgetLimit.configurationDailyCost" resname="chat.budgetLimit.configurationDailyCost">
+                <source>cost of all users per day with this AI configuration</source>
+                <target>Kosten aller Nutzer pro Tag mit dieser KI-Konfiguration</target>
+            </trans-unit>
             <trans-unit id="chat.stepOpen" resname="chat.stepOpen">
                 <source>The assistant is waiting for you. Reply with a message, or select "Continue" to go on with the next step of the tour.</source>
                 <target>Der Assistent wartet auf dich. Antworte mit einer Nachricht oder wähle „Weiter“, damit der Rundgang mit dem nächsten Schritt fortfährt.</target>

@@ -26,6 +26,7 @@ use Netresearch\NrLlm\Domain\ValueObject\RunStep;
 use Netresearch\NrLlm\Domain\ValueObject\SkillInvocation as LlmSkillInvocation;
 use Netresearch\NrLlm\Domain\ValueObject\SuspendedRunState;
 use Netresearch\NrLlm\Domain\ValueObject\ToolLoopResult;
+use Netresearch\NrLlm\Exception\BudgetExceededException;
 use Netresearch\NrLlm\Provider\Contract\DocumentCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Contract\VisionCapableInterface;
@@ -47,6 +48,7 @@ use Netresearch\NrLlm\Service\Agent\Exception\StaleInputTurnException;
 use Netresearch\NrLlm\Service\Agent\Exception\SubmitterNotPermittedException;
 use Netresearch\NrLlm\Service\Agent\Inbox\WaitingRunView;
 use Netresearch\NrLlm\Service\Agent\InputSubmission;
+use Netresearch\NrLlm\Service\BudgetServiceInterface;
 use Netresearch\NrLlm\Service\ConfigurationResolver;
 use Netresearch\NrLlm\Service\Option\ToolOptions;
 use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
@@ -139,6 +141,14 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
      * its step (ADR-023, amendment of 2026-10-22).
      */
     public const NOTICE_ROUND_LIMIT = 'roundLimit';
+
+    /**
+     * The notice on the line the chat adds when nr-llm stopped a run because
+     * a request, token or cost limit is reached (termination reason
+     * `budget_exhausted`). Its argument is the limit as nr-llm names it
+     * (`BudgetCheckResult::LIMIT_*`); there is none when nr-llm names no limit.
+     */
+    public const NOTICE_BUDGET_LIMIT = 'budgetLimit';
 
     /**
      * The notice on the line the chat adds when a run of a running guided
@@ -303,6 +313,9 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         // What a conversation's runs changed (ADR-034); without it the change
         // view is empty.
         private readonly ?ConversationChangeReader $changeReader = null,
+        // Names the limit that stopped a run; without it the line about the
+        // limit names none.
+        private readonly ?BudgetServiceInterface $budget = null,
     ) {}
 
     /**
@@ -936,6 +949,8 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                 $answer = trim($run->answer ?? '');
                 if ($answer !== '') {
                     $conversation->appendMessage(MessageRole::Assistant, $answer);
+                } elseif ($run->terminationReason === AgentRunTerminationReason::BUDGET_EXHAUSTED->value) {
+                    $this->noteBudgetLimit($conversation, $this->reachedBudgetLimit($conversation, $runUuid));
                 } else {
                     $conversation->appendMessage(
                         MessageRole::Assistant,
@@ -1984,6 +1999,10 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                     '[The run stopped at its round limit before it finished.]',
                     self::NOTICE_ROUND_LIMIT,
                 );
+            } elseif ($result->loopResult->terminationReason === AgentRunTerminationReason::BUDGET_EXHAUSTED) {
+                // Before the open step: a continuation would be denied as
+                // well, and no reply lets the process go on.
+                $this->noteBudgetLimit($conversation, $this->reachedBudgetLimit($conversation, $result->runUuid));
             } elseif ($this->leftStepOpen($conversation)) {
                 if ($mayContinue) {
                     // The answer is stored, the conversation stays busy and the
@@ -2088,6 +2107,19 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             return false;
         }
 
+        // Without a tool on offer nr-llm's loop does not catch the denial of
+        // its budget check, and the run fails with it. For the reader it is
+        // the same stop.
+        $denial = $this->budgetDenialOf($result->error);
+        if ($denial instanceof BudgetExceededException) {
+            $this->noteBudgetLimit($conversation, $denial->result->exceededLimit);
+            $conversation->setStatus(ConversationStatus::Idle);
+            $conversation->setErrorMessage('');
+            $this->persist($conversation);
+
+            return false;
+        }
+
         $conversation->setStatus(ConversationStatus::Failed);
         $conversation->setErrorMessage(
             $this->describeFailure($result),
@@ -2127,6 +2159,68 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                 $conversation->appendTextBesideToolCall($text);
             }
         }
+    }
+
+    /**
+     * One line in the transcript when a budget limit of nr-llm stopped the
+     * run. The reader gets a label in their language; the model does not see
+     * the line ({@see self::buildLlmMessages()}).
+     *
+     * @param string $limit the limit as nr-llm names it, '' when it names none
+     */
+    private function noteBudgetLimit(Conversation $conversation, string $limit): void
+    {
+        $conversation->appendMessage(
+            MessageRole::Assistant,
+            '[The run stopped because an AI budget limit is reached.]',
+            self::NOTICE_BUDGET_LIMIT,
+            $limit === '' ? [] : [$limit],
+        );
+    }
+
+    /**
+     * The limit that stopped a run, as nr-llm names it. The result of the run
+     * does not carry it, so nr-llm's check is made once more with what the
+     * denied call had: the conversation's user, the run's configuration and no
+     * planned cost. '' when the check allows calls again or cannot be made:
+     * the limit is then not guessed.
+     */
+    private function reachedBudgetLimit(Conversation $conversation, string $runUuid): string
+    {
+        if (!$this->budget instanceof BudgetServiceInterface) {
+            return '';
+        }
+
+        try {
+            $run           = $runUuid !== '' ? $this->agentRunRepository->findByUuid($runUuid) : null;
+            $configuration = $run instanceof AgentRun ? $this->configurations?->findByUid($run->configurationUid) : null;
+
+            return $this->budget->check(
+                $conversation->getBeUser(),
+                0.0,
+                $configuration instanceof LlmConfiguration ? $configuration : null,
+            )->exceededLimit;
+        } catch (Throwable $e) {
+            $this->logger?->warning('Budget limit that stopped run {run} not read: {message}', [
+                'run'       => $runUuid,
+                'message'   => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            return '';
+        }
+    }
+
+    /** The denial of nr-llm's budget check behind a failure, also when it is wrapped. */
+    private function budgetDenialOf(?Throwable $error): ?BudgetExceededException
+    {
+        for ($current = $error; $current instanceof Throwable; $current = $current->getPrevious()) {
+            if ($current instanceof BudgetExceededException) {
+                return $current;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -2416,11 +2510,12 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             // The reader's line about a dropped process: the model needs no
             // telling, since the process's instructions simply stop reaching it,
             // and a second assistant message before the answer is not a turn.
-            // The line about a run stopped at its round cap is the reader's too:
-            // a second assistant message after the answer is not a turn.
+            // The line about a run stopped at its round cap or by a budget
+            // limit is the reader's too: a second assistant message after the
+            // answer is not a turn.
             // So is the line with the rule-set hints, which are about the
             // proposal and for the editor who decides on it.
-            if (in_array($msg['notice'] ?? null, [self::NOTICE_PROCESS_DROPPED, self::NOTICE_ROUND_LIMIT, self::NOTICE_STEP_OPEN, self::NOTICE_RULE_HINTS], true)) {
+            if (in_array($msg['notice'] ?? null, [self::NOTICE_PROCESS_DROPPED, self::NOTICE_ROUND_LIMIT, self::NOTICE_BUDGET_LIMIT, self::NOTICE_STEP_OPEN, self::NOTICE_RULE_HINTS], true)) {
                 continue;
             }
 
