@@ -40,13 +40,14 @@ chat repeats none of these conditions.
 **The card shows what nr-llm says, unchanged.** It gets the address, the text of
 the link and the notices with the pending call, in the language of the reader.
 The notices and the link stand above the values in every form of the card; the
-card of a missing alt text has them below its text. The link is a text link and
+card of a missing alt text has them below its text. A notice that several calls of
+one card share stands once. The link is a text link and
 not a button, because only the answers are buttons, and it opens a new window.
 
 **The link to the page without the change stays.** The two pages side by side
 show the difference.
 
-**An older nr-llm changes nothing.** The composer constraint allows versions
+**An older nr-llm is not asked.** The composer constraint allows versions
 that know neither the request nor the address. The chat then does not ask, and
 the card has neither link nor notice.
 

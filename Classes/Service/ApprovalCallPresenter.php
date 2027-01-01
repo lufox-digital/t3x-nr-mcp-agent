@@ -140,6 +140,7 @@ final readonly class ApprovalCallPresenter
         $technicalLabel  = $this->resolve(self::TECHNICAL_DETAILS_LABEL, $previewLanguage);
 
         $presented = [];
+        $notices   = [];
         foreach ($calls as $call) {
             [$lines, $technical] = $call->previewFailed
                 // A failed or withheld preview carries the reason in its lines.
@@ -161,6 +162,12 @@ final readonly class ApprovalCallPresenter
 
             $affected   = $this->affected($call, $language, $conversationPage);
             $structured = $call->previewFailed ? null : StructuredPreview::of($call);
+
+            // nr-llm gives every call of a run the reason that holds for the
+            // whole run. One card says it once.
+            $proposal            = $this->storedProposal($call);
+            $proposal['notices'] = array_values(array_diff($proposal['notices'], $notices));
+            $notices             = [...$notices, ...$proposal['notices']];
 
             $presented[] = [
                 'name'        => $withTechnicalDetails ? $call->name : '',
@@ -190,7 +197,7 @@ final readonly class ApprovalCallPresenter
                 // current and proposed values where nr-llm structures them.
                 'affected'   => $affected,
                 'structured' => $structured,
-                'proposal'   => $this->storedProposal($call),
+                'proposal'   => $proposal,
             ];
         }
 

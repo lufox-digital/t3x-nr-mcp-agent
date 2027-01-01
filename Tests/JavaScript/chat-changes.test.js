@@ -295,8 +295,9 @@ const PROPOSAL_LINK = {
 
 // jsdom lays nothing out: a page title with a long word would run out of the
 // narrow panel and be cut off there.
+// The frame holds every form of the card, the alt text and the process too.
 test('a long word in the card is broken at its edge', () => {
-    expect(chatChangesStyles.cssText).toMatch(/\.approval-call, \.call-proposal \{ overflow-wrap: anywhere; \}/);
+    expect(chatChangesStyles.cssText).toMatch(/\.approval-frame \{ overflow-wrap: anywhere; \}/);
 });
 
 describe.each(SURFACES)('the stored proposal, $name', ({module, tag, open}) => {

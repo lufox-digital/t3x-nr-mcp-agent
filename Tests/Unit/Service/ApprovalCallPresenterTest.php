@@ -137,6 +137,20 @@ final class ApprovalCallPresenterTest extends TestCase
         );
     }
 
+    /** nr-llm gives the reason that holds for the whole run to each of its calls. */
+    #[Test]
+    public function aNoticeThatSeveralCallsShareStandsOnce(): void
+    {
+        if (!property_exists(PendingCallView::class, 'proposalNotices')) {
+            self::markTestSkipped('The installed nr-llm has no preview of a proposal (nr-llm ADR-327).');
+        }
+
+        $call  = static fn (string ...$notices): PendingCallView => new PendingCallView(...['name' => 'update_page_metadata', 'argumentsJson' => '{}', 'toolStillRegistered' => true, 'previewLines' => self::PREVIEW, 'proposalNotices' => $notices]);
+        $cards = $this->presenter()->present([$call('Mehrere Änderungen.'), $call('Mehrere Änderungen.', 'Nur hier.')], $this->german(), $this->german());
+
+        self::assertSame([['Mehrere Änderungen.'], ['Nur hier.']], array_column(array_column($cards, 'proposal'), 'notices'));
+    }
+
     /** Also with an nr-llm that knows no preview of a proposal. */
     #[Test]
     public function aCallWithoutAStoredProposalSaysNothingAboutIt(): void

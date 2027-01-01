@@ -54,7 +54,7 @@ export const chatChangesStyles = css`
     .changes-note { margin: 8px 0 0; font-size: 0.9em; color: var(--nr-chat-text-variant, inherit); }
     .changes-note[data-tone="warning"] { color: var(--nr-chat-warning-text, #8a5300); }
     .call-refused { margin: 0 0 4px; }
-    .approval-call, .call-proposal { overflow-wrap: anywhere; }
+    .approval-frame { overflow-wrap: anywhere; }
     .call-page, .call-proposal { margin: 4px 0 0; }
     .call-page a, .call-proposal a { color: var(--nr-chat-link, #0078d4); }
     .approval-note { margin: 8px 0 0; font-size: 0.9em; color: var(--nr-chat-info-text, inherit); }

@@ -189,7 +189,7 @@
                 <source>No preview — you are deciding without one</source>
             </trans-unit>
             <trans-unit id="chat.approvalPreviewStale" resname="chat.approvalPreviewStale">
-                <source>This record, or the proposal stored for it, changed after the preview you approved, so nothing was written. The preview shows its current state — please check it and decide again.</source>
+                <source>This record, or the proposal stored for it, changed after the preview you approved, so nothing was written. The card shows the current state — please check it and decide again.</source>
             </trans-unit>
             <trans-unit id="chat.approvalArguments" resname="chat.approvalArguments">
                 <source>Arguments:</source>
