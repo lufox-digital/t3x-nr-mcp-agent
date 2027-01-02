@@ -718,7 +718,9 @@ The panel has four states:
     :class: with-shadow
 
     The floating panel in expanded state, overlaying the TYPO3 backend.
-    Drag the top edge to resize.
+    Drag the grip in the bottom right corner to resize it, or focus the
+    grip and press the arrow keys: up and down change the height, left and
+    right the width.
 
 In the expanded state the conversations sit in one row of tabs above the
 chat. The row holds up to four of them, fewer where a narrow panel or column
