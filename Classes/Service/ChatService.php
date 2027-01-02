@@ -583,9 +583,9 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         // allowedToolNames is left at its null default: offer the whole
         // globally-enabled tool set (the runtime's own gate is authoritative).
         //
-        // The options object carries nothing but the caller source: every model
-        // parameter stays on the LlmConfiguration, so toArray() is empty and no
-        // provider option is overridden by naming ourselves here.
+        // The options object carries no model parameter: those stay on the
+        // LlmConfiguration, so toArray() is empty and no provider option is
+        // overridden by what runRequest() names here.
         $request = $this->runRequest($conversation, $configuration, $messages, $operation);
         $this->turnTiming?->mark('runBegin');
         $captured = $this->hintCapture->capture(fn (): AgentRunResult => $this->agentRuntime->run($request, $this->activityRecorder->onStep($conversation)));
@@ -620,7 +620,10 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
      */
     private function runRequest(Conversation $conversation, LlmConfiguration $configuration, array $messages, string $operation): AgentRunRequest
     {
-        $options = (new ToolOptions())->withCallerSource(self::CALLER_SOURCE_EXTENSION, $operation);
+        // The user nr-llm books the calls on and whose limits it checks.
+        $options = (new ToolOptions())
+            ->withCallerSource(self::CALLER_SOURCE_EXTENSION, $operation)
+            ->withBeUserUid($conversation->getBeUser());
         // The site of the page the turn is about: nr-llm applies that site's
         // term lists and leaves other sites' out, also when the run resumes
         // after an approval or an answer (nr-llm ADR-238, ADR-244). The

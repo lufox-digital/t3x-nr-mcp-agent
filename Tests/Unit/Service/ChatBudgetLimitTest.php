@@ -20,6 +20,7 @@ use Netresearch\NrLlm\Domain\Model\UsageStatistics;
 use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use Netresearch\NrLlm\Domain\Repository\TaskRepository;
 use Netresearch\NrLlm\Domain\ValueObject\AgentRun;
+use Netresearch\NrLlm\Domain\ValueObject\AiActorContext;
 use Netresearch\NrLlm\Domain\ValueObject\ChatMessage;
 use Netresearch\NrLlm\Domain\ValueObject\ToolLoopResult;
 use Netresearch\NrLlm\Exception\BudgetExceededException;
@@ -28,6 +29,8 @@ use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\Agent\AgentRunRequest;
 use Netresearch\NrLlm\Service\Agent\AgentRunResult;
 use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
+use Netresearch\NrLlm\Service\Agent\ApprovalDecision;
+use Netresearch\NrLlm\Service\Agent\InputSubmission;
 use Netresearch\NrLlm\Service\BudgetServiceInterface;
 use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
@@ -71,6 +74,9 @@ final class ChatBudgetLimitTest extends TestCase
     /** @var list<AgentRunRequest> */
     private array $runs = [];
 
+    /** @var list<ApprovalDecision|InputSubmission> what the paused runs were resumed with */
+    private array $resumedWith = [];
+
     /** @var list<array{int, float, int|null}> what nr-llm's budget was asked */
     private array $asked = [];
 
@@ -86,8 +92,13 @@ final class ChatBudgetLimitTest extends TestCase
 
             return $answer;
         });
-        $runtime->method('approve')->willReturn($answer);
-        $runtime->method('submitInput')->willReturn($answer);
+        $resume = function (AiActorContext $actor, string $runUuid, ApprovalDecision|InputSubmission $with) use ($answer): AgentRunResult {
+            $this->resumedWith[] = $with;
+
+            return $answer;
+        };
+        $runtime->method('approve')->willReturnCallback($resume);
+        $runtime->method('submitInput')->willReturnCallback($resume);
 
         $repository = $this->createMock(ConversationRepository::class);
         $repository->method('updateIf')->willReturn(true);
@@ -362,6 +373,59 @@ final class ChatBudgetLimitTest extends TestCase
         self::assertSame([], $this->lines($conversation));
         self::assertSame(ConversationStatus::Failed, $conversation->getStatus());
         self::assertSame('provider down', $conversation->getErrorMessage());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function startedRuns(): iterable
+    {
+        yield 'a message' => ['', '', false];
+        yield 'a repeated turn' => ['', '', true];
+        yield 'the start of a guided process' => [self::TOUR, '', false];
+        yield 'a later turn of a guided process' => [self::TOUR, 'run-0', false];
+        yield 'a turn with a skill that is gone' => ['gone', 'run-0', false];
+    }
+
+    /** nr-llm books a call on the user the options name, and checks that user's limits. */
+    #[Test]
+    #[DataProvider('startedRuns')]
+    public function aStartedRunNamesTheUserOfTheConversation(string $skill, string $lastRun, bool $repeated): void
+    {
+        $conversation = $this->conversation(skill: $skill);
+        $conversation->setLastRunUuid($lastRun);
+        $service = $this->service($this->stoppedByBudget());
+
+        if ($repeated) {
+            $conversation->setStatus(ConversationStatus::Failed);
+            $service->resumeConversation($conversation);
+        } else {
+            $service->processConversation($conversation);
+        }
+
+        self::assertSame([3], array_map(static fn (AgentRunRequest $run): ?int => $run->options?->getBeUserUid(), $this->runs));
+    }
+
+    /** A paused run goes on for the user its decision or answer names. */
+    #[Test]
+    public function aResumedRunNamesTheUserOfTheConversation(): void
+    {
+        $service = $this->service($this->stoppedByBudget());
+
+        foreach ([true, false] as $approved) {
+            $conversation = $this->conversation(ConversationStatus::AwaitingApproval);
+            $service->recordDecision($conversation, $approved, 'digest');
+            $service->processConversation($conversation);
+        }
+
+        $conversation = $this->conversation(ConversationStatus::AwaitingInput);
+        $service->recordInput($conversation, ['start' => 'meta'], 'digest', 'Meta Description');
+        $service->processConversation($conversation);
+
+        self::assertSame([3, 3, 3], array_map(
+            static fn (ApprovalDecision|InputSubmission $with): int => $with instanceof ApprovalDecision ? $with->decidedByBeUser : $with->submittedByBeUser,
+            $this->resumedWith,
+        ));
     }
 
     /** The line is the reader's: the next turn does not send it to the model. */

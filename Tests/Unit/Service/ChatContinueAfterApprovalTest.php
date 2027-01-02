@@ -203,6 +203,15 @@ final class ChatContinueAfterApprovalTest extends TestCase
         self::assertSame('run-2', $conversation->getApprovalRunUuid());
     }
 
+    /** The turn the chat starts by itself is the editor's as well: nr-llm books it on them and checks their limits. */
+    #[Test]
+    public function theContinuationNamesTheUserOfTheConversation(): void
+    {
+        $this->approve($this->service($this->completed('Das ist der Stand.')), $this->waiting());
+
+        self::assertSame([1], array_map(static fn (AgentRunRequest $run): ?int => $run->options?->getBeUserUid(), $this->runs));
+    }
+
     /** The "Weiter" is the model's instruction for that turn only: the transcript stays the editor's. */
     #[Test]
     public function theModelIsToldToContinueForThatTurnAndNothingIsStored(): void
