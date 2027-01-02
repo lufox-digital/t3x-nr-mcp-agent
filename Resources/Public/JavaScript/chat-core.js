@@ -2355,6 +2355,9 @@ export class ChatCoreController {
         if (msg.notice === 'budgetLimit') {
             return budgetLimitText(msg);
         }
+        if (msg.notice === 'contextLimit') {
+            return lll('chat.contextLimit');
+        }
         if (msg.notice === 'stepOpen') {
             return lll('chat.stepOpen');
         }

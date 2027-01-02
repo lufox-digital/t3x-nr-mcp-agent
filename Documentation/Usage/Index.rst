@@ -121,6 +121,10 @@ What the chat tells you besides the answer
     saved before stays saved. The line names the limit when nr-llm names it.
     A new message is refused in the same way until the day or the month is
     over or an administrator raises the limit.
+*   **The request is too long for the AI model.** Older messages of a long
+    chat are left out by themselves. This line appears when the last message,
+    with its file, is too long even without them. Send a shorter message or a
+    smaller file, or start a new chat.
 *   **This step is still waiting for a decision.** A message such as
     "weiter" or "habe alles freigegeben" while an approval card is on
     screen does not start a new run and does not approve anything:

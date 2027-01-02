@@ -107,7 +107,9 @@ settled ``AgentRunResult``. ``ChatService`` maps it as follows:
     as ``COMPLETED``, and its termination reason adds a line of its own:
     ``max_iterations`` the notice ``roundLimit`` (ADR-023),
     ``budget_exhausted`` the notice ``budgetLimit`` (see
-    :ref:`developer-agent-loop-budget-limit`).
+    :ref:`developer-agent-loop-budget-limit`),
+    ``context_truncated`` the notice ``contextLimit`` (see
+    :ref:`developer-agent-loop-context-limit`).
 *   ``AWAITING_APPROVAL`` -- set status ``awaiting_approval``, store the
     run uuid for the link, and clear the error-message field. Not a
     failure: the run stopped before a write and is waiting for a human.
@@ -210,6 +212,21 @@ of 0 the chat's calls have. The identifier it returns
 calls again or cannot be made, the notice has no argument and the chat renders
 ``chat.budgetLimit``, which names no limit; so does an identifier the chat has
 no label for.
+
+..  _developer-agent-loop-context-limit:
+
+The request is too long for the model
+=====================================
+
+nr-llm drops older messages when a request exceeds the context window of the
+model. When the system messages and the most recent turn alone are still too
+long, it makes no model call and ends the run as ``COMPLETED`` with an empty
+answer and the termination reason ``context_truncated`` (nr-llm ADR-107).
+``ChatService`` adds one assistant line with the notice ``contextLimit``, sets
+the status ``idle`` and starts no further turn, as for a budget limit. It does
+the same when nr-llm's worker continued the run after a remote agent answered.
+The notice has no argument, and the model is not sent the line. The chat
+renders it as ``chat.contextLimit``.
 
 Hints of the rule-set judge
 ===========================

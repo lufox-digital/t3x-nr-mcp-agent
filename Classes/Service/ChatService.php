@@ -151,6 +151,13 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
     public const NOTICE_BUDGET_LIMIT = 'budgetLimit';
 
     /**
+     * The notice on the line the chat adds when nr-llm ended a run without a
+     * model call because the request is too long for the model's context
+     * window (termination reason `context_truncated`).
+     */
+    public const NOTICE_CONTEXT_LIMIT = 'contextLimit';
+
+    /**
      * The notice on the line the chat adds when a run of a running guided
      * process finished without the step's next action: no choice, no
      * proposal and no completion of the process (ADR-023, amendment of
@@ -954,6 +961,8 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                     $conversation->appendMessage(MessageRole::Assistant, $answer);
                 } elseif ($run->terminationReason === AgentRunTerminationReason::BUDGET_EXHAUSTED->value) {
                     $this->noteBudgetLimit($conversation, $this->reachedBudgetLimit($conversation, $runUuid));
+                } elseif ($run->terminationReason === AgentRunTerminationReason::CONTEXT_TRUNCATED->value) {
+                    $this->noteContextLimit($conversation);
                 } else {
                     $conversation->appendMessage(
                         MessageRole::Assistant,
@@ -2006,6 +2015,10 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
                 // Before the open step: a continuation would be denied as
                 // well, and no reply lets the process go on.
                 $this->noteBudgetLimit($conversation, $this->reachedBudgetLimit($conversation, $result->runUuid));
+            } elseif ($result->loopResult->terminationReason === AgentRunTerminationReason::CONTEXT_TRUNCATED) {
+                // Before the open step as well: a continuation would be too
+                // long again.
+                $this->noteContextLimit($conversation);
             } elseif ($this->leftStepOpen($conversation)) {
                 if ($mayContinue) {
                     // The answer is stored, the conversation stays busy and the
@@ -2178,6 +2191,20 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             '[The run stopped because an AI budget limit is reached.]',
             self::NOTICE_BUDGET_LIMIT,
             $limit === '' ? [] : [$limit],
+        );
+    }
+
+    /**
+     * One line in the transcript when the request is too long for the model.
+     * The reader gets a label in their language; the model does not see the
+     * line ({@see self::buildLlmMessages()}).
+     */
+    private function noteContextLimit(Conversation $conversation): void
+    {
+        $conversation->appendMessage(
+            MessageRole::Assistant,
+            '[The run stopped because the request is too long for the model.]',
+            self::NOTICE_CONTEXT_LIMIT,
         );
     }
 
@@ -2513,12 +2540,12 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             // The reader's line about a dropped process: the model needs no
             // telling, since the process's instructions simply stop reaching it,
             // and a second assistant message before the answer is not a turn.
-            // The line about a run stopped at its round cap or by a budget
-            // limit is the reader's too: a second assistant message after the
-            // answer is not a turn.
+            // The line about a run stopped at its round cap, by a budget limit
+            // or by the length of the request is the reader's too: a second
+            // assistant message after the answer is not a turn.
             // So is the line with the rule-set hints, which are about the
             // proposal and for the editor who decides on it.
-            if (in_array($msg['notice'] ?? null, [self::NOTICE_PROCESS_DROPPED, self::NOTICE_ROUND_LIMIT, self::NOTICE_BUDGET_LIMIT, self::NOTICE_STEP_OPEN, self::NOTICE_RULE_HINTS], true)) {
+            if (in_array($msg['notice'] ?? null, [self::NOTICE_PROCESS_DROPPED, self::NOTICE_ROUND_LIMIT, self::NOTICE_BUDGET_LIMIT, self::NOTICE_CONTEXT_LIMIT, self::NOTICE_STEP_OPEN, self::NOTICE_RULE_HINTS], true)) {
                 continue;
             }
 

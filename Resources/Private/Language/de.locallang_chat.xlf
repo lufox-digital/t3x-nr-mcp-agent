@@ -515,6 +515,10 @@
                 <source>cost of all users per day with this AI configuration</source>
                 <target>Kosten aller Nutzer pro Tag mit dieser KI-Konfiguration</target>
             </trans-unit>
+            <trans-unit id="chat.contextLimit" resname="chat.contextLimit">
+                <source>The assistant could not answer: the request is too long for the AI model. Send a shorter message or a smaller file, or start a new chat.</source>
+                <target>Der Assistent konnte nicht antworten: Die Anfrage ist zu lang für das KI-Modell. Schick eine kürzere Nachricht oder eine kleinere Datei, oder starte einen neuen Chat.</target>
+            </trans-unit>
             <trans-unit id="chat.stepOpen" resname="chat.stepOpen">
                 <source>The assistant is waiting for you. Reply with a message, or select "Continue" to go on with the next step of the tour.</source>
                 <target>Der Assistent wartet auf dich. Antworte mit einer Nachricht oder wähle „Weiter“, damit der Rundgang mit dem nächsten Schritt fortfährt.</target>
