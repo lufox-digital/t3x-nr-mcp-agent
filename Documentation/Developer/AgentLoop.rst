@@ -103,6 +103,13 @@ settled ``AgentRunResult``. ``ChatService`` maps it as follows:
     without it a message an earlier state of the same turn wrote -- the
     reason a refused decision wrote back, above all -- survives the run
     that resolved it, and a finished conversation goes on looking failed.
+    An empty answer adds no message. A run nr-llm stopped early also ends
+    as ``COMPLETED``, and its termination reason adds a line of its own:
+    ``max_iterations`` the notice ``roundLimit`` (ADR-023),
+    ``budget_exhausted`` the notice ``budgetLimit`` (see
+    :ref:`developer-agent-loop-budget-limit`),
+    ``context_truncated`` the notice ``contextLimit`` (see
+    :ref:`developer-agent-loop-context-limit`).
 *   ``AWAITING_APPROVAL`` -- set status ``awaiting_approval``, store the
     run uuid for the link, and clear the error-message field. Not a
     failure: the run stopped before a write and is waiting for a human.
@@ -173,6 +180,53 @@ settled ``AgentRunResult``. ``ChatService`` maps it as follows:
     message and leaves it out of the storable form (nr-llm ADR-288). The
     same applies to an exception the runtime throws and to the CLI
     commands' error output.
+
+..  _developer-agent-loop-budget-limit:
+
+A budget limit stops the run
+============================
+
+nr-llm checks its request, token and cost limits before every model call:
+those of the user per day and month, then those of the LLM configuration per
+day, which count the calls of all its users. When a limit denies a call, the
+tool loop ends the run as ``COMPLETED`` with an empty answer and the
+termination reason ``budget_exhausted``. ``ChatService`` adds one assistant
+line with the notice ``budgetLimit``, sets the status ``idle`` and starts no
+further turn: no ``stepOpen`` line in a guided process, no continuation after
+an approval and no *Continue* button, since the next call would be denied as
+well. The model is not sent the line.
+
+The same line appears in two other cases:
+
+*   **The run fails with** ``BudgetExceededException``. nr-llm's loop does not
+    catch the denial when the run is offered no tool.
+*   **nr-llm's worker continued the run** after a remote agent answered. The
+    chat reads the termination reason from the run row.
+
+The result does not say which limit was reached. The exception does;
+otherwise ``ChatService`` asks ``BudgetServiceInterface::check()`` once more,
+for the conversation's user and the run's configuration, with the planned cost
+of 0 the chat's calls have. The identifier it returns
+(``BudgetCheckResult::LIMIT_*``) is the notice's argument, and the chat renders
+``chat.budgetLimit.named`` with the label of that limit. When the check allows
+calls again or cannot be made, the notice has no argument and the chat renders
+``chat.budgetLimit``, which names no limit; so does an identifier the chat has
+no label for.
+
+..  _developer-agent-loop-context-limit:
+
+The request is too long for the model
+=====================================
+
+nr-llm drops older messages when a request exceeds the context window of the
+model. When the system messages and the most recent turn alone are still too
+long, it makes no model call and ends the run as ``COMPLETED`` with an empty
+answer and the termination reason ``context_truncated`` (nr-llm ADR-107).
+``ChatService`` adds one assistant line with the notice ``contextLimit``, sets
+the status ``idle`` and starts no further turn, as for a budget limit. It does
+the same when nr-llm's worker continued the run after a remote agent answered.
+The notice has no argument, and the model is not sent the line. The chat
+renders it as ``chat.contextLimit``.
 
 Hints of the rule-set judge
 ===========================

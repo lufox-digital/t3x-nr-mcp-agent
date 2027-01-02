@@ -138,7 +138,7 @@ final class ChatDependencyWaitTest extends TestCase
     {
         $run        = (new ReflectionClass(AgentRun::class))->newInstanceWithoutConstructor();
         $reflection = new ReflectionClass($run);
-        foreach (['uuid' => self::RUN, 'beUser' => $beUser, 'status' => $status, 'answer' => $answer] as $name => $value) {
+        foreach (['uuid' => self::RUN, 'beUser' => $beUser, 'status' => $status, 'answer' => $answer, 'terminationReason' => ''] as $name => $value) {
             $reflection->getProperty($name)->setValue($run, $value);
         }
 

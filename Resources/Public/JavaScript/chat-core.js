@@ -65,6 +65,36 @@ const PROCESS_DROPPED_LABELS = new Map([
 ]);
 
 /**
+ * The label for each limit nr-llm names when its budget check stops a run
+ * (nr-llm BudgetCheckResult::LIMIT_*). A limit nr-llm adds later has none:
+ * the line then names no limit.
+ */
+const BUDGET_LIMIT_LABELS = new Map([
+    ['daily_requests', 'chat.budgetLimit.dailyRequests'],
+    ['daily_tokens', 'chat.budgetLimit.dailyTokens'],
+    ['daily_cost', 'chat.budgetLimit.dailyCost'],
+    ['monthly_requests', 'chat.budgetLimit.monthlyRequests'],
+    ['monthly_tokens', 'chat.budgetLimit.monthlyTokens'],
+    ['monthly_cost', 'chat.budgetLimit.monthlyCost'],
+    ['configuration_daily_requests', 'chat.budgetLimit.configurationDailyRequests'],
+    ['configuration_daily_tokens', 'chat.budgetLimit.configurationDailyTokens'],
+    ['configuration_daily_cost', 'chat.budgetLimit.configurationDailyCost'],
+]);
+
+/**
+ * The line about a run that a budget limit stopped, with the limit where the
+ * server named one the chat has a label for.
+ *
+ * @param {{noticeArgs?: string[]}} msg
+ * @returns {string}
+ */
+function budgetLimitText(msg) {
+    const limit = BUDGET_LIMIT_LABELS.get(Array.isArray(msg.noticeArgs) ? msg.noticeArgs[0] : '');
+
+    return limit === undefined ? lll('chat.budgetLimit') : lll('chat.budgetLimit.named', lll(limit));
+}
+
+/**
  * The status a conversation is shown with.
  *
  * `locked` means ai-chat:process or ai-chat:worker has claimed the turn and is
@@ -2321,6 +2351,12 @@ export class ChatCoreController {
         }
         if (msg.notice === 'roundLimit') {
             return lll('chat.roundLimit');
+        }
+        if (msg.notice === 'budgetLimit') {
+            return budgetLimitText(msg);
+        }
+        if (msg.notice === 'contextLimit') {
+            return lll('chat.contextLimit');
         }
         if (msg.notice === 'stepOpen') {
             return lll('chat.stepOpen');

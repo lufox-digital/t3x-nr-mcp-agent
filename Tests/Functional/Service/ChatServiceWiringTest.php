@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Tests\Functional\Service;
 
+use Netresearch\NrLlm\Service\BudgetServiceInterface;
 use Netresearch\NrLlm\Service\ConfigurationResolver;
 use Netresearch\NrLlm\Service\Site\SiteLlmSettings;
 use Netresearch\NrMcpAgent\Controller\ChatApiController;
@@ -74,6 +75,19 @@ final class ChatServiceWiringTest extends FunctionalTestCase
         $resolver = (new ReflectionProperty(SiteConfigurationSelector::class, 'configurationResolver'))->getValue($selector);
         self::assertInstanceOf(ConfigurationResolver::class, $resolver);
         self::assertInstanceOf(SiteLlmSettings::class, (new ReflectionProperty(ConfigurationResolver::class, 'siteSettings'))->getValue($resolver));
+    }
+
+    /**
+     * nr-llm's budget check, which names the limit that stopped a run, arrives
+     * only through autowiring. Without it the chat would name no limit, and
+     * every unit test would stay green.
+     */
+    #[Test]
+    public function theContainerHandsTheChatTheBudgetCheck(): void
+    {
+        $budget = (new ReflectionProperty(ChatService::class, 'budget'))->getValue($this->get(ChatService::class));
+
+        self::assertInstanceOf(BudgetServiceInterface::class, $budget);
     }
 
     /** The × ends the process in nr-llm through the chat service (ADR-023). */
