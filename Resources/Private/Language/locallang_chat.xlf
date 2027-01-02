@@ -194,6 +194,15 @@
             <trans-unit id="chat.approvalArguments" resname="chat.approvalArguments">
                 <source>Arguments:</source>
             </trans-unit>
+            <trans-unit id="chat.approvalFullText" resname="chat.approvalFullText">
+                <source>New text: %s</source>
+            </trans-unit>
+            <trans-unit id="chat.approvalFurtherText" resname="chat.approvalFurtherText">
+                <source>further text</source>
+            </trans-unit>
+            <trans-unit id="chat.approvalFurtherValues" resname="chat.approvalFurtherValues">
+                <source>Further new values</source>
+            </trans-unit>
             <trans-unit id="chat.approvalToolGone" resname="chat.approvalToolGone">
                 <source>The tool for this call is no longer registered.</source>
             </trans-unit>
