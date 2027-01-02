@@ -31,6 +31,24 @@ final class Conversation
     /** The notice on the user message that holds an answer to a question (ADR-018). */
     public const NOTICE_INPUT_ANSWER = 'inputAnswer';
 
+    /** The line in place of the messages the clean-up deleted because of their age. */
+    public const NOTICE_OLDER_DELETED = 'olderMessagesDeleted';
+
+    /** The same line when only the instructions of the conversation were deleted. */
+    public const NOTICE_INSTRUCTIONS_DELETED = 'instructionsDeleted';
+
+    /** The same line for both. */
+    public const NOTICE_OLDER_AND_INSTRUCTIONS_DELETED = 'olderMessagesAndInstructionsDeleted';
+
+    private const DELETION_LINES = [
+        self::NOTICE_OLDER_DELETED                  => '[Older messages of this chat were deleted after %d days.]',
+        self::NOTICE_INSTRUCTIONS_DELETED           => '[The instructions of this chat were deleted after %d days.]',
+        self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED => '[Older messages and the instructions of this chat were deleted after %d days.]',
+    ];
+
+    /** The line for a step that waited and was cancelled with them. */
+    public const NOTICE_STEP_CANCELLED = 'openStepCancelled';
+
     /**
      * The key that marks an assistant message the model wrote in the same
      * round as a tool call, before the tool ran.
@@ -52,6 +70,12 @@ final class Conversation
     private string $currentRequestId = '';
 
     private string $systemPrompt = '';
+
+    /**
+     * When the user wrote the instructions, as a Unix timestamp; 0 without
+     * instructions, and for some from before the column existed. Read-only here.
+     */
+    private int $systemPromptAt = 0;
 
     /**
      * Where the user was in the backend when they last sent a message: the
@@ -254,6 +278,7 @@ final class Conversation
         $conversation->status             = (string) self::val($row, 'status', 'idle');
         $conversation->currentRequestId   = (string) self::val($row, 'current_request_id', '');
         $conversation->systemPrompt       = (string) self::val($row, 'system_prompt', '');
+        $conversation->systemPromptAt     = (int) self::val($row, 'system_prompt_at', 0);
         $conversation->viewContext        = (string) self::val($row, 'view_context', '');
         $conversation->skillIdentifier    = (string) self::val($row, 'skill_identifier', '');
         $conversation->skillUid           = (int) self::val($row, 'skill_uid', 0);
@@ -554,6 +579,11 @@ final class Conversation
     public function getSystemPrompt(): string
     {
         return $this->systemPrompt;
+    }
+
+    public function getSystemPromptAt(): int
+    {
+        return $this->systemPromptAt;
     }
 
     public function setSystemPrompt(string $prompt): void
@@ -1066,6 +1096,182 @@ final class Conversation
 
         $outcomes           = array_values(array_filter($this->getCardOutcomes(), static fn (array $o): bool => $o['after'] < $position));
         $this->cardOutcomes = $outcomes === [] ? '' : json_encode($outcomes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Delete the messages written before $cutoff, and put one line in their
+     * place. They are the start of the transcript: everything up to the last
+     * of them goes. A message without a time was written before the chat noted
+     * one, so it counts as old as the conversation.
+     *
+     * The run records and card outcomes of the deleted turns go too, and the
+     * others keep their turn. A title that was the text of a deleted message
+     * is taken from the first message that stays.
+     *
+     * @return int how many were deleted; 0 leaves the conversation as it is
+     */
+    public function deleteMessagesBefore(int $cutoff, int $days): int
+    {
+        $messages = $this->getDecodedMessages();
+        $start    = self::isDeletionLine($messages[0] ?? []) ? 1 : 0;
+        $end      = $start;
+        $newest   = 0;
+        foreach ($messages as $position => $message) {
+            $written = is_string($message['createdAt'] ?? null) ? strtotime($message['createdAt']) : false;
+            $written = $written === false ? $this->crdate : $written;
+            if ($position >= $start && $written < $cutoff) {
+                $end    = $position + 1;
+                $newest = $written;
+            }
+        }
+
+        if ($end === $start) {
+            return 0;
+        }
+
+        $kept   = array_slice($messages, $end);
+        $notice = in_array($messages[0]['notice'] ?? null, [self::NOTICE_INSTRUCTIONS_DELETED, self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED], true)
+            ? self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED
+            : self::NOTICE_OLDER_DELETED;
+        // The time of the last deleted message: the line is no new one.
+        $this->setMessages([self::deletionLine($notice, $days, date(DateTimeInterface::ATOM, $newest)), ...$kept]);
+        $this->moveRecords($end);
+        $this->replaceTitleOf(array_slice($messages, $start, $end - $start), $kept);
+
+        if ($kept === [] && $this->status === ConversationStatus::Failed->value) {
+            // Nothing is left to try again, and the error was about it.
+            $this->status = ConversationStatus::Idle->value;
+            $this->setErrorMessage('');
+        }
+
+        return $end - $start;
+    }
+
+    /**
+     * Delete the instructions of the conversation when they were written
+     * before $cutoff, and say so in the line that also names the deleted
+     * messages. A conversation without a message gets no line: it would
+     * appear in the lists with nothing but that.
+     *
+     * @return bool whether they were deleted
+     */
+    public function deleteInstructionsBefore(int $cutoff, int $days): bool
+    {
+        $written = $this->systemPromptAt > 0 ? $this->systemPromptAt : $this->crdate;
+        if ($this->systemPrompt === '' || $written >= $cutoff) {
+            return false;
+        }
+
+        $this->systemPrompt   = '';
+        $this->systemPromptAt = 0;
+
+        $messages = $this->getDecodedMessages();
+        if ($messages === []) {
+            return true;
+        }
+
+        $first  = $messages[0]['notice'] ?? null;
+        $notice = in_array($first, [self::NOTICE_OLDER_DELETED, self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED], true)
+            ? self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED
+            : self::NOTICE_INSTRUCTIONS_DELETED;
+        $replaced  = self::isDeletionLine($messages[0]) ? 1 : 0;
+        $createdAt = $messages[0]['createdAt'] ?? null;
+        // The time of the message it stands at: the line is no new one.
+        $line = self::deletionLine($notice, $days, is_string($createdAt) ? $createdAt : date(DateTimeInterface::ATOM, $this->crdate));
+        $this->setMessages([$line, ...array_slice($messages, $replaced)]);
+        $this->moveRecords($replaced);
+
+        return true;
+    }
+
+    /**
+     * Whether a message is the line in place of deleted messages and
+     * instructions.
+     *
+     * @param array<string, mixed> $message
+     */
+    public static function isDeletionLine(array $message): bool
+    {
+        return is_string($message['notice'] ?? null) && isset(self::DELETION_LINES[$message['notice']]);
+    }
+
+    /**
+     * @param key-of<self::DELETION_LINES> $notice
+     *
+     * @return array<string, mixed>
+     */
+    private static function deletionLine(string $notice, int $days, string $createdAt): array
+    {
+        return [
+            'role'       => MessageRole::Assistant->value,
+            'content'    => sprintf(self::DELETION_LINES[$notice], $days),
+            'createdAt'  => $createdAt,
+            'notice'     => $notice,
+            'noticeArgs' => [(string) $days],
+        ];
+    }
+
+    /**
+     * End a step that waits for a decision, an answer or a remote agent, and say so.
+     *
+     * @return bool false when none waits
+     */
+    public function cancelOpenStep(): bool
+    {
+        if (!in_array($this->getStatus(), [ConversationStatus::AwaitingApproval, ConversationStatus::AwaitingInput, ConversationStatus::AwaitingDependency], true)) {
+            return false;
+        }
+
+        $this->appendMessage(MessageRole::Assistant, '[The open step was cancelled, because texts it rests on were deleted.]', self::NOTICE_STEP_CANCELLED);
+        $this->clearApprovalDecision();
+        $this->approvalRunUuid = '';
+        $this->status          = ConversationStatus::Idle->value;
+        $this->setErrorMessage('');
+
+        return true;
+    }
+
+    /** One line stands where the first $deleted messages stood. */
+    private function moveRecords(int $deleted): void
+    {
+        $outcomes = [];
+        foreach ($this->getCardOutcomes() as $outcome) {
+            if ($outcome['after'] >= $deleted) {
+                $outcomes[] = ['after' => $outcome['after'] - $deleted + 1] + $outcome;
+            }
+        }
+
+        $gone    = count($this->getCardOutcomes()) - count($outcomes);
+        $records = [];
+        foreach ($this->getRunRecords() as $record) {
+            if ($record['after'] >= $deleted) {
+                $records[] = ['after' => $record['after'] - $deleted + 1, 'cards' => max(0, $record['cards'] - $gone)] + $record;
+            }
+        }
+
+        $this->cardOutcomes = $outcomes === [] ? '' : json_encode($outcomes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->runRecord    = $records === [] ? '' : json_encode($records, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $deleted
+     * @param list<array<string, mixed>> $kept
+     */
+    private function replaceTitleOf(array $deleted, array $kept): void
+    {
+        $titles = [];
+        foreach ([$deleted, $kept] as $part => $messages) {
+            $titles[$part] = [];
+            foreach ($messages as $message) {
+                if (($message['role'] ?? null) === MessageRole::User->value && !isset($message['notice']) && is_string($message['content'] ?? null)) {
+                    $titles[$part][] = mb_substr($message['content'], 0, 255);
+                }
+            }
+        }
+
+        if ($this->titleSource === '' && in_array($this->title, $titles[0], true)) {
+            $this->setTitle($titles[1][0] ?? '');
+        }
     }
 
     /**

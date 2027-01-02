@@ -1,0 +1,1 @@
+- `ai-chat:cleanup --delete-messages-after-days=30` deletes each chat message 30 days after it was written, also in a chat that is still in use. The instructions of a chat go after the same time. A line in the chat says so. It is off by default. A step that waits for a decision, an answer or a remote agent is cancelled when texts it rests on are deleted.

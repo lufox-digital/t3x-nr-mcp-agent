@@ -64,6 +64,25 @@ const PROCESS_DROPPED_LABELS = new Map([
     ['refused_too_often', 'chat.processDropped.refusedTooOften'],
 ]);
 
+/** The notices whose line is one fixed sentence. */
+const NOTICE_LABELS = new Map([
+    ['roundLimit', 'chat.roundLimit'],
+    ['contextLimit', 'chat.contextLimit'],
+    ['stepOpen', 'chat.stepOpen'],
+    ['ruleHints', 'chat.ruleHints'],
+    ['answerNotKept', 'chat.answerNotKept'],
+    ['waitCancelled', 'chat.waitCancelled'],
+    ['runCancelled', 'chat.runCancelled'],
+    ['openStepCancelled', 'chat.openStepCancelled'],
+]);
+
+/** The notices about deleted texts; their argument is a number of days. */
+const DELETION_LABELS = new Map([
+    ['olderMessagesDeleted', 'chat.olderMessagesDeleted'],
+    ['instructionsDeleted', 'chat.instructionsDeleted'],
+    ['olderMessagesAndInstructionsDeleted', 'chat.olderMessagesAndInstructionsDeleted'],
+]);
+
 /**
  * The label for each limit nr-llm names when its budget check stops a run
  * (nr-llm BudgetCheckResult::LIMIT_*). A limit nr-llm adds later has none:
@@ -2348,35 +2367,22 @@ export class ChatCoreController {
      * @returns {string|null}
      */
     formatRunNotice(msg) {
-        if (msg.notice === 'processDropped') {
-            const reason = Array.isArray(msg.noticeArgs) ? msg.noticeArgs[0] : '';
-            return lll(PROCESS_DROPPED_LABELS.get(reason) ?? 'chat.processDropped.other');
+        const args = Array.isArray(msg.noticeArgs) ? msg.noticeArgs : [];
+        if (NOTICE_LABELS.has(msg.notice)) {
+            return lll(NOTICE_LABELS.get(msg.notice));
         }
-        if (msg.notice === 'roundLimit') {
-            return lll('chat.roundLimit');
+        if (DELETION_LABELS.has(msg.notice)) {
+            return lll(DELETION_LABELS.get(msg.notice), args[0] ?? '');
+        }
+        if (msg.notice === 'processDropped') {
+            return lll(PROCESS_DROPPED_LABELS.get(args[0]) ?? 'chat.processDropped.other');
         }
         if (msg.notice === 'budgetLimit') {
             return budgetLimitText(msg);
         }
-        if (msg.notice === 'contextLimit') {
-            return lll('chat.contextLimit');
-        }
-        if (msg.notice === 'stepOpen') {
-            return lll('chat.stepOpen');
-        }
-        if (msg.notice === 'ruleHints') {
-            return lll('chat.ruleHints');
-        }
-        if (msg.notice === 'answerNotKept') {
-            return lll('chat.answerNotKept');
-        }
-        if (msg.notice === 'waitCancelled') {
-            return lll('chat.waitCancelled');
-        }
         if (msg.notice !== 'runFinishedOutside') return null;
-        const writes = Array.isArray(msg.noticeArgs) ? msg.noticeArgs : [];
-        return writes.length > 0
-            ? lll('chat.runFinishedOutside', writes.join(', '))
+        return args.length > 0
+            ? lll('chat.runFinishedOutside', args.join(', '))
             : lll('chat.runFinishedOutsideNothingWritten');
     }
 

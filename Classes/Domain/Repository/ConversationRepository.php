@@ -391,6 +391,7 @@ readonly class ConversationRepository
         // A new row races nobody, so the instructions are written with it;
         // later only updateSystemPrompt() writes them (see toRow()).
         $data['system_prompt']    = $conversation->getSystemPrompt();
+        $data['system_prompt_at'] = $conversation->getSystemPrompt() === '' ? 0 : $data['tstamp'];
         $data['skill_identifier'] = $conversation->getSkillIdentifier();
         $data['skill_uid']        = $conversation->getSkillUid();
         $data['title']            = $conversation->getTitle();
@@ -540,8 +541,9 @@ readonly class ConversationRepository
     {
         $conn = $this->connectionPool->getConnectionForTable(self::TABLE);
         $conn->update(self::TABLE, [
-            'system_prompt' => $systemPrompt,
-            'tstamp'        => time(),
+            'system_prompt'    => $systemPrompt,
+            'system_prompt_at' => $systemPrompt === '' ? 0 : time(),
+            'tstamp'           => time(),
         ], ['uid' => $uid, 'be_user' => $beUserUid]);
     }
 
@@ -696,6 +698,71 @@ readonly class ConversationRepository
             'live_text'         => is_string($row['live_text'] ?? null) ? $row['live_text'] : '',
             'about_image'       => is_string($row['alt_text_hit'] ?? null) && $row['alt_text_hit'] !== '',
         ];
+    }
+
+    /**
+     * Conversations that can hold a message or instructions from before
+     * $cutoff, with their transcript, by uid. Not the ones of a running turn:
+     * its worker writes its own copy of the transcript at the end.
+     *
+     * @return list<Conversation>
+     */
+    public function findStartedBefore(int $cutoff, int $afterUid, int $limit): array
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $qb->getRestrictions()->removeAll();
+        $rows = $qb->select('*')
+            ->from(self::TABLE)
+            ->where(
+                $qb->expr()->lt('crdate', $qb->createNamedParameter($cutoff, Connection::PARAM_INT)),
+                $qb->expr()->gt('uid', $qb->createNamedParameter($afterUid, Connection::PARAM_INT)),
+                $qb->expr()->or(
+                    $qb->expr()->gt('message_count', $qb->createNamedParameter(0, Connection::PARAM_INT)),
+                    // NULL is not unequal to anything, so a row without instructions stays out.
+                    $qb->expr()->neq('system_prompt', $qb->createNamedParameter('')),
+                ),
+                $qb->expr()->notIn('status', $qb->createNamedParameter(
+                    [ConversationStatus::Processing->value, ConversationStatus::Locked->value, ConversationStatus::ToolLoop->value],
+                    Connection::PARAM_STR_ARRAY,
+                )),
+            )
+            ->orderBy('uid')
+            ->setMaxResults($limit)
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        return array_map($this->hydrate(...), $rows);
+    }
+
+    /**
+     * Store a conversation whose old messages or instructions were deleted.
+     * It counts as unchanged, so its own deletion does not move. Nothing is
+     * written when the row changed since it was read in the state $read.
+     */
+    public function storeShortened(Conversation $conversation, ConversationStatus $read): bool
+    {
+        $conn = $this->connectionPool->getConnectionForTable(self::TABLE);
+        $uid  = $conversation->getUid();
+
+        return $this->transactional($conn, function () use ($conn, $conversation, $read, $uid): bool {
+            // A write that changes nothing takes the lock on every database.
+            $conn->executeStatement('UPDATE ' . self::TABLE . ' SET uid = uid WHERE uid = ?', [$uid]);
+            if ($conn->count('uid', self::TABLE, ['uid' => $uid, 'tstamp' => $conversation->getTstamp(), 'status' => $read->value]) !== 1) {
+                return false;
+            }
+
+            // Nobody wrote new instructions since: that changes the row.
+            $conn->update(self::TABLE, [
+                'tstamp'           => $conversation->getTstamp(),
+                'system_prompt'    => $conversation->getSystemPrompt(),
+                'system_prompt_at' => $conversation->getSystemPromptAt(),
+            ] + $this->rowData($conversation), ['uid' => $uid]);
+            $this->writeMessages($conn, $uid, $conversation->getDecodedMessages());
+            $this->writeAutomaticTitle($conn, $conversation);
+            $this->clearLegacyColumn($conn, $uid);
+
+            return true;
+        });
     }
 
     /**

@@ -827,6 +827,21 @@ final class AltTextFlowTest extends FunctionalTestCase
         self::assertStringNotContainsString('Skipped', json_encode($transcript, JSON_THROW_ON_ERROR));
     }
 
+    /** The clean-up deletes an old card like every old message; the conversation is still about the image. */
+    #[Test]
+    public function theModelReadsTheImagesContextAlsoWhenItsCardWasDeleted(): void
+    {
+        $conversation = $this->settle($this->start(1));
+
+        $transcript = $this->get(AltTextConversation::class)->transcript($conversation, [['role' => 'user', 'content' => 'Kürzer, bitte']], true);
+
+        self::assertCount(2, $transcript);
+        self::assertSame('user', $transcript[0]['role']);
+        self::assertIsString($transcript[0]['content'], 'the image is not sent: only the card said whether it may be');
+        self::assertStringContainsString('Reference to write (pass it as "reference"): 1', $transcript[0]['content']);
+        self::assertSame('Kürzer, bitte', $transcript[1]['content']);
+    }
+
     /**
      * A worker reads the settings once, when it starts. Where the card,
      * written in a later request, says the privacy setting keeps the image

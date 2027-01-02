@@ -266,4 +266,14 @@ describe('the chat while the run waits for a remote agent', () => {
         expect(chat.formatRunNotice({notice: 'answerNotKept'})).toBe('chat.answerNotKept');
         expect(chat.formatRunNotice({notice: 'waitCancelled'})).toBe('chat.waitCancelled');
     });
+
+    test('the lines about deleted messages are said in the reader\'s language', () => {
+        const chat = controller('idle');
+
+        expect(chat.formatRunNotice({notice: 'olderMessagesDeleted', noticeArgs: ['30']})).toMatch(/^chat\.olderMessagesDeleted/);
+        expect(chat.formatRunNotice({notice: 'instructionsDeleted', noticeArgs: ['30']})).toMatch(/^chat\.instructionsDeleted/);
+        expect(chat.formatRunNotice({notice: 'olderMessagesAndInstructionsDeleted', noticeArgs: ['30']})).toMatch(/^chat\.olderMessagesAndInstructionsDeleted/);
+        expect(chat.formatRunNotice({notice: 'openStepCancelled'})).toBe('chat.openStepCancelled');
+        expect(chat.formatRunNotice({notice: 'runCancelled'})).toBe('chat.runCancelled');
+    });
 });

@@ -218,7 +218,10 @@ class AltTextConversation
             }
         }
 
-        $result = [];
+        // The card goes with the other old messages (ai-chat:cleanup), and the
+        // conversation is still about its image. Whether the image may be sent
+        // stood on the card, so without it only the context goes.
+        $result = $latest === null && $reference > 0 ? [['role' => MessageRole::User->value, 'content' => $this->context($reference, false)]] : [];
         foreach ($messages as $index => $message) {
             $notice = $message['notice'] ?? null;
             if (in_array($notice, self::READER_ONLY, true)) {

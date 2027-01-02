@@ -16,6 +16,7 @@ use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
 use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrMcpAgent\Command\CleanupCommand;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
+use Netresearch\NrMcpAgent\Domain\Repository\ConversationRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -67,7 +68,7 @@ class CleanupCommandTest extends TestCase
         self::assertNotNull($constructor);
         $parameters = $constructor->getParameters();
         self::assertSame(
-            ['connectionPool', 'extensionConfiguration', 'agentRuntime', 'agentRunRepository', 'logger'],
+            ['connectionPool', 'extensionConfiguration', 'agentRuntime', 'agentRunRepository', 'logger', 'conversations'],
             array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $parameters),
         );
     }
@@ -365,6 +366,7 @@ class CleanupCommandTest extends TestCase
             $agentRuntime ?? $this->createMock(AgentRuntimeInterface::class),
             $agentRunRepository ?? $this->createMock(AgentRunRepositoryInterface::class),
             $logger ?? $this->createMock(LoggerInterface::class),
+            $this->createMock(ConversationRepository::class),
         );
 
         return [$command, $connectionPool, $extensionConfig];

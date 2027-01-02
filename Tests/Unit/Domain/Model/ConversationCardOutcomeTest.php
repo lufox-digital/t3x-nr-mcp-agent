@@ -79,4 +79,30 @@ final class ConversationCardOutcomeTest extends TestCase
 
         self::assertCount(1, $conversation->getCardOutcomes());
     }
+
+    /** Each record stays with its turn when the messages before it are deleted. */
+    #[Test]
+    public function theRecordsOfDeletedMessagesGoAndTheOthersKeepTheirTurn(): void
+    {
+        $at           = static fn (int $days): string => date(DATE_ATOM, time() - $days * 86400);
+        $conversation = Conversation::fromRow(['messages' => json_encode([
+            ['role' => 'user', 'content' => 'Old', 'createdAt' => $at(40)],
+            ['role' => 'assistant', 'content' => 'Old answer', 'createdAt' => $at(40)],
+            ['role' => 'user', 'content' => 'New', 'createdAt' => $at(1)],
+            ['role' => 'assistant', 'content' => 'New answer', 'createdAt' => $at(1)],
+        ], JSON_THROW_ON_ERROR), 'card_outcomes' => json_encode([
+            ['outcome' => 'skipped', 'after' => 1] + self::CARD,
+            ['outcome' => 'applied', 'after' => 4] + self::CARD,
+        ], JSON_THROW_ON_ERROR), 'run_record' => json_encode([
+            ['after' => 1, 'cards' => 1, 'outcome' => 'completed', 'run' => 'old'],
+            ['after' => 2, 'cards' => 1, 'outcome' => 'completed', 'run' => 'decided later'],
+            ['after' => 4, 'cards' => 2, 'outcome' => 'completed', 'run' => 'new'],
+        ], JSON_THROW_ON_ERROR)]);
+
+        self::assertSame(2, $conversation->deleteMessagesBefore(time() - 30 * 86400, 30));
+
+        self::assertSame(3, $conversation->getMessageCount());
+        self::assertSame([['outcome' => 'applied', 'after' => 3] + self::CARD], $conversation->getCardOutcomes());
+        self::assertSame([[1, 0, 'decided later'], [3, 1, 'new']], array_map(static fn (array $record): array => [$record['after'], $record['cards'], $record['run'] ?? ''], $conversation->getRunRecords()));
+    }
 }

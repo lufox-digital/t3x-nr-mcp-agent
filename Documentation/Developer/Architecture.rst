@@ -163,6 +163,10 @@ The central entity. Stored in
     Optional custom system prompt override (per conversation),
     set by the user through ``/ai-chat/conversations/system-prompt``.
 
+``system_prompt_at``
+    When the user last saved it; ``0`` without one.
+    ``ai-chat:cleanup --delete-messages-after-days`` reads it.
+
 ``activity``
     JSON list of step summaries of the current turn --
     ``{"kind": "llm"|"tool"|"approval", "round", "ms", "tool",

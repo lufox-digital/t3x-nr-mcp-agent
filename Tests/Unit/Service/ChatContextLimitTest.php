@@ -39,6 +39,7 @@ use Netresearch\NrMcpAgent\Service\RunActivityRecorder;
 use Netresearch\NrMcpAgent\Service\SkillCatalogueInterface;
 use Netresearch\NrMcpAgent\Service\UserContextPrompt;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -237,5 +238,52 @@ final class ChatContextLimitTest extends TestCase
             [['user', 'Ein sehr langer Text'], ['user', 'Kurz']],
             array_map(static fn (array $message): array => [$message['role'], $message['content']], $wire),
         );
+    }
+
+    /**
+     * The line in place of deleted messages is the reader's too. Only before
+     * an answer whose question is gone does the model read it, in the user's
+     * place: some providers refuse a transcript that starts with an answer.
+     *
+     * @param list<array{string, string, string}> $messages role, text and notice
+     * @param list<array{string, string}>         $expected
+     */
+    #[Test]
+    #[DataProvider('transcriptsWithoutTheirStart')]
+    public function aTranscriptWhoseStartWasDeletedStartsWithTheUser(array $messages, array $expected): void
+    {
+        $conversation = $this->conversation();
+        $conversation->setMessages([]);
+        foreach ($messages as [$role, $text, $notice]) {
+            $conversation->appendMessage(MessageRole::from($role), $text, $notice);
+        }
+
+        $this->service()->processConversation($conversation);
+
+        $wire = array_values(array_filter($this->runs[0]->messages, static fn (mixed $message): bool => !$message instanceof ChatMessage));
+        self::assertSame($expected, array_map(static fn (array $message): array => [$message['role'], $message['content']], $wire));
+    }
+
+    /**
+     * @return iterable<string, array{list<array{string, string, string}>, list<array{string, string}>}>
+     */
+    public static function transcriptsWithoutTheirStart(): iterable
+    {
+        yield 'a question follows' => [
+            [['assistant', '[deleted]', 'olderMessagesDeleted'], ['user', 'New', ''], ['assistant', '[cancelled]', 'openStepCancelled'], ['user', 'Again', '']],
+            [['user', 'New'], ['user', 'Again']],
+        ];
+        yield 'the lines about instructions and a cancelled run' => [
+            [['assistant', '[deleted]', 'instructionsDeleted'], ['user', 'New', ''], ['assistant', '[cancelled]', 'runCancelled'], ['user', 'Again', '']],
+            [['user', 'New'], ['user', 'Again']],
+        ];
+        yield 'both went, and an answer follows' => [
+            [['assistant', '[deleted]', 'olderMessagesAndInstructionsDeleted'], ['assistant', 'Answer', ''], ['user', 'New', '']],
+            [['user', '[deleted]'], ['assistant', 'Answer'], ['user', 'New']],
+        ];
+        yield 'an answer follows' => [
+            [['assistant', '[deleted]', 'olderMessagesDeleted'], ['assistant', 'Answer', ''], ['user', 'New', '']],
+            [['user', '[deleted]'], ['assistant', 'Answer'], ['user', 'New']],
+        ];
     }
 }
