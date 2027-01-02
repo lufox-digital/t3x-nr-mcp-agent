@@ -1,1 +1,2 @@
 - Delete failed and waiting chats after the same time as the others.
+- Pinned chats are deleted after the same time as the others. The manual said otherwise and is corrected.
