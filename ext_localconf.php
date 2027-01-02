@@ -12,7 +12,7 @@ use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
-defined('TYPO3') || exit;
+defined('TYPO3') || exit();
 
 // Lets an editor decide approvals in their own chat conversations (ADR-021).
 // Assigned per backend group under "Custom module options"; checked as
