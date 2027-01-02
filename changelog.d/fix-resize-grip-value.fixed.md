@@ -1,0 +1,1 @@
+- The grip that resizes the floating chat tells screen readers the size of the chat, also while it changes.

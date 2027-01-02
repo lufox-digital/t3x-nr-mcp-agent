@@ -91,6 +91,7 @@ export class AiChatPanel extends LitElement {
         _areaWidth: {state: true},
         _height: {state: true},
         _width: {state: true},
+        _dragSize: {state: true},
         _posX: {state: true},
         _posY: {state: true},
         _attachMenuOpen: {type: Boolean, state: true},
@@ -1093,6 +1094,8 @@ export class AiChatPanel extends LitElement {
         this.state = STATES.HIDDEN;
         this._height = DEFAULT_HEIGHT;
         this._width = DEFAULT_WIDTH;
+        // The size under the pointer while the resize grip is dragged, else null.
+        this._dragSize = null;
         this._posX = null;
         this._posY = null;
         this._pipWindow = null;
@@ -2537,10 +2540,12 @@ export class AiChatPanel extends LitElement {
             const newH = Math.max(MIN_HEIGHT, Math.min(this._startHeight + (ev.clientY - this._startY), window.innerHeight));
             this.style.width = newW + 'px';
             this.style.height = newH + 'px';
+            this._dragSize = {width: newW, height: newH};
         };
 
         const onEnd = () => {
             this._resizing = false;
+            this._dragSize = null;
             document.body.style.cursor = '';
             grip.removeEventListener('pointermove', onMove);
             grip.removeEventListener('pointerup', onEnd);
@@ -2699,21 +2704,36 @@ export class AiChatPanel extends LitElement {
         return html`
             ${this._renderHeader()}
             ${this.state === STATES.COLLAPSED ? nothing : this._renderBody()}
-            ${this.state !== STATES.COLLAPSED && this.state !== STATES.MAXIMIZED ? html`
-                <div class="resize-grip"
-                     role="separator"
-                     aria-orientation="horizontal"
-                     aria-label="${lll('panel.resize')}"
-                     tabindex="0"
-                     @pointerdown=${(e) => this._onResizeStart(e)}
-                     @keydown=${(e) => this._onResizeKeydown(e)}>
-                    <svg viewBox="0 0 12 12" fill="currentColor">
-                        <circle cx="9" cy="9" r="1.2"/>
-                        <circle cx="5" cy="9" r="1.2"/>
-                        <circle cx="9" cy="5" r="1.2"/>
-                    </svg>
-                </div>
-            ` : nothing}
+            ${this.state !== STATES.COLLAPSED && this.state !== STATES.MAXIMIZED ? this._renderResizeGrip() : nothing}
+        `;
+    }
+
+    /**
+     * The corner grip of the floating panel. ARIA has no role for a handle
+     * that changes two sizes; a focusable separator needs one value, so that
+     * is the height, and the text names both.
+     */
+    _renderResizeGrip() {
+        const {width, height} = this._dragSize ?? {width: this._floatingWidth(), height: this._height};
+
+        return html`
+            <div class="resize-grip"
+                 role="separator"
+                 aria-orientation="horizontal"
+                 aria-label="${lll('panel.resize')}"
+                 aria-valuenow="${Math.round(Math.min(height, window.innerHeight))}"
+                 aria-valuemin="${MIN_HEIGHT}"
+                 aria-valuemax="${window.innerHeight}"
+                 aria-valuetext="${Math.round(width)} × ${Math.round(height)} px"
+                 tabindex="0"
+                 @pointerdown=${(e) => this._onResizeStart(e)}
+                 @keydown=${(e) => this._onResizeKeydown(e)}>
+                <svg viewBox="0 0 12 12" fill="currentColor">
+                    <circle cx="9" cy="9" r="1.2"/>
+                    <circle cx="5" cy="9" r="1.2"/>
+                    <circle cx="9" cy="5" r="1.2"/>
+                </svg>
+            </div>
         `;
     }
 
