@@ -238,6 +238,22 @@ the way to cancel. A configuration that requires a draft workspace says so
 beside the card while you work in the live workspace; switch to a workspace in
 the backend and send the request again.
 
+The preview has at most 20 lines and shows at most 120 characters of a value,
+and for a change to a longer one only the part that changes. Where the line of
+a field does not hold its whole new text, the card shows the text below the
+preview under **New text:** and the name of the field, for existing records as
+well as for new pages, content elements and child records, and for each step of
+a card with several.
+When the preview has no line left for a short value, such as a number, a date or
+a choice, the value stands in the list **Further new values** at the end.
+A long text stands in a box of its own that scrolls; with the keyboard, move to
+the box with :kbd:`Tab` and scroll it with the arrow keys. HTML in the text is
+shown as it is written. Characters that are not visible, such as a no-break
+space or a mark that changes the writing direction, are spelled out as in the
+preview lines, for example ``\u{00A0}``, and a backslash appears twice. When
+a tool does not say which field a long text belongs to, the card shows it under
+**New text: further text**.
+
 The tool's internal name, its arguments and the record identifiers are
 under **Show technical details**, which is closed until you open it.
 

@@ -34,6 +34,10 @@ use TYPO3\CMS\Core\Localization\LanguageService;
  *   `PendingCallView::$language`; null when the tool takes no target language,
  *   which is not the default language) are handed on as values (ADR-034).
  *   nr-llm's own prose line stays in `previewLines`; nothing parses it.
+ * - `fullTexts`: the whole new text of each field whose preview line does not
+ *   hold it, with the field's label ({@see ApprovalFullTexts}), or '' where
+ *   the arguments do not say which field it is. `furtherValues`: the short
+ *   values whose line the preview has no room for.
  * - `refused`: nr-llm refused the call by an invocation rule (nr-llm ADR-293).
  *   Its `previewLines` are the rule's explanation, and the card offers no
  *   action for it.
@@ -81,6 +85,15 @@ final readonly class ApprovalCallPresenter
      */
     private const TECHNICAL_DETAILS_SOURCE_TEXT = 'Technical details: %s';
 
+    private const NEW_PAGE_TITLE_LABEL = 'LLL:EXT:nr_llm/Resources/Private/Language/locallang.xlf:approvalPreview.createPage.pageTitle';
+
+    /** nr-llm's own names for the fields of a table in its preview lines. The name of the field follows, as in "navTitle". */
+    private const PREVIEW_FIELD_LABELS = [
+        'pages'              => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang.xlf:approvalPreview.pageField.',
+        'sys_file_metadata'  => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang.xlf:approvalPreview.fileField.',
+        'sys_file_reference' => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang.xlf:approvalPreview.fileField.',
+    ];
+
     /**
      * nr-llm's label for the preview line naming the draft workspace; `%s` holds
      * the workspace's title, quoted. The tools of this extension that write
@@ -116,6 +129,8 @@ final readonly class ApprovalCallPresenter
      *     heading: string,
      *     toolStillRegistered: bool,
      *     previewLines: list<string>,
+     *     fullTexts: list<array{label: string, text: string}>,
+     *     furtherValues: list<array{label: string, text: string}>,
      *     technicalDetails: string,
      *     workspace: string,
      *     workspaceId: int,
@@ -134,6 +149,10 @@ final readonly class ApprovalCallPresenter
     {
         $labelReferences = $this->editorActionLabels?->labelReferences() ?? [];
         $technicalLabel  = $this->resolve(self::TECHNICAL_DETAILS_LABEL, $previewLanguage);
+        $fullTexts       = new ApprovalFullTexts(fn (string $table, string $field, string $type): array => [
+            $this->fieldLabelsInPreview($table, $field, $type, $language)[0],
+            $this->fieldLabelsInPreview($table, $field, $type, $previewLanguage ?? $language),
+        ]);
 
         $presented = [];
         foreach ($calls as $call) {
@@ -167,7 +186,8 @@ final readonly class ApprovalCallPresenter
                 'actionLabelFromPreview' => $fromPreview,
                 'toolStillRegistered'    => $call->toolStillRegistered,
                 'previewLines'           => $lines,
-                'technicalDetails'       => $withTechnicalDetails ? $technical : '',
+                ...$fullTexts->of($call, $lines, $affected['table'] ?? '', $structured),
+                'technicalDetails' => $withTechnicalDetails ? $technical : '',
                 // A failed, withheld or refused preview carries a reason, never a draft.
                 'workspace'      => $call->previewFailed || $call->refusedByRule ? '' : $this->workspaceSentence($call, $language),
                 'workspaceId'    => $call->workspaceId,
@@ -336,6 +356,35 @@ final readonly class ApprovalCallPresenter
         }
 
         return $labels;
+    }
+
+    /**
+     * The labels nr-llm's preview lines can name a column by, the likeliest
+     * first: nr-llm's own for the fields of a page and of a file, and the one
+     * the record type sets, else the column's own, without a colon at the end.
+     *
+     * @return non-empty-list<string>
+     */
+    private function fieldLabelsInPreview(string $table, string $field, string $type, ?LanguageService $language): array
+    {
+        $prefix = self::PREVIEW_FIELD_LABELS[$table] ?? '';
+        $labels = $prefix === '' ? [] : [$this->resolve($prefix . lcfirst(str_replace('_', '', ucwords($field, '_'))), $language)];
+        if ($table === 'pages' && $field === 'title') {
+            // "Title: %s", the line of a new page
+            $labels[] = (string) strstr($this->resolve(self::NEW_PAGE_TITLE_LABEL, $language), ':', true);
+        }
+
+        $override = $this->tca($table)['types'] ?? null;
+        foreach ([$type, 'columnsOverrides', $field, 'label'] as $key) {
+            $override = is_array($override) ? ($override[$key] ?? null) : null;
+        }
+
+        $label    = is_string($override) ? rtrim($this->resolve($override, $language), ':') : '';
+        $labels[] = $label !== '' ? $label : rtrim($this->fieldLabels($table, [$field], $language)[0], ':');
+
+        $labels = array_values(array_unique(array_filter($labels, static fn (string $label): bool => $label !== '')));
+
+        return $labels === [] ? [$field] : $labels;
     }
 
     /**

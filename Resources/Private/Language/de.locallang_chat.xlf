@@ -255,6 +255,18 @@
                 <source>Arguments:</source>
                 <target>Argumente:</target>
             </trans-unit>
+            <trans-unit id="chat.approvalFullText" resname="chat.approvalFullText">
+                <source>New text: %s</source>
+                <target>Neuer Text: %s</target>
+            </trans-unit>
+            <trans-unit id="chat.approvalFurtherText" resname="chat.approvalFurtherText">
+                <source>further text</source>
+                <target>weiterer Text</target>
+            </trans-unit>
+            <trans-unit id="chat.approvalFurtherValues" resname="chat.approvalFurtherValues">
+                <source>Further new values</source>
+                <target>Weitere neue Werte</target>
+            </trans-unit>
             <trans-unit id="chat.approvalToolGone" resname="chat.approvalToolGone">
                 <source>The tool for this call is no longer registered.</source>
                 <target>Das Werkzeug für diesen Aufruf ist nicht mehr registriert.</target>

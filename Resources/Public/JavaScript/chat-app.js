@@ -13,6 +13,7 @@ import {AVATAR_ASSISTANT, AVATAR_USER, ICON_PAPERCLIP, ICON_SEND, ICON_COMPOSE, 
 import {chatActivityStyles, renderActivity} from '@netresearch/nr-mcp-agent/chat-activity.js';
 import {chatGuidedStyles, renderEndTour, renderReadOnlyNotice, renderPageChange, renderPageChoice, renderProgress, renderRoundLimit, renderTourEnd} from '@netresearch/nr-mcp-agent/chat-guided.js';
 import {chatReplyOptionsStyles, decisionLabel, renderDenyButtons, renderReplyOptions, replyPlaceholder} from '@netresearch/nr-mcp-agent/chat-reply-options.js';
+import {chatFullTextStyles, renderFullTexts} from '@netresearch/nr-mcp-agent/chat-full-text.js';
 import {chatProposalStyles, isProposal, renderProposal} from '@netresearch/nr-mcp-agent/chat-proposal.js';
 import {approveBlockedLabel, chatAltTextStyles, isAltTextCard, renderAltTextCard, renderAltTextMessage, renderAltTextNext} from '@netresearch/nr-mcp-agent/chat-alt-text.js';
 import {contextChipsStyles, renderContextChips} from '@netresearch/nr-mcp-agent/chat-context-chips.js';
@@ -36,7 +37,7 @@ export class ChatApp extends LitElement {
         _attachMenuOpen: {type: Boolean, state: true},
     };
 
-    static styles = [themeStyles, markdownStyles, chatEditingStyles, chatActivityStyles, chatGuidedStyles, chatReplyOptionsStyles, chatSlashStyles, chatProposalStyles, chatOutcomesStyles, chatChangesStyles, chatAltTextStyles, contextChipsStyles, imageNoticeStyles, conversationListStyles, css`
+    static styles = [themeStyles, markdownStyles, chatEditingStyles, chatActivityStyles, chatGuidedStyles, chatReplyOptionsStyles, chatSlashStyles, chatFullTextStyles, chatProposalStyles, chatOutcomesStyles, chatChangesStyles, chatAltTextStyles, contextChipsStyles, imageNoticeStyles, conversationListStyles, css`
         :host {
             display: flex;
             flex-direction: column;
@@ -1205,11 +1206,13 @@ export class ChatApp extends LitElement {
 
     /**
      * The preview lines of one call, in nr-llm's order. A failed or withheld
-     * preview is introduced as such, because its lines carry the reason.
+     * preview is introduced as such, because its lines carry the reason. Below
+     * the lines, the whole new text of each field they do not hold completely.
      */
     _renderApprovalPreview(call) {
+        const fullTexts = renderFullTexts(call);
         if (!call.previewLines?.length) {
-            return nothing;
+            return fullTexts;
         }
 
         const unavailable = call.previewFailed
@@ -1221,6 +1224,7 @@ export class ChatApp extends LitElement {
                 ${unavailable}
                 <ul>${call.previewLines.map((line) => html`<li>${line}</li>`)}</ul>
             </div>
+            ${fullTexts}
         `;
     }
 

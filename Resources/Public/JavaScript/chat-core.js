@@ -975,6 +975,9 @@ export class ChatCoreController {
             }
 
             if (newMessages.length > 0 || statusChanged) {
+                // A card can be higher than half the column. Who followed the
+                // end of the chat then still sees its buttons.
+                const followCard = Boolean(data.pendingApproval) && this.host.isAtBottom?.() === true;
                 if (newMessages.length > 0) {
                     this.messages = [...this.messages, ...newMessages];
                     // The continuation answered. Its answer is the outcome, and
@@ -1026,7 +1029,7 @@ export class ChatCoreController {
                         : c
                 );
                 this.host.requestUpdate();
-                this.host.onScrollToBottom();
+                this.host.onScrollToBottom(followCard);
             }
 
             // Reset failure counter on success

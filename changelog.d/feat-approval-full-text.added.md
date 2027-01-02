@@ -1,0 +1,1 @@
+- The approval card in the chat shows the complete proposed values under their fields: for changed records, for new pages, content elements and child records, and for the texts of files. A long text stands in a box that scrolls, also with the keyboard. Short values for which the preview has no line left stand in the list "Further new values".
