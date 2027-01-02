@@ -295,12 +295,17 @@ User interface
     :type: int
     :default: 30
 
-    Automatically archive conversations that have been
-    inactive for this many days. Set to ``0`` to disable
-    auto-archiving.
+    Automatically archive conversations that have not
+    changed for this many days, whatever their status:
+    also those that failed or wait for an approval or an
+    answer. Set to ``0`` to disable auto-archiving.
 
     Auto-archiving runs via the ``ai-chat:cleanup``
-    command.
+    command, which also deletes archived conversations.
+    ``0`` stops only the automatic archiving: the command
+    still deletes what is archived or marked as deleted.
+    ``--delete-after-days=0`` stops the deletion. See
+    :ref:`scheduled-cleanup`.
 
 File attachments
 ================
@@ -689,6 +694,8 @@ same time. A turn that finds no free worker starts a process of its own, as
 with ``exec``, so a worker that is down costs the time of that start and
 nothing else. See ADR-029.
 
+..  _scheduled-cleanup:
+
 Scheduled cleanup
 =================
 
@@ -704,3 +711,6 @@ there indefinitely:
     # Run cleanup daily at 3:00 AM
     0 3 * * * /var/www/html/vendor/bin/typo3 \
         ai-chat:cleanup --delete-after-days=90
+
+The days of ``--delete-after-days`` count from the last
+change of a conversation, not from the day it was archived.

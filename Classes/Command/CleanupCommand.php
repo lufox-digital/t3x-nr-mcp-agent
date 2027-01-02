@@ -9,12 +9,21 @@ declare(strict_types=1);
 
 namespace Netresearch\NrMcpAgent\Command;
 
+use Netresearch\NrLlm\Domain\Enum\AgentRunStatus;
+use Netresearch\NrLlm\Domain\Enum\ServiceAccountScope;
+use Netresearch\NrLlm\Domain\ValueObject\AgentRun;
+use Netresearch\NrLlm\Domain\ValueObject\AiActorContext;
+use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
+use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
+use Netresearch\NrMcpAgent\Domain\Model\Conversation;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
@@ -29,6 +38,8 @@ final class CleanupCommand extends Command
 
     private const DEFAULT_DELETE_AFTER_DAYS = 90;
 
+    private const DELETE_CHUNK_SIZE = 100;
+
     private const ORPHAN_MIN_AGE_SECONDS = 3600;
 
     private const RUN_STATE_TABLE = 'tx_nrmcpagent_run_state';
@@ -38,6 +49,9 @@ final class CleanupCommand extends Command
     public function __construct(
         private readonly ConnectionPool $connectionPool,
         private readonly ExtensionConfiguration $extensionConfiguration,
+        private readonly AgentRuntimeInterface $agentRuntime,
+        private readonly AgentRunRepositoryInterface $agentRunRepository,
+        private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
     }
@@ -48,7 +62,7 @@ final class CleanupCommand extends Command
             'delete-after-days',
             null,
             InputOption::VALUE_OPTIONAL,
-            'Delete archived conversations older than this many days',
+            'Delete archived conversations that have not changed for this many days (0 = never)',
             (string) self::DEFAULT_DELETE_AFTER_DAYS,
         );
     }
@@ -115,7 +129,10 @@ final class CleanupCommand extends Command
     }
 
     /**
-     * Archive conversations that have been idle longer than the configured auto-archive days.
+     * Archive conversations nobody touched for the configured auto-archive
+     * days, whatever their status. A turn that is being worked on writes
+     * `tstamp`, and timeoutStuckConversations() ran before, so none of them is
+     * running. `tstamp` stays: the deletion counts from the last change.
      */
     private function autoArchiveInactiveConversations(OutputInterface $output): int
     {
@@ -133,7 +150,6 @@ final class CleanupCommand extends Command
             ->update(self::TABLE)
             ->set('archived', 1)
             ->where(
-                $queryBuilder->expr()->eq('status', $queryBuilder->createNamedParameter('idle')),
                 $queryBuilder->expr()->eq('archived', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
                 $queryBuilder->expr()->lt('tstamp', $queryBuilder->createNamedParameter($cutoff, Connection::PARAM_INT)),
                 $queryBuilder->expr()->eq('deleted', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
@@ -148,7 +164,8 @@ final class CleanupCommand extends Command
     }
 
     /**
-     * Hard-delete archived conversations older than the given number of days.
+     * Hard-delete conversations that are archived or marked as deleted and
+     * have not changed for the given number of days.
      */
     private function deleteOldArchivedConversations(OutputInterface $output, int $deleteAfterDays): int
     {
@@ -156,24 +173,99 @@ final class CleanupCommand extends Command
             return 0;
         }
 
-        $cutoff = time() - ($deleteAfterDays * 86400);
+        $cutoff     = time() - ($deleteAfterDays * 86400);
+        $connection = $this->connectionPool->getConnectionForTable(self::TABLE);
+        $affected   = 0;
+        $lastUid    = 0;
 
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-        $queryBuilder->getRestrictions()->removeAll();
-
-        $affected = $queryBuilder
-            ->delete(self::TABLE)
-            ->where(
-                $queryBuilder->expr()->eq('archived', $queryBuilder->createNamedParameter(1, Connection::PARAM_INT)),
-                $queryBuilder->expr()->lt('tstamp', $queryBuilder->createNamedParameter($cutoff, Connection::PARAM_INT)),
-            )
-            ->executeStatement();
+        do {
+            $conversations = $this->findConversationsToDelete($cutoff, $lastUid);
+            foreach ($conversations as $conversation) {
+                $lastUid = $conversation->getUid();
+                if ($this->endRunsOf($conversation)) {
+                    // Not one that changed since it was read.
+                    $affected += $connection->delete(self::TABLE, ['uid' => $lastUid, 'tstamp' => $conversation->getTstamp()]);
+                }
+            }
+        } while (count($conversations) === self::DELETE_CHUNK_SIZE);
 
         if ($affected > 0) {
             $output->writeln(sprintf('<comment>Deleted %d old archived conversation(s)</comment>', $affected));
         }
 
         return $affected;
+    }
+
+    /**
+     * @return list<Conversation> with the columns the deletion reads, by uid
+     */
+    private function findConversationsToDelete(int $cutoff, int $afterUid): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
+
+        $rows = $queryBuilder
+            ->select('uid', 'tstamp', 'approval_run_uuid', 'last_run_uuid', 'run_record')
+            ->from(self::TABLE)
+            ->where(
+                $queryBuilder->expr()->or(
+                    $queryBuilder->expr()->eq('archived', $queryBuilder->createNamedParameter(1, Connection::PARAM_INT)),
+                    $queryBuilder->expr()->eq('deleted', $queryBuilder->createNamedParameter(1, Connection::PARAM_INT)),
+                ),
+                $queryBuilder->expr()->lt('tstamp', $queryBuilder->createNamedParameter($cutoff, Connection::PARAM_INT)),
+                $queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($afterUid, Connection::PARAM_INT)),
+            )
+            ->orderBy('uid')
+            ->setMaxResults(self::DELETE_CHUNK_SIZE)
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        return array_map(Conversation::fromRow(...), $rows);
+    }
+
+    /**
+     * End the runs of a conversation in nr-llm before it is deleted. A run
+     * that waits for an approval is offered in nr-llm's AI Tasks module too,
+     * and approving it there would carry out a change whose conversation is
+     * gone. nr-llm ends a run in any state that has not finished,
+     * as `nrllm:agent:cancel` does, and leaves a finished one alone.
+     *
+     * True only when each run has ended or does not exist for sure. Otherwise
+     * the conversation is kept for the next clean-up, because it is what names
+     * the run. That is read from the repository: AgentRuntimeInterface::status()
+     * answers null for a run it could not read, too.
+     */
+    private function endRunsOf(Conversation $conversation): bool
+    {
+        $actor = AiActorContext::serviceAccount('cli:ai-chat:cleanup', [ServiceAccountScope::AGENT_CANCEL]);
+        $uuids = array_unique([...$conversation->getRunUuids(), $conversation->getLastRunUuid(), $conversation->getApprovalRunUuid()]);
+
+        $open = [];
+        foreach ($uuids as $uuid) {
+            try {
+                if ($uuid === '' || $this->agentRuntime->cancel($actor, $uuid)) {
+                    continue;
+                }
+
+                $run = $this->agentRunRepository->findByUuid($uuid);
+                if ($run instanceof AgentRun && AgentRunStatus::tryFrom($run->status)?->isTerminal() !== true) {
+                    $open[$uuid] = $run->status;
+                }
+            } catch (Throwable $exception) {
+                $open[$uuid] = $exception->getMessage();
+            }
+        }
+
+        if ($open === []) {
+            return true;
+        }
+
+        $this->logger->warning('An old conversation was not deleted: a run it names may still be open', [
+            'conversation' => $conversation->getUid(),
+            'runs'         => $open,
+        ]);
+
+        return false;
     }
 
     /**

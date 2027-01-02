@@ -262,8 +262,8 @@ itself runs inside nr-llm's ``AgentRuntime``.
     Whether the conversation is archived.
 
 ``pinned``
-    Whether the conversation is pinned (prevents
-    auto-archiving).
+    Whether the conversation is pinned: shown at the top of
+    the lists. It does not prevent auto-archiving.
 
 ``error_message``
     Last error message (sanitized, no API keys).

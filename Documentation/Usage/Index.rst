@@ -574,9 +574,9 @@ title, :kbd:`Escape` keeps the old one.
 Pinning conversations
 ---------------------
 
-Pin important conversations to prevent them from being
-auto-archived. Pinned conversations appear at the top
-of the lists.
+Pinned conversations appear at the top of the lists.
+Pinning does not keep a conversation: it is archived and
+deleted after the same time as the others.
 
 Archiving conversations
 -----------------------
