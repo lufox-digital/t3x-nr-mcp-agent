@@ -14,13 +14,16 @@ use Netresearch\NrLlm\Domain\Enum\ServiceAccountScope;
 use Netresearch\NrLlm\Domain\ValueObject\AgentRun;
 use Netresearch\NrLlm\Domain\ValueObject\AiActorContext;
 use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
+use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Domain\Model\Conversation;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
@@ -47,6 +50,8 @@ final class CleanupCommand extends Command
         private readonly ConnectionPool $connectionPool,
         private readonly ExtensionConfiguration $extensionConfiguration,
         private readonly AgentRuntimeInterface $agentRuntime,
+        private readonly AgentRunRepositoryInterface $agentRunRepository,
+        private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
     }
@@ -225,27 +230,42 @@ final class CleanupCommand extends Command
      * gone. nr-llm ends a run in any state that has not finished,
      * as `nrllm:agent:cancel` does, and leaves a finished one alone.
      *
-     * False when a run has still not ended: the conversation is then kept for
-     * the next clean-up, because it is what names the run.
+     * True only when each run has ended or does not exist for sure. Otherwise
+     * the conversation is kept for the next clean-up, because it is what names
+     * the run. That is read from the repository: AgentRuntimeInterface::status()
+     * answers null for a run it could not read, too.
      */
     private function endRunsOf(Conversation $conversation): bool
     {
-        $actor = AiActorContext::serviceAccount('cli:ai-chat:cleanup', [ServiceAccountScope::AGENT_CANCEL, ServiceAccountScope::AGENT_READ]);
+        $actor = AiActorContext::serviceAccount('cli:ai-chat:cleanup', [ServiceAccountScope::AGENT_CANCEL]);
         $uuids = array_unique([...$conversation->getRunUuids(), $conversation->getLastRunUuid(), $conversation->getApprovalRunUuid()]);
 
-        $ended = true;
+        $open = [];
         foreach ($uuids as $uuid) {
-            if ($uuid === '' || $this->agentRuntime->cancel($actor, $uuid)) {
-                continue;
-            }
+            try {
+                if ($uuid === '' || $this->agentRuntime->cancel($actor, $uuid)) {
+                    continue;
+                }
 
-            $run = $this->agentRuntime->status($actor, $uuid);
-            if ($run instanceof AgentRun && AgentRunStatus::tryFrom($run->status)?->isTerminal() !== true) {
-                $ended = false;
+                $run = $this->agentRunRepository->findByUuid($uuid);
+                if ($run instanceof AgentRun && AgentRunStatus::tryFrom($run->status)?->isTerminal() !== true) {
+                    $open[$uuid] = $run->status;
+                }
+            } catch (Throwable $exception) {
+                $open[$uuid] = $exception->getMessage();
             }
         }
 
-        return $ended;
+        if ($open === []) {
+            return true;
+        }
+
+        $this->logger->warning('An old conversation was not deleted: a run it names may still be open', [
+            'conversation' => $conversation->getUid(),
+            'runs'         => $open,
+        ]);
+
+        return false;
     }
 
     /**

@@ -13,12 +13,17 @@ use Doctrine\DBAL\Result;
 use Netresearch\NrLlm\Domain\Enum\AgentRunStatus;
 use Netresearch\NrLlm\Domain\ValueObject\AgentRun;
 use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
+use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrMcpAgent\Command\CleanupCommand;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use ReflectionClass;
+use ReflectionParameter;
+use RuntimeException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -30,6 +35,9 @@ use TYPO3\CMS\Core\Database\Query\Restriction\QueryRestrictionContainerInterface
 
 class CleanupCommandTest extends TestCase
 {
+    /** @var list<mixed> the conversations the command deleted, in order */
+    private array $deletedUids = [];
+
     #[Test]
     public function classHasAsCommandAttribute(): void
     {
@@ -51,17 +59,17 @@ class CleanupCommandTest extends TestCase
     }
 
     #[Test]
-    public function constructorRequiresConnectionPoolExtensionConfigurationAndAgentRuntime(): void
+    public function constructorParametersAreTheServicesTheCommandNeeds(): void
     {
         $reflection  = new ReflectionClass(CleanupCommand::class);
         $constructor = $reflection->getConstructor();
 
         self::assertNotNull($constructor);
         $parameters = $constructor->getParameters();
-        self::assertCount(3, $parameters);
-        self::assertSame('connectionPool', $parameters[0]->getName());
-        self::assertSame('extensionConfiguration', $parameters[1]->getName());
-        self::assertSame('agentRuntime', $parameters[2]->getName());
+        self::assertSame(
+            ['connectionPool', 'extensionConfiguration', 'agentRuntime', 'agentRunRepository', 'logger'],
+            array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $parameters),
+        );
     }
 
     #[Test]
@@ -215,28 +223,46 @@ class CleanupCommandTest extends TestCase
     }
 
     /**
-     * nr-llm answers "not cancelled" for a run that has ended and for one it
-     * could not end. Only the first lets the conversation go: it is what names
-     * the run for the next clean-up.
+     * nr-llm answers "not cancelled" for a run that has ended, for one that
+     * does not exist and for one it could not end, and its status() is null
+     * also where the run could not be read. Only a run that has ended or does
+     * not exist for sure lets the conversation go: it is what names the run
+     * for the next clean-up.
+     *
+     * @return iterable<string, array{string, int}>
      */
-    #[Test]
-    public function aConversationStaysWhileItsRunCouldNotBeEnded(): void
+    public static function runsNotCancelled(): iterable
     {
-        $runs = [
-            'open'  => AgentRunStatus::WAITING_FOR_APPROVAL,
-            'ended' => AgentRunStatus::CANCELLED,
-        ];
+        yield 'the run still waits' => ['waiting', 0];
+        yield 'the run cannot be read' => ['unreadable', 0];
+        yield 'the run has ended' => ['ended', 1];
+        yield 'the run does not exist' => ['unknown', 1];
+    }
+
+    #[Test]
+    #[DataProvider('runsNotCancelled')]
+    public function aConversationGoesOnlyWhenItsRunHasEndedForSure(string $runUuid, int $deleted): void
+    {
         $agentRuntime = $this->createMock(AgentRuntimeInterface::class);
         $agentRuntime->method('cancel')->willReturn(false);
-        $agentRuntime->method('status')->willReturnCallback(
-            static fn (mixed $actor, string $uuid): ?AgentRun => isset($runs[$uuid]) ? self::agentRun($uuid, $runs[$uuid]) : null,
-        );
+        $agentRuntime->method('status')->willReturn(null);
 
-        [$command, , $extensionConfig] = $this->createCommand(
-            [0],
-            [['approval_run_uuid' => 'open'], ['approval_run_uuid' => 'ended'], ['approval_run_uuid' => 'unknown']],
-            $agentRuntime,
-        );
+        $runs = $this->createMock(AgentRunRepositoryInterface::class);
+        $runs->method('findByUuid')->willReturnCallback(static fn (string $uuid): ?AgentRun => match ($uuid) {
+            'waiting'    => self::agentRun($uuid, AgentRunStatus::WAITING_FOR_APPROVAL),
+            'ended'      => self::agentRun($uuid, AgentRunStatus::CANCELLED),
+            'unreadable' => throw new RuntimeException('The database is gone', 1798864301),
+            default      => null,
+        });
+
+        $warnings = [];
+        $logger   = $this->createMock(LoggerInterface::class);
+        $logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$warnings): void {
+            $warnings[] = $context['conversation'] ?? null;
+        });
+
+        // The second conversation has no run: it goes, whatever became of the first.
+        [$command, , $extensionConfig] = $this->createCommand([0], [['uid' => 7, 'approval_run_uuid' => $runUuid], ['uid' => 8]], $agentRuntime, $runs, $logger);
         $extensionConfig->method('getAutoArchiveDays')->willReturn(0);
 
         $input = new ArrayInput([]);
@@ -245,7 +271,9 @@ class CleanupCommandTest extends TestCase
         $output = new BufferedOutput();
 
         self::assertSame(0, $command->run($input, $output));
-        self::assertStringContainsString('Deleted old archived conversations: 2', $output->fetch());
+        self::assertStringContainsString(sprintf('Deleted old archived conversations: %d', $deleted + 1), $output->fetch());
+        self::assertSame($deleted === 1 ? [] : [7], $warnings);
+        self::assertSame($deleted === 1 ? [7, 8] : [8], $this->deletedUids);
     }
 
     private static function agentRun(string $uuid, AgentRunStatus $status): AgentRun
@@ -277,8 +305,13 @@ class CleanupCommandTest extends TestCase
      *
      * @return array{0: CleanupCommand, 1: ConnectionPool&MockObject, 2: ExtensionConfiguration&MockObject}
      */
-    private function createCommand(array $executeStatementResults, array $conversationsToDelete = [], ?AgentRuntimeInterface $agentRuntime = null): array
-    {
+    private function createCommand(
+        array $executeStatementResults,
+        array $conversationsToDelete = [],
+        ?AgentRuntimeInterface $agentRuntime = null,
+        ?AgentRunRepositoryInterface $agentRunRepository = null,
+        ?LoggerInterface $logger = null,
+    ): array {
         $callIndex = 0;
 
         $result = $this->createMock(Result::class);
@@ -317,12 +350,22 @@ class CleanupCommandTest extends TestCase
         );
 
         $connection = $this->createMock(Connection::class);
-        $connection->method('delete')->willReturn(1);
+        $connection->method('delete')->willReturnCallback(function (string $table, array $criteria): int {
+            $this->deletedUids[] = $criteria['uid'] ?? null;
+
+            return 1;
+        });
         $connectionPool->method('getConnectionForTable')->willReturn($connection);
 
         $extensionConfig = $this->createMock(ExtensionConfiguration::class);
 
-        $command = new CleanupCommand($connectionPool, $extensionConfig, $agentRuntime ?? $this->createMock(AgentRuntimeInterface::class));
+        $command = new CleanupCommand(
+            $connectionPool,
+            $extensionConfig,
+            $agentRuntime ?? $this->createMock(AgentRuntimeInterface::class),
+            $agentRunRepository ?? $this->createMock(AgentRunRepositoryInterface::class),
+            $logger ?? $this->createMock(LoggerInterface::class),
+        );
 
         return [$command, $connectionPool, $extensionConfig];
     }

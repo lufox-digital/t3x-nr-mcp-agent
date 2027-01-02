@@ -143,7 +143,9 @@ run periodically (e.g. daily via cron).
     cancelled in nr-llm unless they have ended, so that a
     proposal of a deleted conversation cannot be approved
     in nr-llm's AI Tasks module. A conversation whose run
-    could not be cancelled stays until the next clean-up.
+    may still be open, for example because it could not be
+    read, stays until the next clean-up, and a warning with
+    its uid is logged.
 
 **Output example:**
 
