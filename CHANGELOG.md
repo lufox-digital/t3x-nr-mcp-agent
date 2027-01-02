@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.7] - 2027-01-02
+
+### Fixed
+
+- The chat says so when a request, token or cost limit of nr-llm stops a run. nr-llm ends such a run without an answer, and the chat showed nothing at all; in a guided process it said that the assistant was waiting for a reply, or started another turn after an approval. It now shows a line in the reader's language: an AI budget limit is reached, nothing was done after that, and an administrator can help. The line names the limit where nr-llm names it: requests, tokens or cost, per day or month, of the user or of the AI configuration. It also appears when the run was resumed after an approval or an answer, or continued after a remote agent replied.
+- Chat messages are booked on the backend user, and the personal limit applies to them.
+- The chat says so when a request is too long for the context window of the AI model. nr-llm ends such a run without an answer. The chat now shows a line in the reader's language that suggests a shorter message, a smaller file or a new chat.
+- Delete failed and waiting chats after the same time as the others. After this update, `ai-chat:cleanup` also deletes failed and waiting chats that have not changed for the configured time. An unfinished run of a deleted chat is cancelled in nr-llm, a change that still waits for approval included.
+- Pinned chats are deleted after the same time as the others. The manual said otherwise and is corrected.
+- The grip that resizes the floating chat tells screen readers the size of the chat, also while it changes.
+
 ## [0.40.6] - 2027-01-01
 
 ### Added
