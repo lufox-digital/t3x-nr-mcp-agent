@@ -38,7 +38,12 @@ stamps and counts as old as the conversation.
 place. Run records and card outcomes (:ref:`adr-030`) move with the turn they
 belong to, and those of deleted turns go.
 
-**An open run is cancelled when one of its messages is deleted.** nr-llm keeps
+**The instructions of a conversation go too.** A person wrote them, like a
+message. ``system_prompt_at`` holds the time of their last change, and the line
+at the start of the chat names them. An empty conversation gets no line, because
+it would appear in the lists with nothing else.
+
+**An open run is cancelled when one of its texts is deleted.** nr-llm keeps
 the messages a run was started with, sealed, until the run ends. Leaving the
 run open would keep the deleted text, and the conversation would wait for a
 step whose reason nobody can read. The reader is told and can ask again.

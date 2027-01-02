@@ -271,6 +271,9 @@ describe('the chat while the run waits for a remote agent', () => {
         const chat = controller('idle');
 
         expect(chat.formatRunNotice({notice: 'olderMessagesDeleted', noticeArgs: ['30']})).toMatch(/^chat\.olderMessagesDeleted/);
+        expect(chat.formatRunNotice({notice: 'instructionsDeleted', noticeArgs: ['30']})).toMatch(/^chat\.instructionsDeleted/);
+        expect(chat.formatRunNotice({notice: 'olderMessagesAndInstructionsDeleted', noticeArgs: ['30']})).toMatch(/^chat\.olderMessagesAndInstructionsDeleted/);
         expect(chat.formatRunNotice({notice: 'openStepCancelled'})).toBe('chat.openStepCancelled');
+        expect(chat.formatRunNotice({notice: 'runCancelled'})).toBe('chat.runCancelled');
     });
 });

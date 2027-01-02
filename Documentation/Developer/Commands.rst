@@ -119,9 +119,10 @@ run periodically (e.g. daily via cron).
     automatic archiving is not. ``0`` deletes nothing.
 
 ``--delete-messages-after-days`` *(optional, default: 0)*
-    Delete each message that is older than this many days,
+    Delete each message and the instructions of a
+    conversation when they are older than this many days,
     also in a conversation that is still in use. ``0``
-    deletes no single message. See
+    deletes none of them. See
     :ref:`delete-old-messages`.
 
 **Actions performed:**
@@ -156,8 +157,8 @@ run periodically (e.g. daily via cron).
 
 4.  **Delete old messages** -- only with
     ``--delete-messages-after-days``. Each message older
-    than these days is deleted, and a line in the chat says
-    so. The conversation counts as unchanged. A
+    than these days is deleted, and so are the instructions
+    of a conversation. A line in the chat says so. The conversation counts as unchanged. A
     conversation whose turn is running is left for the next
     clean-up.
 
@@ -174,3 +175,4 @@ run periodically (e.g. daily via cron).
       Auto-archived inactive conversations: 5
       Deleted old archived conversations: 12
       Deleted old messages: 0
+      Deleted old instructions: 0

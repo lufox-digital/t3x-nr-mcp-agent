@@ -1,0 +1,1 @@
+- A card or a question goes when its run was cancelled outside the chat, for example in the module "AI Tasks". A line in the chat says so.

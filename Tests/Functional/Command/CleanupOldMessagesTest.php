@@ -46,7 +46,11 @@ final class CleanupOldMessagesTest extends FunctionalTestCase
 
     private const LINE = ['role' => 'assistant', 'content' => '[Older messages of this chat were deleted after 30 days.]', 'notice' => 'olderMessagesDeleted', 'noticeArgs' => ['30']];
 
-    private const CANCELLED = ['role' => 'assistant', 'content' => '[The open step was cancelled, because messages it rests on were deleted.]', 'notice' => 'openStepCancelled'];
+    private const INSTRUCTIONS_LINE = ['role' => 'assistant', 'content' => '[The instructions of this chat were deleted after 30 days.]', 'notice' => 'instructionsDeleted', 'noticeArgs' => ['30']];
+
+    private const BOTH_LINE = ['role' => 'assistant', 'content' => '[Older messages and the instructions of this chat were deleted after 30 days.]', 'notice' => 'olderMessagesAndInstructionsDeleted', 'noticeArgs' => ['30']];
+
+    private const CANCELLED = ['role' => 'assistant', 'content' => '[The open step was cancelled, because texts it rests on were deleted.]', 'notice' => 'openStepCancelled'];
 
     #[Test]
     public function withoutTheOptionEveryMessageStays(): void
@@ -106,6 +110,7 @@ final class CleanupOldMessagesTest extends FunctionalTestCase
         self::assertSame([self::LINE, ['role' => 'user', 'content' => 'Change the title'], self::CANCELLED], $this->messagesWithoutTime($uid));
         $row = $this->row($uid);
         self::assertSame(['idle', '', '', ''], [$row['status'], $row['approval_run_uuid'], $row['approval_turn_digest'], $row['approval_card']]);
+        self::assertSame([['cancelled', 2]], $this->outcomes($row), 'later turns read that the step no longer waits');
         self::assertSame(['status' => 'cancelled', 'suspended_state' => ''], $this->runRow('waiting-run'));
     }
 
@@ -268,6 +273,132 @@ final class CleanupOldMessagesTest extends FunctionalTestCase
 
         self::assertStringContainsString('Deleted old messages: 101', $this->cleanUp());
         self::assertSame([self::LINE, ['role' => 'user', 'content' => 'New question']], $this->messagesWithoutTime($uids[100]));
+    }
+
+    #[Test]
+    public function withoutTheOptionTheInstructionsStay(): void
+    {
+        $uid = $this->conversation([40 => 'Old question'], ['system_prompt' => 'Write formally', 'system_prompt_at' => time() - 40 * 86400]);
+
+        $this->cleanUp([]);
+
+        self::assertSame('Write formally', $this->row($uid)['system_prompt']);
+    }
+
+    /** A person wrote them, so they go after their own age, also when every message is young. */
+    #[Test]
+    #[DataProvider('oldInstructions')]
+    public function oldInstructionsGoAndTheChatSaysSo(int $writtenAt): void
+    {
+        $uid = $this->conversation([29 => 'New question'], [
+            'system_prompt'    => 'Write formally',
+            'system_prompt_at' => $writtenAt,
+            'crdate'           => time() - 40 * 86400,
+            'tstamp'           => time() - 86400,
+            'run_record'       => (string) json_encode([['after' => 1, 'outcome' => 'completed', 'run' => 'the-run']]),
+        ]);
+
+        $output = $this->cleanUp();
+
+        self::assertSame([self::INSTRUCTIONS_LINE, ['role' => 'user', 'content' => 'New question']], $this->messagesWithoutTime($uid));
+        $row = $this->row($uid);
+        self::assertSame(['', 0], [$row['system_prompt'], $row['system_prompt_at']]);
+        self::assertSame([['completed', 2]], $this->outcomes($row), 'the record stays with its turn');
+        self::assertEqualsWithDelta(time() - 86400, $row['tstamp'], 120);
+        self::assertEqualsWithDelta(time() - 29 * 86400, $row['last_message_at'], 120);
+        self::assertStringContainsString('Deleted old instructions: 1', $output);
+        self::assertStringContainsString('Deleted old messages: 0', $output);
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function oldInstructions(): iterable
+    {
+        yield 'by their own time' => [time() - 31 * 86400];
+        yield 'without a time, as old as the conversation' => [0];
+    }
+
+    #[Test]
+    public function youngInstructionsStay(): void
+    {
+        $uid = $this->conversation([40 => 'Old question', 1 => 'New question'], ['system_prompt' => 'Write formally', 'system_prompt_at' => time() - 29 * 86400]);
+
+        $this->cleanUp();
+
+        self::assertSame('Write formally', $this->row($uid)['system_prompt']);
+        self::assertSame([self::LINE, ['role' => 'user', 'content' => 'New question']], $this->messagesWithoutTime($uid));
+    }
+
+    /** One line, whichever went first. */
+    #[Test]
+    #[DataProvider('ordersOfDeletion')]
+    public function oneLineNamesBoth(int $messageDays, int $instructionDays): void
+    {
+        $uid = $this->conversation([$messageDays => 'Old question', 1 => 'New question'], ['system_prompt' => 'Write formally', 'system_prompt_at' => time() - $instructionDays * 86400, 'crdate' => time() - 60 * 86400]);
+
+        $this->cleanUp(['--delete-messages-after-days' => '45']);
+        $this->cleanUp();
+
+        self::assertSame([self::BOTH_LINE, ['role' => 'user', 'content' => 'New question']], $this->messagesWithoutTime($uid));
+    }
+
+    /**
+     * @return iterable<string, array{int, int}>
+     */
+    public static function ordersOfDeletion(): iterable
+    {
+        yield 'both at once' => [40, 40];
+        yield 'the message first' => [50, 40];
+        yield 'the instructions first' => [40, 50];
+    }
+
+    /** A line would put the conversation into the lists, which show none without a message. */
+    #[Test]
+    public function aConversationWithoutAMessageOnlyLosesItsInstructions(): void
+    {
+        $uid = $this->conversation([], ['system_prompt' => 'Write formally', 'crdate' => time() - 40 * 86400]);
+
+        $this->cleanUp();
+
+        self::assertSame([], $this->messages($uid));
+        self::assertSame('', $this->row($uid)['system_prompt']);
+    }
+
+    /** The run that waits was started with the instructions. */
+    #[Test]
+    public function aStepThatRestsOnDeletedInstructionsIsCancelled(): void
+    {
+        $this->insertRun('waiting-run', AgentRunStatus::WAITING_FOR_APPROVAL);
+        $uid = $this->conversation([1 => 'Change the title'], ['status' => 'awaiting_approval', 'approval_run_uuid' => 'waiting-run', 'system_prompt' => 'Write formally', 'system_prompt_at' => time() - 40 * 86400, 'crdate' => time() - 40 * 86400]);
+
+        $this->cleanUp();
+
+        self::assertSame([self::INSTRUCTIONS_LINE, ['role' => 'user', 'content' => 'Change the title'], self::CANCELLED], $this->messagesWithoutTime($uid));
+        self::assertSame(['status' => 'cancelled', 'suspended_state' => ''], $this->runRow('waiting-run'));
+    }
+
+    #[Test]
+    public function theTimeOfTheInstructionsIsWrittenWithThem(): void
+    {
+        $uid        = $this->conversation([1 => 'New question']);
+        $repository = $this->get(ConversationRepository::class);
+
+        $repository->updateSystemPrompt($uid, 'Write formally', 1);
+        self::assertEqualsWithDelta(time(), $this->row($uid)['system_prompt_at'], 5);
+
+        $repository->updateSystemPrompt($uid, '', 1);
+        self::assertSame(0, $this->row($uid)['system_prompt_at']);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private function outcomes(array $row): array
+    {
+        return array_map(static fn (array $entry): array => [$entry['outcome'], $entry['after']], (array) json_decode((string) $row['run_record'], true));
     }
 
     /**

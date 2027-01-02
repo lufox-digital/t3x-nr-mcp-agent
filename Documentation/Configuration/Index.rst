@@ -731,18 +731,22 @@ fixed time, add ``--delete-messages-after-days``:
 
 -   The next run of the command deletes the message, so with a daily run it
     goes up to one day later.
--   A line at the start of the chat says that older messages were deleted. The
-    assistant does not know them any more.
+-   The instructions of a conversation go too, counted from the day on which
+    they were last saved. Instructions without a stored time count as old as the
+    conversation.
+-   A line at the start of the chat says what was deleted. The assistant does
+    not know it any more.
 -   A title that was the text of a deleted message is taken from the first
     message that stays.
 -   nr-llm keeps the messages of a run that waits for an approval, an answer or
     a remote agent. When one of them is deleted, the run is cancelled, and a
-    line in the chat asks to send the request again.
+    line in the chat asks to send the request again. The same holds for the
+    instructions.
 
 Three things are deleted in other ways:
 
 -   Attached files stay in the folder of :confval:`attachmentFolder`.
--   The instructions of a conversation go with the conversation.
+-   A name that somebody gave the conversation stays as long as the conversation.
 -   nr-llm stores no text of a finished run at its default privacy level
     *Metadata*. At the levels *Redacted* and *Full* it does, until
     ``nrllm:privacy:purge`` deletes the run.

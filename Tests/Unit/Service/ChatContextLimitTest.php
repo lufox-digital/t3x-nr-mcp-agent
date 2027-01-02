@@ -273,6 +273,14 @@ final class ChatContextLimitTest extends TestCase
             [['assistant', '[deleted]', 'olderMessagesDeleted'], ['user', 'New', ''], ['assistant', '[cancelled]', 'openStepCancelled'], ['user', 'Again', '']],
             [['user', 'New'], ['user', 'Again']],
         ];
+        yield 'the lines about instructions and a cancelled run' => [
+            [['assistant', '[deleted]', 'instructionsDeleted'], ['user', 'New', ''], ['assistant', '[cancelled]', 'runCancelled'], ['user', 'Again', '']],
+            [['user', 'New'], ['user', 'Again']],
+        ];
+        yield 'both went, and an answer follows' => [
+            [['assistant', '[deleted]', 'olderMessagesAndInstructionsDeleted'], ['assistant', 'Answer', ''], ['user', 'New', '']],
+            [['user', '[deleted]'], ['assistant', 'Answer'], ['user', 'New']],
+        ];
         yield 'an answer follows' => [
             [['assistant', '[deleted]', 'olderMessagesDeleted'], ['assistant', 'Answer', ''], ['user', 'New', '']],
             [['user', '[deleted]'], ['assistant', 'Answer'], ['user', 'New']],

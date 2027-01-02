@@ -121,9 +121,21 @@
                 <source>Older messages of this chat were deleted after %s days.</source>
                 <target>Ältere Nachrichten dieses Chats wurden nach %s Tagen gelöscht.</target>
             </trans-unit>
+            <trans-unit id="chat.instructionsDeleted" resname="chat.instructionsDeleted">
+                <source>The instructions of this chat were deleted after %s days.</source>
+                <target>Die Anweisungen dieses Chats wurden nach %s Tagen gelöscht.</target>
+            </trans-unit>
+            <trans-unit id="chat.olderMessagesAndInstructionsDeleted" resname="chat.olderMessagesAndInstructionsDeleted">
+                <source>Older messages and the instructions of this chat were deleted after %s days.</source>
+                <target>Ältere Nachrichten und die Anweisungen dieses Chats wurden nach %s Tagen gelöscht.</target>
+            </trans-unit>
+            <trans-unit id="chat.runCancelled" resname="chat.runCancelled">
+                <source>The open step was cancelled outside this chat. Ask again if you still need it.</source>
+                <target>Der offene Schritt wurde außerhalb dieses Chats abgebrochen. Frag noch einmal, wenn du ihn noch brauchst.</target>
+            </trans-unit>
             <trans-unit id="chat.openStepCancelled" resname="chat.openStepCancelled">
-                <source>The open step was cancelled, because messages it rests on were deleted. Ask again if you still need it.</source>
-                <target>Der offene Schritt wurde abgebrochen, weil Nachrichten gelöscht wurden, auf denen er beruht. Fragen Sie noch einmal, wenn Sie ihn noch brauchen.</target>
+                <source>The open step was cancelled, because texts it rests on were deleted. Ask again if you still need it.</source>
+                <target>Der offene Schritt wurde abgebrochen, weil Texte gelöscht wurden, auf denen er beruht. Frag noch einmal, wenn du ihn noch brauchst.</target>
             </trans-unit>
             <trans-unit id="error.notWaitingForAgent" resname="error.notWaitingForAgent">
                 <source>This conversation does not wait for a remote agent.</source>

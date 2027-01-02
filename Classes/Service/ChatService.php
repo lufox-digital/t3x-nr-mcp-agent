@@ -189,6 +189,12 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
      */
     public const NOTICE_WAIT_CANCELLED = 'waitCancelled';
 
+    /**
+     * The notice on the line the chat adds when the run behind a card or a
+     * question was cancelled outside the chat.
+     */
+    public const NOTICE_RUN_CANCELLED = 'runCancelled';
+
     /** The kind nr-llm gives a dropped process pin (nr-llm ADR-228). */
     private const DROPPED_PROCESS_KIND = 'process';
 
@@ -743,7 +749,8 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
      *
      * A conversation that waits for a remote agent is followed on every call
      * ({@see self::followDependency()}), and a card or question whose run was
-     * decided elsewhere and now waits for one becomes that wait.
+     * decided elsewhere and now waits for one becomes that wait. One whose run
+     * was cancelled elsewhere goes.
      *
      * Returns true when the conversation was changed.
      */
@@ -995,15 +1002,22 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
 
     /**
      * A card or question whose run now waits for a remote agent becomes that
-     * wait; any other run status leaves the conversation as it is.
+     * wait. One whose run was cancelled goes, with a line that says so: nobody
+     * can decide it. Any other run status leaves the conversation as it is.
+     * The chat claims the row before it cancels a run itself, so a cancelled
+     * run behind a card was cancelled elsewhere.
      */
     private function waitWithRun(Conversation $conversation, string $runUuid): bool
     {
         $run = $this->agentRunRepository->findByUuid($runUuid);
         if (!$run instanceof AgentRun
             || !$this->actorFor($conversation)->mayActOnRun($run, ServiceAccountScope::AGENT_READ)
-            || AgentRunStatus::tryFrom($run->status) !== AgentRunStatus::WAITING_FOR_DEPENDENCY
         ) {
+            return false;
+        }
+
+        $status = AgentRunStatus::tryFrom($run->status);
+        if ($status !== AgentRunStatus::WAITING_FOR_DEPENDENCY && $status !== AgentRunStatus::CANCELLED) {
             return false;
         }
 
@@ -1013,6 +1027,13 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
         $conversation->clearApprovalDecision();
         $conversation->setErrorMessage('');
         $conversation->setStatus(ConversationStatus::AwaitingDependency);
+        if ($status === AgentRunStatus::CANCELLED) {
+            // Later turns read that the step was withdrawn (ADR-030).
+            $conversation->appendRunRecord(RunRecord::withdrawn());
+            $conversation->appendMessage(MessageRole::Assistant, '[The open step was cancelled outside this chat.]', self::NOTICE_RUN_CANCELLED);
+            $conversation->setApprovalRunUuid('');
+            $conversation->setStatus(ConversationStatus::Idle);
+        }
 
         return $this->repository->updateIf($conversation, $waiting);
     }
@@ -2545,15 +2566,15 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             // assistant message after the answer is not a turn.
             // So is the line with the rule-set hints, which are about the
             // proposal and for the editor who decides on it.
-            // And the line about a step that was cancelled with old messages.
-            if (in_array($msg['notice'] ?? null, [self::NOTICE_PROCESS_DROPPED, self::NOTICE_ROUND_LIMIT, self::NOTICE_BUDGET_LIMIT, self::NOTICE_CONTEXT_LIMIT, self::NOTICE_STEP_OPEN, self::NOTICE_RULE_HINTS, Conversation::NOTICE_STEP_CANCELLED], true)) {
+            // And the line about a step that was cancelled while it waited.
+            if (in_array($msg['notice'] ?? null, [self::NOTICE_PROCESS_DROPPED, self::NOTICE_ROUND_LIMIT, self::NOTICE_BUDGET_LIMIT, self::NOTICE_CONTEXT_LIMIT, self::NOTICE_STEP_OPEN, self::NOTICE_RULE_HINTS, self::NOTICE_RUN_CANCELLED, Conversation::NOTICE_STEP_CANCELLED], true)) {
                 continue;
             }
 
-            // The line in place of deleted messages is the reader's as well.
+            // The line in place of deleted texts is the reader's as well.
             // Where an answer follows it, whose question is gone, the model
             // reads it in the user's place: a transcript starts with the user.
-            if (($msg['notice'] ?? null) === Conversation::NOTICE_OLDER_DELETED) {
+            if (Conversation::isDeletionLine($msg)) {
                 if (($messages[$index + 1]['role'] ?? null) !== MessageRole::Assistant->value) {
                     continue;
                 }

@@ -368,6 +368,39 @@ final class ChatDependencyWaitTest extends TestCase
         self::assertSame([ConversationStatus::AwaitingApproval], $this->expectedStatuses);
     }
 
+    /**
+     * Cancelled outside the chat, by an administrator in the AI Tasks module
+     * or by the clean-up: nobody can decide the card any more, so it goes.
+     */
+    #[Test]
+    #[DataProvider('statesThatWaitForThePerson')]
+    public function aCardWhoseRunWasCancelledGoes(ConversationStatus $waiting): void
+    {
+        $conversation = new Conversation();
+        $conversation->setBeUser(1);
+        $conversation->setStatus($waiting);
+        $conversation->setApprovalRunUuid(self::RUN);
+        $conversation->setErrorMessage('', 'handBack.secondApprover');
+
+        self::assertTrue($this->service(run: $this->runWith(AgentRunStatus::CANCELLED->value))->reconcile($conversation));
+
+        self::assertSame(ConversationStatus::Idle, $conversation->getStatus());
+        self::assertSame('', $conversation->getApprovalRunUuid());
+        self::assertSame('', $conversation->getErrorCode());
+        self::assertSame('runCancelled', $this->lastMessage($conversation)['notice'] ?? null);
+        self::assertSame(['withdrawn'], array_column($conversation->getRunRecords(), 'decision'), 'later turns read that the step no longer waits');
+        self::assertSame([$waiting], $this->expectedStatuses);
+    }
+
+    /**
+     * @return iterable<string, array{ConversationStatus}>
+     */
+    public static function statesThatWaitForThePerson(): iterable
+    {
+        yield 'a card' => [ConversationStatus::AwaitingApproval];
+        yield 'a question' => [ConversationStatus::AwaitingInput];
+    }
+
     // ---- stopping the wait ------------------------------------------------
 
     #[Test]

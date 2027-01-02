@@ -391,6 +391,7 @@ readonly class ConversationRepository
         // A new row races nobody, so the instructions are written with it;
         // later only updateSystemPrompt() writes them (see toRow()).
         $data['system_prompt']    = $conversation->getSystemPrompt();
+        $data['system_prompt_at'] = $conversation->getSystemPrompt() === '' ? 0 : $data['tstamp'];
         $data['skill_identifier'] = $conversation->getSkillIdentifier();
         $data['skill_uid']        = $conversation->getSkillUid();
         $data['title']            = $conversation->getTitle();
@@ -540,8 +541,9 @@ readonly class ConversationRepository
     {
         $conn = $this->connectionPool->getConnectionForTable(self::TABLE);
         $conn->update(self::TABLE, [
-            'system_prompt' => $systemPrompt,
-            'tstamp'        => time(),
+            'system_prompt'    => $systemPrompt,
+            'system_prompt_at' => $systemPrompt === '' ? 0 : time(),
+            'tstamp'           => time(),
         ], ['uid' => $uid, 'be_user' => $beUserUid]);
     }
 
@@ -699,9 +701,9 @@ readonly class ConversationRepository
     }
 
     /**
-     * Conversations that can hold a message from before $cutoff, with their
-     * transcript, by uid. Not the ones of a running turn: its worker writes
-     * its own copy of the transcript at the end.
+     * Conversations that can hold a message or instructions from before
+     * $cutoff, with their transcript, by uid. Not the ones of a running turn:
+     * its worker writes its own copy of the transcript at the end.
      *
      * @return list<Conversation>
      */
@@ -714,7 +716,11 @@ readonly class ConversationRepository
             ->where(
                 $qb->expr()->lt('crdate', $qb->createNamedParameter($cutoff, Connection::PARAM_INT)),
                 $qb->expr()->gt('uid', $qb->createNamedParameter($afterUid, Connection::PARAM_INT)),
-                $qb->expr()->gt('message_count', $qb->createNamedParameter(0, Connection::PARAM_INT)),
+                $qb->expr()->or(
+                    $qb->expr()->gt('message_count', $qb->createNamedParameter(0, Connection::PARAM_INT)),
+                    // NULL is not unequal to anything, so a row without instructions stays out.
+                    $qb->expr()->neq('system_prompt', $qb->createNamedParameter('')),
+                ),
                 $qb->expr()->notIn('status', $qb->createNamedParameter(
                     [ConversationStatus::Processing->value, ConversationStatus::Locked->value, ConversationStatus::ToolLoop->value],
                     Connection::PARAM_STR_ARRAY,
@@ -729,9 +735,9 @@ readonly class ConversationRepository
     }
 
     /**
-     * Store a conversation whose old messages were deleted. It counts as
-     * unchanged, so its own deletion does not move. Nothing is written when
-     * the row changed since it was read in the state $read.
+     * Store a conversation whose old messages or instructions were deleted.
+     * It counts as unchanged, so its own deletion does not move. Nothing is
+     * written when the row changed since it was read in the state $read.
      */
     public function storeShortened(Conversation $conversation, ConversationStatus $read): bool
     {
@@ -745,7 +751,12 @@ readonly class ConversationRepository
                 return false;
             }
 
-            $conn->update(self::TABLE, ['tstamp' => $conversation->getTstamp()] + $this->rowData($conversation), ['uid' => $uid]);
+            // Nobody wrote new instructions since: that changes the row.
+            $conn->update(self::TABLE, [
+                'tstamp'           => $conversation->getTstamp(),
+                'system_prompt'    => $conversation->getSystemPrompt(),
+                'system_prompt_at' => $conversation->getSystemPromptAt(),
+            ] + $this->rowData($conversation), ['uid' => $uid]);
             $this->writeMessages($conn, $uid, $conversation->getDecodedMessages());
             $this->writeAutomaticTitle($conn, $conversation);
             $this->clearLegacyColumn($conn, $uid);

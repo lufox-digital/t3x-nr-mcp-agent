@@ -34,6 +34,18 @@ final class Conversation
     /** The line in place of the messages the clean-up deleted because of their age. */
     public const NOTICE_OLDER_DELETED = 'olderMessagesDeleted';
 
+    /** The same line when only the instructions of the conversation were deleted. */
+    public const NOTICE_INSTRUCTIONS_DELETED = 'instructionsDeleted';
+
+    /** The same line for both. */
+    public const NOTICE_OLDER_AND_INSTRUCTIONS_DELETED = 'olderMessagesAndInstructionsDeleted';
+
+    private const DELETION_LINES = [
+        self::NOTICE_OLDER_DELETED                  => '[Older messages of this chat were deleted after %d days.]',
+        self::NOTICE_INSTRUCTIONS_DELETED           => '[The instructions of this chat were deleted after %d days.]',
+        self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED => '[Older messages and the instructions of this chat were deleted after %d days.]',
+    ];
+
     /** The line for a step that waited and was cancelled with them. */
     public const NOTICE_STEP_CANCELLED = 'openStepCancelled';
 
@@ -58,6 +70,12 @@ final class Conversation
     private string $currentRequestId = '';
 
     private string $systemPrompt = '';
+
+    /**
+     * When the user wrote the instructions, as a Unix timestamp; 0 without
+     * instructions, and for some from before the column existed. Read-only here.
+     */
+    private int $systemPromptAt = 0;
 
     /**
      * Where the user was in the backend when they last sent a message: the
@@ -260,6 +278,7 @@ final class Conversation
         $conversation->status             = (string) self::val($row, 'status', 'idle');
         $conversation->currentRequestId   = (string) self::val($row, 'current_request_id', '');
         $conversation->systemPrompt       = (string) self::val($row, 'system_prompt', '');
+        $conversation->systemPromptAt     = (int) self::val($row, 'system_prompt_at', 0);
         $conversation->viewContext        = (string) self::val($row, 'view_context', '');
         $conversation->skillIdentifier    = (string) self::val($row, 'skill_identifier', '');
         $conversation->skillUid           = (int) self::val($row, 'skill_uid', 0);
@@ -560,6 +579,11 @@ final class Conversation
     public function getSystemPrompt(): string
     {
         return $this->systemPrompt;
+    }
+
+    public function getSystemPromptAt(): int
+    {
+        return $this->systemPromptAt;
     }
 
     public function setSystemPrompt(string $prompt): void
@@ -1089,7 +1113,7 @@ final class Conversation
     public function deleteMessagesBefore(int $cutoff, int $days): int
     {
         $messages = $this->getDecodedMessages();
-        $start    = ($messages[0]['notice'] ?? null) === self::NOTICE_OLDER_DELETED ? 1 : 0;
+        $start    = self::isDeletionLine($messages[0] ?? []) ? 1 : 0;
         $end      = $start;
         $newest   = 0;
         foreach ($messages as $position => $message) {
@@ -1105,15 +1129,12 @@ final class Conversation
             return 0;
         }
 
-        $kept = array_slice($messages, $end);
-        $this->setMessages([[
-            'role'    => MessageRole::Assistant->value,
-            'content' => sprintf('[Older messages of this chat were deleted after %d days.]', $days),
-            // The time of the last deleted message: the line is no new one.
-            'createdAt'  => date(DateTimeInterface::ATOM, $newest),
-            'notice'     => self::NOTICE_OLDER_DELETED,
-            'noticeArgs' => [(string) $days],
-        ], ...$kept]);
+        $kept   = array_slice($messages, $end);
+        $notice = in_array($messages[0]['notice'] ?? null, [self::NOTICE_INSTRUCTIONS_DELETED, self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED], true)
+            ? self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED
+            : self::NOTICE_OLDER_DELETED;
+        // The time of the last deleted message: the line is no new one.
+        $this->setMessages([self::deletionLine($notice, $days, date(DateTimeInterface::ATOM, $newest)), ...$kept]);
         $this->moveRecords($end);
         $this->replaceTitleOf(array_slice($messages, $start, $end - $start), $kept);
 
@@ -1126,18 +1147,88 @@ final class Conversation
         return $end - $start;
     }
 
-    /** End a step that waits for a decision, an answer or a remote agent, and say so. */
-    public function cancelOpenStep(): void
+    /**
+     * Delete the instructions of the conversation when they were written
+     * before $cutoff, and say so in the line that also names the deleted
+     * messages. A conversation without a message gets no line: it would
+     * appear in the lists with nothing but that.
+     *
+     * @return bool whether they were deleted
+     */
+    public function deleteInstructionsBefore(int $cutoff, int $days): bool
     {
-        if (!in_array($this->getStatus(), [ConversationStatus::AwaitingApproval, ConversationStatus::AwaitingInput, ConversationStatus::AwaitingDependency], true)) {
-            return;
+        $written = $this->systemPromptAt > 0 ? $this->systemPromptAt : $this->crdate;
+        if ($this->systemPrompt === '' || $written >= $cutoff) {
+            return false;
         }
 
-        $this->appendMessage(MessageRole::Assistant, '[The open step was cancelled, because messages it rests on were deleted.]', self::NOTICE_STEP_CANCELLED);
+        $this->systemPrompt   = '';
+        $this->systemPromptAt = 0;
+
+        $messages = $this->getDecodedMessages();
+        if ($messages === []) {
+            return true;
+        }
+
+        $first  = $messages[0]['notice'] ?? null;
+        $notice = in_array($first, [self::NOTICE_OLDER_DELETED, self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED], true)
+            ? self::NOTICE_OLDER_AND_INSTRUCTIONS_DELETED
+            : self::NOTICE_INSTRUCTIONS_DELETED;
+        $replaced  = self::isDeletionLine($messages[0]) ? 1 : 0;
+        $createdAt = $messages[0]['createdAt'] ?? null;
+        // The time of the message it stands at: the line is no new one.
+        $line = self::deletionLine($notice, $days, is_string($createdAt) ? $createdAt : date(DateTimeInterface::ATOM, $this->crdate));
+        $this->setMessages([$line, ...array_slice($messages, $replaced)]);
+        $this->moveRecords($replaced);
+
+        return true;
+    }
+
+    /**
+     * Whether a message is the line in place of deleted messages and
+     * instructions.
+     *
+     * @param array<string, mixed> $message
+     */
+    public static function isDeletionLine(array $message): bool
+    {
+        return is_string($message['notice'] ?? null) && isset(self::DELETION_LINES[$message['notice']]);
+    }
+
+    /**
+     * @param key-of<self::DELETION_LINES> $notice
+     *
+     * @return array<string, mixed>
+     */
+    private static function deletionLine(string $notice, int $days, string $createdAt): array
+    {
+        return [
+            'role'       => MessageRole::Assistant->value,
+            'content'    => sprintf(self::DELETION_LINES[$notice], $days),
+            'createdAt'  => $createdAt,
+            'notice'     => $notice,
+            'noticeArgs' => [(string) $days],
+        ];
+    }
+
+    /**
+     * End a step that waits for a decision, an answer or a remote agent, and say so.
+     *
+     * @return bool false when none waits
+     */
+    public function cancelOpenStep(): bool
+    {
+        if (!in_array($this->getStatus(), [ConversationStatus::AwaitingApproval, ConversationStatus::AwaitingInput, ConversationStatus::AwaitingDependency], true)) {
+            return false;
+        }
+
+        $this->appendMessage(MessageRole::Assistant, '[The open step was cancelled, because texts it rests on were deleted.]', self::NOTICE_STEP_CANCELLED);
         $this->clearApprovalDecision();
         $this->approvalRunUuid = '';
         $this->status          = ConversationStatus::Idle->value;
         $this->setErrorMessage('');
+
+        return true;
     }
 
     /** One line stands where the first $deleted messages stood. */

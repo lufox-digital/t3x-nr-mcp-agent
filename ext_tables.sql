@@ -13,6 +13,7 @@ CREATE TABLE tx_nrmcpagent_conversation (
     status varchar(20) DEFAULT 'idle' NOT NULL,
     current_request_id varchar(64) DEFAULT '' NOT NULL,
     system_prompt text,
+    system_prompt_at int(11) unsigned DEFAULT 0 NOT NULL,
     view_context varchar(255) DEFAULT '' NOT NULL,
     skill_identifier varchar(100) DEFAULT '' NOT NULL,
     skill_uid int(11) unsigned DEFAULT 0 NOT NULL,
