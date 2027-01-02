@@ -9,11 +9,14 @@
 ADR-035: The chat links to the page a change is shown on
 ========================================================
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Date:** 2026-11-24
 
 **Amends:** :ref:`adr-034` (one more link per record, and one on the card).
+
+**Amended by:** :ref:`adr-036` — the card also links to the page with the
+proposed change, where nr-llm stored it.
 
 Context
 =======

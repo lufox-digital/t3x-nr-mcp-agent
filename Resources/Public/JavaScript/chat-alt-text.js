@@ -3,6 +3,7 @@
 
 import {html, css, nothing} from 'lit';
 import {lll} from '@typo3/core/lit-helper.js';
+import {renderCallProposal} from '@netresearch/nr-mcp-agent/chat-changes.js';
 import {format} from '@netresearch/nr-mcp-agent/text-format.js';
 
 /**
@@ -315,6 +316,7 @@ export function renderAltTextCard(chat, pending) {
         return html`
             <div class="alt-text-proposal">
                 ${lines.map((line) => html`<p class="alt-text-proposal-text">${line}</p>`)}
+                ${(pending.calls ?? []).map(renderCallProposal)}
                 ${blocked ? html`<p class="alt-text-note">${lll(approveBlockedLabel(pending.approveBlocked))}</p>` : nothing}
                 <div class="alt-text-answers" role="group" aria-label="${lll('altText.answers')}">
                     ${blocked ? nothing : html`<button type="button" class="btn btn-sm btn-answer btn-primary" ?disabled=${busy}
@@ -333,6 +335,7 @@ export function renderAltTextCard(chat, pending) {
         <div class="alt-text-proposal">
             <p class="alt-text-proposal-text"><strong>${lll('altText.proposal')}</strong> ${pending.altText?.proposal ?? ''}</p>
             ${pending.calls?.[0]?.workspace ? html`<p class="alt-text-workspace">${pending.calls[0].workspace}</p>` : nothing}
+            ${(pending.calls ?? []).map(renderCallProposal)}
             ${blocked ? html`<p class="alt-text-note">${lll(approveBlockedLabel(pending.approveBlocked))}</p>` : nothing}
             <div class="alt-text-answers" role="group" aria-label="${lll('altText.answers')}">
                 ${blocked ? nothing : html`<button type="button" class="btn btn-sm btn-answer btn-primary" ?disabled=${busy}

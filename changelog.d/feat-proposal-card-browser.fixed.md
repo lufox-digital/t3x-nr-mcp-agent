@@ -1,0 +1,1 @@
+- A long word in an approval card is broken at the edge of the card. In a narrow panel it was cut off before, for example in the title of a page.

@@ -51,4 +51,5 @@ consequences of each decision.
     ADR-033-the-sites-configuration-runs-the-chat
     ADR-034-the-chat-lists-what-an-assignment-changed
     ADR-035-the-chat-links-to-the-page-of-a-change
+    ADR-036-the-card-links-to-the-proposed-change-on-its-page
     ADR-037-what-the-site-wide-checks-count

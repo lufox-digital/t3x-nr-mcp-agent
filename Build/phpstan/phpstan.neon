@@ -35,6 +35,17 @@ parameters:
           message: '#^Call to function method_exists\(\) with Netresearch\\NrLlm\\Domain\\Model\\Skill and ''getPageNeed'' will always evaluate to true\.$#'
           path: ../../Classes/Service/NrLlmSkillCatalogue.php
           reportUnmatched: false
+        # The same for AgentRunRequest::$storesProposal (nr-llm ADR-327,
+        # ADR-036): property_exists() guards both uses. Against an nr-llm that
+        # has it there is nothing to ignore.
+        - identifier: argument.unknown
+          message: '#^Unknown parameter \$storesProposal in call to Netresearch\\NrLlm\\Service\\Agent\\AgentRunRequest constructor\.$#'
+          path: ../../Classes/Service/ChatService.php
+          reportUnmatched: false
+        - identifier: property.notFound
+          message: '#^Access to an undefined property Netresearch\\NrLlm\\Service\\Agent\\AgentRunRequest\:\:\$storesProposal\.$#'
+          path: ../../Classes/Service/NrLlmSkillInvocation.php
+          reportUnmatched: false
 
 services:
     -

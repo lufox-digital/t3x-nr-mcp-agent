@@ -1,0 +1,17 @@
+"sys_workspace"
+,"uid","pid","title","publish_access"
+,1,0,"Proposals",1
+"pages"
+,"uid","pid","title","slug","doktype","perms_userid","perms_user","perms_everybody"
+,1,0,"Root","/",1,1,31,31
+,2,1,"Second","/second",1,1,31,31
+"tt_content"
+,"uid","pid","CType","header","sorting"
+,30,2,"text","Old 30",30
+,33,2,"text","Old 33",33
+"tx_nrllm_provider"
+,"uid","pid","identifier","name","adapter_type","is_active"
+,1,0,"local","Local","ollama",1
+"tx_nrllm_tool_state"
+,"uid","pid","tool_name","enabled"
+,1,0,"update_content_element",1

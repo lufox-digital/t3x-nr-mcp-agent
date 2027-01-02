@@ -13,7 +13,7 @@
  */
 
 import {describe, test, expect, beforeEach, jest} from '@jest/globals';
-import {changeBadges, openInContentFrame} from '../../Resources/Public/JavaScript/chat-changes.js';
+import {changeBadges, chatChangesStyles, openInContentFrame} from '../../Resources/Public/JavaScript/chat-changes.js';
 
 const SURFACES = [
     {name: 'chat-app (full page)', module: '../../Resources/Public/JavaScript/chat-app.js', tag: 'nr-chat-app', open: false},
@@ -284,6 +284,56 @@ describe.each(SURFACES)('the preview links, $name', ({module, tag, open}) => {
 
         const without = await render(module, tag, open, {available: false, pending: card([{...WAITING, previewUrl: ''}], {answers})});
         expect(without.shadowRoot.querySelector('.call-page')).toBeNull();
+    });
+});
+
+const PROPOSAL_LINK = {
+    address: 'https://example.com/seite?tx_nrllm_proposal=run-1',
+    linkText: 'Vorschau von „Home“ mit der vorgeschlagenen Änderung öffnen (öffnet ein neues Fenster)',
+    notices: ['Erster Hinweis.', 'Zweiter Hinweis.'],
+};
+
+// jsdom lays nothing out: a page title with a long word would run out of the
+// narrow panel and be cut off there.
+// The frame holds every form of the card, the alt text and the process too.
+test('a long word in the card is broken at its edge', () => {
+    expect(chatChangesStyles.cssText).toMatch(/\.approval-frame \{ overflow-wrap: anywhere; \}/);
+});
+
+describe.each(SURFACES)('the stored proposal, $name', ({module, tag, open}) => {
+    beforeEach(() => {
+        document.body.replaceChildren();
+    });
+
+    describe.each([['plain', '.approval-card'], ['process', '.proposal-card'], ['altText', '.alt-text-proposal'], ['altTextDecorative', '.alt-text-proposal']])('on the %s card', (answers, selector) => {
+        const extra = {answers, altText: {kind: 'proposal', proposal: 'Ein Bild'}};
+
+        test('has a link to its preview in a new window, and every notice', async () => {
+            const el = await render(module, tag, open, {available: false, pending: card([{...WAITING, proposal: PROPOSAL_LINK}], extra)});
+
+            const block = el.shadowRoot.querySelectorAll(`${selector} .call-proposal`);
+            expect([...block].map((p) => p.textContent.trim())).toEqual([...PROPOSAL_LINK.notices, PROPOSAL_LINK.linkText]);
+            const link = el.shadowRoot.querySelector(`${selector} .call-proposal a`);
+            expect(link.getAttribute('href')).toBe(PROPOSAL_LINK.address);
+            expect(link.target).toBe('_blank');
+            expect(link.rel).toBe('noopener noreferrer');
+            // Secondary: only the answers are buttons.
+            expect(link.classList.contains('btn')).toBe(false);
+        });
+
+        test('says why there is no preview, and offers no link then', async () => {
+            const el = await render(module, tag, open, {available: false, pending: card([{...WAITING, proposal: {address: '', linkText: '', notices: ['Keine Vorschau.']}}], extra)});
+
+            expect(el.shadowRoot.querySelector(`${selector} .call-proposal`).textContent).toBe('Keine Vorschau.');
+            expect(el.shadowRoot.querySelector(`${selector} .call-proposal a`)).toBeNull();
+        });
+
+        test('is absent where nobody asked for one', async () => {
+            const el = await render(module, tag, open, {available: false, pending: card([WAITING], extra)});
+
+            expect(el.shadowRoot.querySelector(selector)).not.toBeNull();
+            expect(el.shadowRoot.querySelector('.call-proposal')).toBeNull();
+        });
     });
 });
 

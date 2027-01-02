@@ -54,8 +54,9 @@ export const chatChangesStyles = css`
     .changes-note { margin: 8px 0 0; font-size: 0.9em; color: var(--nr-chat-text-variant, inherit); }
     .changes-note[data-tone="warning"] { color: var(--nr-chat-warning-text, #8a5300); }
     .call-refused { margin: 0 0 4px; }
-    .call-page { margin: 4px 0 0; }
-    .call-page a { color: var(--nr-chat-link, #0078d4); }
+    .approval-frame { overflow-wrap: anywhere; }
+    .call-page, .call-proposal { margin: 4px 0 0; }
+    .call-page a, .call-proposal a { color: var(--nr-chat-link, #0078d4); }
     .approval-note { margin: 8px 0 0; font-size: 0.9em; color: var(--nr-chat-info-text, inherit); }
 `;
 
@@ -264,6 +265,23 @@ export function renderCallPage(call) {
     return call.previewUrl
         ? html`<p class="call-page"><a href=${call.previewUrl} target="_blank" rel="noopener noreferrer">${lll('chat.approvalPage')}</a></p>`
         : nothing;
+}
+
+/**
+ * What nr-llm says about the preview of the proposed change on its page
+ * (ADR-036): the notices, complete sentences in the reader's language, and the
+ * link where the reader may open it now. Its text says that it opens a new
+ * window.
+ *
+ * @param {{proposal?: {address: string, linkText: string, notices: string[]}}} call
+ */
+export function renderCallProposal(call) {
+    const {address = '', linkText = '', notices = []} = call.proposal ?? {};
+
+    return html`
+        ${notices.map((notice) => html`<p class="call-proposal">${notice}</p>`)}
+        ${address ? html`<p class="call-proposal"><a href=${address} target="_blank" rel="noopener noreferrer">${linkText}</a></p>` : nothing}
+    `;
 }
 
 /**

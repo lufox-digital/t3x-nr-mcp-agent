@@ -117,6 +117,49 @@ final class ApprovalCallPresenterTest extends TestCase
         self::assertFalse($presented[0]['actionLabelFromPreview']);
     }
 
+    /**
+     * What nr-llm says about the preview on the page (nr-llm ADR-327) reaches
+     * the card as it is.
+     */
+    #[Test]
+    public function theLinkToTheStoredProposalAndItsNoticesReachTheCard(): void
+    {
+        if (!property_exists(PendingCallView::class, 'proposalAddress')) {
+            self::markTestSkipped('The installed nr-llm has no preview of a proposal (nr-llm ADR-327).');
+        }
+
+        $proposal = ['proposalAddress' => 'https://example.com/seite?tx_nrllm_proposal=run', 'proposalLinkText' => 'Vorschau öffnen', 'proposalNotices' => ['Bitte erneut prüfen.']];
+        $call     = new PendingCallView(...['name' => 'update_page_metadata', 'argumentsJson' => '{}', 'toolStillRegistered' => true, 'previewLines' => self::PREVIEW] + $proposal);
+
+        self::assertSame(
+            ['address' => 'https://example.com/seite?tx_nrllm_proposal=run', 'linkText' => 'Vorschau öffnen', 'notices' => ['Bitte erneut prüfen.']],
+            $this->presenter()->present([$call], $this->german(), $this->german())[0]['proposal'],
+        );
+    }
+
+    /** nr-llm gives the reason that holds for the whole run to each of its calls. */
+    #[Test]
+    public function aNoticeThatSeveralCallsShareStandsOnce(): void
+    {
+        if (!property_exists(PendingCallView::class, 'proposalNotices')) {
+            self::markTestSkipped('The installed nr-llm has no preview of a proposal (nr-llm ADR-327).');
+        }
+
+        $call  = static fn (string ...$notices): PendingCallView => new PendingCallView(...['name' => 'update_page_metadata', 'argumentsJson' => '{}', 'toolStillRegistered' => true, 'previewLines' => self::PREVIEW, 'proposalNotices' => $notices]);
+        $cards = $this->presenter()->present([$call('Mehrere Änderungen.'), $call('Mehrere Änderungen.', 'Nur hier.')], $this->german(), $this->german());
+
+        self::assertSame([['Mehrere Änderungen.'], ['Nur hier.']], array_column(array_column($cards, 'proposal'), 'notices'));
+    }
+
+    /** Also with an nr-llm that knows no preview of a proposal. */
+    #[Test]
+    public function aCallWithoutAStoredProposalSaysNothingAboutIt(): void
+    {
+        $call = new PendingCallView('update_page_metadata', '{}', true, self::PREVIEW);
+
+        self::assertSame(['address' => '', 'linkText' => '', 'notices' => []], $this->presenter()->present([$call], $this->german(), $this->german())[0]['proposal']);
+    }
+
     #[Test]
     public function aDeclaredActionNamesACallWithoutPreview(): void
     {
