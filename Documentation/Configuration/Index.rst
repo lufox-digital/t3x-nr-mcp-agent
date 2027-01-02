@@ -302,8 +302,10 @@ User interface
 
     Auto-archiving runs via the ``ai-chat:cleanup``
     command, which also deletes archived conversations.
-    With ``0``, it deletes only those that were archived
-    by hand. See :ref:`scheduled-cleanup`.
+    ``0`` stops only the automatic archiving: the command
+    still deletes what is archived or marked as deleted.
+    ``--delete-after-days=0`` stops the deletion. See
+    :ref:`scheduled-cleanup`.
 
 File attachments
 ================

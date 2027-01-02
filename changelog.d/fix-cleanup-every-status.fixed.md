@@ -1,2 +1,2 @@
-- Delete failed and waiting chats after the same time as the others.
+- Delete failed and waiting chats after the same time as the others. After this update, `ai-chat:cleanup` also deletes failed and waiting chats that have not changed for the configured time.
 - Pinned chats are deleted after the same time as the others. The manual said otherwise and is corrected.
