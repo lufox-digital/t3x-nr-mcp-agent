@@ -1,0 +1,1 @@
+- Delete failed and waiting chats after the same time as the others.

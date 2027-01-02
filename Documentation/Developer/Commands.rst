@@ -109,8 +109,13 @@ run periodically (e.g. daily via cron).
 **Options:**
 
 ``--delete-after-days`` *(optional, default: 90)*
-    Hard-delete archived conversations older than this
-    many days.
+    Hard-delete archived conversations that have not
+    changed for this many days. The days count from the
+    last change of the conversation, not from the day it
+    was archived: with 30 days for ``autoArchiveDays``
+    and 90 days here, a conversation is deleted 90 days
+    after its last change. Archiving by hand is a change,
+    automatic archiving is not. ``0`` deletes nothing.
 
 **Actions performed:**
 
@@ -120,14 +125,25 @@ run periodically (e.g. daily via cron).
     set to ``failed`` with a timeout error message.
 
 2.  **Auto-archive inactive conversations** --
-    Conversations in ``idle`` status that have been
-    inactive longer than the configured
-    ``autoArchiveDays`` are archived.
+    Conversations that have not changed for longer than
+    the configured ``autoArchiveDays`` are archived,
+    whatever their status: also those that failed or
+    wait for an approval, an answer or a remote agent.
+    The run that such a conversation waits for stays
+    open in nr-llm.
 
 3.  **Delete old archived conversations** --
-    Archived conversations older than
+    Archived conversations that have not changed for
     ``--delete-after-days`` are hard-deleted from the
-    database.
+    database, with their messages and a proposal that
+    still waits. So are conversations marked as deleted,
+    archived or not; they are part of the same count.
+
+    Before that, the runs the conversation knows are
+    cancelled in nr-llm unless they have ended, so that a
+    proposal of a deleted conversation cannot be approved
+    in nr-llm's AI Tasks module. A conversation whose run
+    could not be cancelled stays until the next clean-up.
 
 **Output example:**
 
