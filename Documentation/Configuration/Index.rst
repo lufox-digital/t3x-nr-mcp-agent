@@ -714,3 +714,35 @@ there indefinitely:
 
 The days of ``--delete-after-days`` count from the last
 change of a conversation, not from the day it was archived.
+
+..  _delete-old-messages:
+
+Delete each message after its own age
+-------------------------------------
+
+``--delete-after-days`` deletes whole conversations. In a conversation that
+stays in use, a message can be much older. When each text has to go after a
+fixed time, add ``--delete-messages-after-days``:
+
+..  code-block:: bash
+
+    0 3 * * * /var/www/html/vendor/bin/typo3 ai-chat:cleanup \
+        --delete-after-days=30 --delete-messages-after-days=30
+
+-   The next run of the command deletes the message, so with a daily run it
+    goes up to one day later.
+-   A line at the start of the chat says that older messages were deleted. The
+    assistant does not know them any more.
+-   A title that was the text of a deleted message is taken from the first
+    message that stays.
+-   nr-llm keeps the messages of a run that waits for an approval, an answer or
+    a remote agent. When one of them is deleted, the run is cancelled, and a
+    line in the chat asks to send the request again.
+
+Three things are deleted in other ways:
+
+-   Attached files stay in the folder of :confval:`attachmentFolder`.
+-   The instructions of a conversation go with the conversation.
+-   nr-llm stores no text of a finished run at its default privacy level
+    *Metadata*. At the levels *Redacted* and *Full* it does, until
+    ``nrllm:privacy:purge`` deletes the run.

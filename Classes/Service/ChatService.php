@@ -2545,8 +2545,20 @@ final class ChatService implements ChatApprovalInterface, ChatCapabilitiesInterf
             // assistant message after the answer is not a turn.
             // So is the line with the rule-set hints, which are about the
             // proposal and for the editor who decides on it.
-            if (in_array($msg['notice'] ?? null, [self::NOTICE_PROCESS_DROPPED, self::NOTICE_ROUND_LIMIT, self::NOTICE_BUDGET_LIMIT, self::NOTICE_CONTEXT_LIMIT, self::NOTICE_STEP_OPEN, self::NOTICE_RULE_HINTS], true)) {
+            // And the line about a step that was cancelled with old messages.
+            if (in_array($msg['notice'] ?? null, [self::NOTICE_PROCESS_DROPPED, self::NOTICE_ROUND_LIMIT, self::NOTICE_BUDGET_LIMIT, self::NOTICE_CONTEXT_LIMIT, self::NOTICE_STEP_OPEN, self::NOTICE_RULE_HINTS, Conversation::NOTICE_STEP_CANCELLED], true)) {
                 continue;
+            }
+
+            // The line in place of deleted messages is the reader's as well.
+            // Where an answer follows it, whose question is gone, the model
+            // reads it in the user's place: a transcript starts with the user.
+            if (($msg['notice'] ?? null) === Conversation::NOTICE_OLDER_DELETED) {
+                if (($messages[$index + 1]['role'] ?? null) !== MessageRole::Assistant->value) {
+                    continue;
+                }
+
+                $msg['role'] = MessageRole::User->value;
             }
 
             if (($msg[Conversation::KEY_BESIDE_TOOL_CALL] ?? false) === true && is_string($msg['content'] ?? null)) {

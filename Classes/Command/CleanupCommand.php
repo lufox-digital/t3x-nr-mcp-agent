@@ -17,6 +17,7 @@ use Netresearch\NrLlm\Service\Agent\AgentRuntimeInterface;
 use Netresearch\NrLlm\Service\Tool\AgentRunRepositoryInterface;
 use Netresearch\NrMcpAgent\Configuration\ExtensionConfiguration;
 use Netresearch\NrMcpAgent\Domain\Model\Conversation;
+use Netresearch\NrMcpAgent\Domain\Repository\ConversationRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -52,6 +53,7 @@ final class CleanupCommand extends Command
         private readonly AgentRuntimeInterface $agentRuntime,
         private readonly AgentRunRepositoryInterface $agentRunRepository,
         private readonly LoggerInterface $logger,
+        private readonly ConversationRepository $conversations,
     ) {
         parent::__construct();
     }
@@ -65,6 +67,13 @@ final class CleanupCommand extends Command
             'Delete archived conversations that have not changed for this many days (0 = never)',
             (string) self::DEFAULT_DELETE_AFTER_DAYS,
         );
+        $this->addOption(
+            'delete-messages-after-days',
+            null,
+            InputOption::VALUE_OPTIONAL,
+            'Delete each message that is older than this many days, also in conversations that are still in use (0 = never)',
+            '0',
+        );
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -75,6 +84,8 @@ final class CleanupCommand extends Command
         $timeoutCount = $this->timeoutStuckConversations($output);
         $archiveCount = $this->autoArchiveInactiveConversations($output);
         $deleteCount  = $this->deleteOldArchivedConversations($output, $deleteAfterDays);
+        $messageDays  = $input->getOption('delete-messages-after-days');
+        $messageCount = $this->deleteOldMessages(is_numeric($messageDays) ? (int) $messageDays : 0);
         // Runs even when deleting archived conversations is switched off: a
         // conversation removed any other way must not leave its messages.
         $this->deleteOrphanedMessages();
@@ -85,6 +96,7 @@ final class CleanupCommand extends Command
         $output->writeln(sprintf('  Timed out stuck conversations: %d', $timeoutCount));
         $output->writeln(sprintf('  Auto-archived inactive conversations: %d', $archiveCount));
         $output->writeln(sprintf('  Deleted old archived conversations: %d', $deleteCount));
+        $output->writeln(sprintf('  Deleted old messages: %d', $messageCount));
 
         return Command::SUCCESS;
     }
@@ -224,6 +236,43 @@ final class CleanupCommand extends Command
     }
 
     /**
+     * Delete each message that is older than the given number of days, also in
+     * a conversation that is still in use. A run that has not finished holds
+     * the messages it was started with, so it is ended first. When that is not
+     * certain, the messages stay until the next clean-up.
+     */
+    private function deleteOldMessages(int $days): int
+    {
+        if ($days <= 0) {
+            return 0;
+        }
+
+        $cutoff  = time() - ($days * 86400);
+        $deleted = 0;
+        $lastUid = 0;
+
+        do {
+            $conversations = $this->conversations->findStartedBefore($cutoff, $lastUid, self::DELETE_CHUNK_SIZE);
+            foreach ($conversations as $conversation) {
+                $lastUid = $conversation->getUid();
+                // It names the runs of the turns whose record goes.
+                $asRead = clone $conversation;
+                $count  = $conversation->deleteMessagesBefore($cutoff, $days);
+                if ($count === 0 || !$this->endRunsOf($asRead)) {
+                    continue;
+                }
+
+                $conversation->cancelOpenStep();
+                if ($this->conversations->storeShortened($conversation, $asRead->getStatus())) {
+                    $deleted += $count;
+                }
+            }
+        } while (count($conversations) === self::DELETE_CHUNK_SIZE);
+
+        return $deleted;
+    }
+
+    /**
      * End the runs of a conversation in nr-llm before it is deleted. A run
      * that waits for an approval is offered in nr-llm's AI Tasks module too,
      * and approving it there would carry out a change whose conversation is
@@ -260,7 +309,7 @@ final class CleanupCommand extends Command
             return true;
         }
 
-        $this->logger->warning('An old conversation was not deleted: a run it names may still be open', [
+        $this->logger->warning('Nothing was deleted from an old conversation: a run it names may still be open', [
             'conversation' => $conversation->getUid(),
             'runs'         => $open,
         ]);

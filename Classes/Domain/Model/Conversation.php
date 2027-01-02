@@ -31,6 +31,12 @@ final class Conversation
     /** The notice on the user message that holds an answer to a question (ADR-018). */
     public const NOTICE_INPUT_ANSWER = 'inputAnswer';
 
+    /** The line in place of the messages the clean-up deleted because of their age. */
+    public const NOTICE_OLDER_DELETED = 'olderMessagesDeleted';
+
+    /** The line for a step that waited and was cancelled with them. */
+    public const NOTICE_STEP_CANCELLED = 'openStepCancelled';
+
     /**
      * The key that marks an assistant message the model wrote in the same
      * round as a tool call, before the tool ran.
@@ -1066,6 +1072,115 @@ final class Conversation
 
         $outcomes           = array_values(array_filter($this->getCardOutcomes(), static fn (array $o): bool => $o['after'] < $position));
         $this->cardOutcomes = $outcomes === [] ? '' : json_encode($outcomes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Delete the messages written before $cutoff, and put one line in their
+     * place. They are the start of the transcript: everything up to the last
+     * of them goes. A message without a time was written before the chat noted
+     * one, so it counts as old as the conversation.
+     *
+     * The run records and card outcomes of the deleted turns go too, and the
+     * others keep their turn. A title that was the text of a deleted message
+     * is taken from the first message that stays.
+     *
+     * @return int how many were deleted; 0 leaves the conversation as it is
+     */
+    public function deleteMessagesBefore(int $cutoff, int $days): int
+    {
+        $messages = $this->getDecodedMessages();
+        $start    = ($messages[0]['notice'] ?? null) === self::NOTICE_OLDER_DELETED ? 1 : 0;
+        $end      = $start;
+        $newest   = 0;
+        foreach ($messages as $position => $message) {
+            $written = is_string($message['createdAt'] ?? null) ? strtotime($message['createdAt']) : false;
+            $written = $written === false ? $this->crdate : $written;
+            if ($position >= $start && $written < $cutoff) {
+                $end    = $position + 1;
+                $newest = $written;
+            }
+        }
+
+        if ($end === $start) {
+            return 0;
+        }
+
+        $kept = array_slice($messages, $end);
+        $this->setMessages([[
+            'role'    => MessageRole::Assistant->value,
+            'content' => sprintf('[Older messages of this chat were deleted after %d days.]', $days),
+            // The time of the last deleted message: the line is no new one.
+            'createdAt'  => date(DateTimeInterface::ATOM, $newest),
+            'notice'     => self::NOTICE_OLDER_DELETED,
+            'noticeArgs' => [(string) $days],
+        ], ...$kept]);
+        $this->moveRecords($end);
+        $this->replaceTitleOf(array_slice($messages, $start, $end - $start), $kept);
+
+        if ($kept === [] && $this->status === ConversationStatus::Failed->value) {
+            // Nothing is left to try again, and the error was about it.
+            $this->status = ConversationStatus::Idle->value;
+            $this->setErrorMessage('');
+        }
+
+        return $end - $start;
+    }
+
+    /** End a step that waits for a decision, an answer or a remote agent, and say so. */
+    public function cancelOpenStep(): void
+    {
+        if (!in_array($this->getStatus(), [ConversationStatus::AwaitingApproval, ConversationStatus::AwaitingInput, ConversationStatus::AwaitingDependency], true)) {
+            return;
+        }
+
+        $this->appendMessage(MessageRole::Assistant, '[The open step was cancelled, because messages it rests on were deleted.]', self::NOTICE_STEP_CANCELLED);
+        $this->clearApprovalDecision();
+        $this->approvalRunUuid = '';
+        $this->status          = ConversationStatus::Idle->value;
+        $this->setErrorMessage('');
+    }
+
+    /** One line stands where the first $deleted messages stood. */
+    private function moveRecords(int $deleted): void
+    {
+        $outcomes = [];
+        foreach ($this->getCardOutcomes() as $outcome) {
+            if ($outcome['after'] >= $deleted) {
+                $outcomes[] = ['after' => $outcome['after'] - $deleted + 1] + $outcome;
+            }
+        }
+
+        $gone    = count($this->getCardOutcomes()) - count($outcomes);
+        $records = [];
+        foreach ($this->getRunRecords() as $record) {
+            if ($record['after'] >= $deleted) {
+                $records[] = ['after' => $record['after'] - $deleted + 1, 'cards' => max(0, $record['cards'] - $gone)] + $record;
+            }
+        }
+
+        $this->cardOutcomes = $outcomes === [] ? '' : json_encode($outcomes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->runRecord    = $records === [] ? '' : json_encode($records, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $deleted
+     * @param list<array<string, mixed>> $kept
+     */
+    private function replaceTitleOf(array $deleted, array $kept): void
+    {
+        $titles = [];
+        foreach ([$deleted, $kept] as $part => $messages) {
+            $titles[$part] = [];
+            foreach ($messages as $message) {
+                if (($message['role'] ?? null) === MessageRole::User->value && !isset($message['notice']) && is_string($message['content'] ?? null)) {
+                    $titles[$part][] = mb_substr($message['content'], 0, 255);
+                }
+            }
+        }
+
+        if ($this->titleSource === '' && in_array($this->title, $titles[0], true)) {
+            $this->setTitle($titles[1][0] ?? '');
+        }
     }
 
     /**

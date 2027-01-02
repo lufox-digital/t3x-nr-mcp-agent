@@ -699,6 +699,62 @@ readonly class ConversationRepository
     }
 
     /**
+     * Conversations that can hold a message from before $cutoff, with their
+     * transcript, by uid. Not the ones of a running turn: its worker writes
+     * its own copy of the transcript at the end.
+     *
+     * @return list<Conversation>
+     */
+    public function findStartedBefore(int $cutoff, int $afterUid, int $limit): array
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $qb->getRestrictions()->removeAll();
+        $rows = $qb->select('*')
+            ->from(self::TABLE)
+            ->where(
+                $qb->expr()->lt('crdate', $qb->createNamedParameter($cutoff, Connection::PARAM_INT)),
+                $qb->expr()->gt('uid', $qb->createNamedParameter($afterUid, Connection::PARAM_INT)),
+                $qb->expr()->gt('message_count', $qb->createNamedParameter(0, Connection::PARAM_INT)),
+                $qb->expr()->notIn('status', $qb->createNamedParameter(
+                    [ConversationStatus::Processing->value, ConversationStatus::Locked->value, ConversationStatus::ToolLoop->value],
+                    Connection::PARAM_STR_ARRAY,
+                )),
+            )
+            ->orderBy('uid')
+            ->setMaxResults($limit)
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        return array_map($this->hydrate(...), $rows);
+    }
+
+    /**
+     * Store a conversation whose old messages were deleted. It counts as
+     * unchanged, so its own deletion does not move. Nothing is written when
+     * the row changed since it was read in the state $read.
+     */
+    public function storeShortened(Conversation $conversation, ConversationStatus $read): bool
+    {
+        $conn = $this->connectionPool->getConnectionForTable(self::TABLE);
+        $uid  = $conversation->getUid();
+
+        return $this->transactional($conn, function () use ($conn, $conversation, $read, $uid): bool {
+            // A write that changes nothing takes the lock on every database.
+            $conn->executeStatement('UPDATE ' . self::TABLE . ' SET uid = uid WHERE uid = ?', [$uid]);
+            if ($conn->count('uid', self::TABLE, ['uid' => $uid, 'tstamp' => $conversation->getTstamp(), 'status' => $read->value]) !== 1) {
+                return false;
+            }
+
+            $conn->update(self::TABLE, ['tstamp' => $conversation->getTstamp()] + $this->rowData($conversation), ['uid' => $uid]);
+            $this->writeMessages($conn, $uid, $conversation->getDecodedMessages());
+            $this->writeAutomaticTitle($conn, $conversation);
+            $this->clearLegacyColumn($conn, $uid);
+
+            return true;
+        });
+    }
+
+    /**
      * Atomic Compare-And-Swap: writes the full conversation row only if the
      * current DB status matches $expectedStatus. Prevents race conditions
      * where a worker could claim the row between a status change and the data write.
