@@ -90,6 +90,12 @@
             <trans-unit id="chat.waitCancelled" resname="chat.waitCancelled">
                 <source>The wait for the remote agent was stopped. Nothing more comes from this step.</source>
             </trans-unit>
+            <trans-unit id="chat.olderMessagesDeleted" resname="chat.olderMessagesDeleted">
+                <source>Older messages of this chat were deleted after %s days.</source>
+            </trans-unit>
+            <trans-unit id="chat.openStepCancelled" resname="chat.openStepCancelled">
+                <source>The open step was cancelled, because messages it rests on were deleted. Ask again if you still need it.</source>
+            </trans-unit>
             <trans-unit id="error.notWaitingForAgent" resname="error.notWaitingForAgent">
                 <source>This conversation does not wait for a remote agent.</source>
             </trans-unit>

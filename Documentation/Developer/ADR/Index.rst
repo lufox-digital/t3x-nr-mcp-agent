@@ -52,3 +52,4 @@ consequences of each decision.
     ADR-034-the-chat-lists-what-an-assignment-changed
     ADR-035-the-chat-links-to-the-page-of-a-change
     ADR-037-what-the-site-wide-checks-count
+    ADR-038-each-message-can-go-after-its-own-age

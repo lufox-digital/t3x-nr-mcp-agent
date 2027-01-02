@@ -2373,6 +2373,12 @@ export class ChatCoreController {
         if (msg.notice === 'waitCancelled') {
             return lll('chat.waitCancelled');
         }
+        if (msg.notice === 'olderMessagesDeleted') {
+            return lll('chat.olderMessagesDeleted', Array.isArray(msg.noticeArgs) ? msg.noticeArgs[0] : '');
+        }
+        if (msg.notice === 'openStepCancelled') {
+            return lll('chat.openStepCancelled');
+        }
         if (msg.notice !== 'runFinishedOutside') return null;
         const writes = Array.isArray(msg.noticeArgs) ? msg.noticeArgs : [];
         return writes.length > 0

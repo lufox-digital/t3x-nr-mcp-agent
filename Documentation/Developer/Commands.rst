@@ -104,7 +104,8 @@ run periodically (e.g. daily via cron).
 ..  code-block:: bash
 
     vendor/bin/typo3 ai-chat:cleanup \
-        [--delete-after-days=90]
+        [--delete-after-days=90] \
+        [--delete-messages-after-days=0]
 
 **Options:**
 
@@ -116,6 +117,12 @@ run periodically (e.g. daily via cron).
     and 90 days here, a conversation is deleted 90 days
     after its last change. Archiving by hand is a change,
     automatic archiving is not. ``0`` deletes nothing.
+
+``--delete-messages-after-days`` *(optional, default: 0)*
+    Delete each message that is older than this many days,
+    also in a conversation that is still in use. ``0``
+    deletes no single message. See
+    :ref:`delete-old-messages`.
 
 **Actions performed:**
 
@@ -147,6 +154,13 @@ run periodically (e.g. daily via cron).
     read, stays until the next clean-up, and a warning with
     its uid is logged.
 
+4.  **Delete old messages** -- only with
+    ``--delete-messages-after-days``. Each message older
+    than these days is deleted, and a line in the chat says
+    so. The conversation counts as unchanged. A
+    conversation whose turn is running is left for the next
+    clean-up.
+
 **Output example:**
 
 ..  code-block:: text
@@ -159,3 +173,4 @@ run periodically (e.g. daily via cron).
       Timed out stuck conversations: 2
       Auto-archived inactive conversations: 5
       Deleted old archived conversations: 12
+      Deleted old messages: 0
