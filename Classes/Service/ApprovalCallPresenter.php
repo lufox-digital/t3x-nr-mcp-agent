@@ -205,7 +205,7 @@ final readonly class ApprovalCallPresenter
                 // write is about, from nr-llm's structured target, and its
                 // current and proposed values where nr-llm structures them.
                 'affected'   => $affected,
-                'structured' => $structured,
+                'structured' => StructuredPreview::forDisplay($structured),
             ];
         }
 

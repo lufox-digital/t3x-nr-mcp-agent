@@ -1,1 +1,2 @@
 - The approval card in the chat shows the complete proposed values under their fields: for changed records, for new pages, content elements and child records, and for the texts of files. A long text stands in a box that scrolls, also with the keyboard. Short values for which the preview has no line left stand in the list "Further new values".
+- The card of a guided tour and the card with a proposed alternative text spell out invisible characters like the normal card. The card of a guided tour also shows the preview when its values leave out a field.
