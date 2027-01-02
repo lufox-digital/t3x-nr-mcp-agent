@@ -101,6 +101,19 @@ describe.each(SURFACES)('$name proposal', ({module: modulePath, tag, open}) => {
         expect(block.textContent).not.toContain('chat.proposalCurrent');
     });
 
+    test('values that leave out a field the change names stand above the lines', async () => {
+        const structured = [{field: 'title', label: 'Titel', current: 'Alt', proposed: 'Neu', measure: null}];
+        const card = (fields) => ({...PROPOSAL, calls: [{...CALL, structured, fullTexts: [{label: 'Beschreibung', text: 'Der ganze Text'}], affected: {...CALL.affected, fields, fieldLabels: fields}}]});
+
+        const partial = await render(modulePath, tag, open, card(['title', 'description']));
+        expect([...partial.shadowRoot.querySelectorAll('.proposal .approval-preview li')].map((li) => li.textContent)).toEqual(CALL.previewLines);
+        expect(partial.shadowRoot.querySelector('.proposal .approval-text-value').textContent).toBe('Der ganze Text');
+
+        const whole = await render(modulePath, tag, open, card(['title']));
+        expect(whole.shadowRoot.querySelectorAll('.proposal .approval-preview li')).toHaveLength(0);
+        expect(whole.shadowRoot.querySelector('.proposal .approval-text-value')).toBeNull();
+    });
+
     test('without a target there is nothing to call "Betroffen", only the lines', async () => {
         const el = await render(modulePath, tag, open, {...PROPOSAL, calls: [{...CALL, affected: null}]});
 

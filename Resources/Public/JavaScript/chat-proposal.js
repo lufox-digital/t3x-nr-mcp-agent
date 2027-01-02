@@ -18,7 +18,8 @@ import {lll} from '@typo3/core/lit-helper.js';
  *
  * The values are raw: stored rich text carries its HTML and the proposed
  * value is model-chosen text. They are only ever bound as text, so markup in
- * them is shown, never interpreted.
+ * them is shown, never interpreted. The server has spelled out the characters
+ * a reader cannot see (VisibleText).
  */
 
 export const chatProposalStyles = css`
@@ -145,6 +146,9 @@ function renderStructured(call) {
  */
 export function renderProposal(call, renderLines) {
     const affected = affectedText(call.affected);
+    // nr-llm leaves a field out of the values when the reader may not set it;
+    // its line names it all the same.
+    const complete = call.structured && (call.affected?.fields ?? []).every((field) => call.structured.some((entry) => entry.field === field));
 
     return html`
         <div class="proposal">
@@ -157,7 +161,7 @@ export function renderProposal(call, renderLines) {
             ` : nothing}
             ${call.structured && call.workspace ? html`<p class="proposal-workspace">${call.workspace}</p>` : nothing}
             ${call.structured && call.language ? html`<p class="proposal-workspace">${lll('chat.approvalLanguage', call.language.label)}</p>` : nothing}
-            ${call.structured ? nothing : renderLines(call)}
+            ${complete ? nothing : renderLines(call)}
         </div>
     `;
 }

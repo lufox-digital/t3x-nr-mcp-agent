@@ -23,8 +23,8 @@ use Netresearch\NrLlm\Service\Agent\Inbox\PendingCallView;
  * parsed from those lines.
  *
  * The values are raw: a rich-text field carries its stored HTML, and the
- * proposed value is model-chosen text. They pass through here unchanged and
- * the chat renders them as text only.
+ * proposed value is model-chosen text. The chat renders them as text only, and
+ * {@see self::forDisplay()} spells out the characters a reader cannot see.
  *
  * @phpstan-type Entry array{field: string, label: string, current: string|null, proposed: string, measure: array{count: int, min: int|null, max: int|null}|null}
  */
@@ -72,6 +72,23 @@ final class StructuredPreview
         }
 
         return $fields;
+    }
+
+    /**
+     * The entries as the card shows them: the stored and the proposed value
+     * with every character a reader cannot see spelled out.
+     *
+     * @param list<Entry>|null $entries
+     *
+     * @return list<Entry>|null
+     */
+    public static function forDisplay(?array $entries): ?array
+    {
+        return $entries === null ? null : array_map(static fn (array $entry): array => [
+            ...$entry,
+            'current'  => $entry['current'] === null ? null : VisibleText::of($entry['current']),
+            'proposed' => VisibleText::of($entry['proposed']),
+        ], $entries);
     }
 
     /**

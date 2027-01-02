@@ -670,6 +670,19 @@ final class AltTextFlowTest extends FunctionalTestCase
         self::assertNotSame('altTextMarkNotPermitted', $clearing['approveBlocked']);
     }
 
+    /** The card shows the proposed text itself, so it spells out what a reader cannot see. */
+    #[Test]
+    public function theProposalCardSpellsOutCharactersNobodySees(): void
+    {
+        $this->loginAs(self::EDITOR);
+        $conversation = $this->settle($this->start(1), ConversationStatus::AwaitingApproval);
+        $proposal     = "Ein Hund\u{202E}\r\nauf der\u{200B} Wiese";
+
+        $card = $this->pendingCard($conversation, $this->waiting('set_file_reference_alternative_text', ['reference' => 1, 'alternative' => $proposal], ['Bild: „team.jpg“']));
+
+        self::assertSame(['kind' => 'proposal', 'proposal' => 'Ein Hund\u{202E}' . "\n" . 'auf der\u{200B} Wiese'], $card['altText']);
+    }
+
     /**
      * In a draft workspace the proposal card does not show nr-llm's preview
      * lines. It carries the workspace as the chat's own sentence, built from

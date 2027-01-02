@@ -127,6 +127,8 @@ export const chatAltTextStyles = css`
     .alt-text-proposal-text {
         margin: 0;
         font-size: 13px;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
     }
     .alt-text-answers {
         display: flex;

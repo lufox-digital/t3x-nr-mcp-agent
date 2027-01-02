@@ -322,7 +322,7 @@ final class ApprovalProposalTest extends TestCase
 
     /**
      * Against nr-llm's own view (PR 1036): the presenter passes on what
-     * `structuredPreviewArray()` returns, labels and raw values included.
+     * `structuredPreviewArray()` returns, labels and markup included.
      */
     #[Test]
     public function thePresenterPassesOnNrLlmsStructuredPreview(): void
@@ -335,6 +335,31 @@ final class ApprovalProposalTest extends TestCase
             [['field' => 'description', 'label' => 'Beschreibung', 'current' => null, 'proposed' => '<script>alert(1)</script>', 'measure' => ['count' => 25, 'min' => 140, 'max' => 160]]],
             $this->present($call)['structured'],
         );
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function charactersNobodySees(): iterable
+    {
+        yield 'an invisible character' => ["Eins\u{200B}Zwei", 'Eins\u{200B}Zwei'];
+        yield 'a character that changes the writing direction' => ["Eins\u{202E}Zwei", 'Eins\u{202E}Zwei'];
+    }
+
+    /** In the current and in the proposed value, as on the normal card; line breaks stay line breaks. */
+    #[Test]
+    #[DataProvider('charactersNobodySees')]
+    public function theCardSpellsOutCharactersNobodySees(string $text, string $expected): void
+    {
+        $call = new PendingCallView('update_page_metadata', '{}', true, ['x'], structuredPreview: [
+            new FieldProposal('description', 'Beschreibung', $text . "\r\nalt", $text . "\r\nneu", new FieldMeasure(13, 1, 20)),
+            new FieldProposal('title', 'Titel', null, 'Neu'),
+        ]);
+        $structured = $this->present($call)['structured'];
+
+        self::assertSame([$expected . "\nalt", null], array_column($structured, 'current'));
+        self::assertSame([$expected . "\nneu", 'Neu'], array_column($structured, 'proposed'));
+        self::assertSame(['count' => 13, 'min' => 1, 'max' => 20], $structured[0]['measure'], 'the length is the one nr-llm measured');
     }
 
     /** A failed preview has no structure to show, whatever nr-llm carries. */

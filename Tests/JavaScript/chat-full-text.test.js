@@ -19,6 +19,7 @@ const SURFACES = [
 ];
 
 const LONG = `<p>First paragraph with <strong>markup</strong>.</p>\n<script>window.hacked = true</script>\n${'word '.repeat(600)}the last word`;
+const LENGTH = [...LONG].length;
 const CUT = `Text: changed from character 1 on, currently (nothing), proposed “${LONG.slice(0, 120)}…”`;
 
 function call(overrides = {}) {
@@ -78,6 +79,7 @@ describe.each(SURFACES)('the whole new text, $name', (surface) => {
             'chat.approvalFullText': sourceOf('chat.approvalFullText'),
             'chat.approvalFurtherText': sourceOf('chat.approvalFurtherText'),
             'chat.approvalFurtherValues': sourceOf('chat.approvalFurtherValues'),
+            'chat.approvalTextLength': sourceOf('chat.approvalTextLength'),
             'chat.proposalEmpty': sourceOf('chat.proposalEmpty'),
         }};
     });
@@ -134,8 +136,8 @@ describe.each(SURFACES)('the whole new text, $name', (surface) => {
 
         expect(boxes(el).map((box) => box.tabIndex)).toEqual([0, 0]);
         expect(boxes(el).map((box) => box.getAttribute('role'))).toEqual(['group', 'group']);
-        expect(boxes(el).map((box) => box.getAttribute('aria-label'))).toEqual(['New text: Title', 'New text: Description']);
-        expect([...el.shadowRoot.querySelectorAll('.approval-text-label')].map((p) => p.textContent)).toEqual(['New text: Title', 'New text: Description']);
+        expect(boxes(el).map((box) => box.getAttribute('aria-label'))).toEqual([`New text: Title (characters: ${LENGTH})`, `New text: Description (characters: ${LENGTH})`]);
+        expect([...el.shadowRoot.querySelectorAll('.approval-text-label')].map((p) => p.textContent)).toEqual([`New text: Title (characters: ${LENGTH})`, `New text: Description (characters: ${LENGTH})`]);
     });
 
     test.each([true, false])('a text whose field is not known has the same box under a neutral name (administrator: %s)', async (administrator) => {
@@ -146,21 +148,31 @@ describe.each(SURFACES)('the whole new text, $name', (surface) => {
 
         expect(boxes(el).map((box) => box.textContent)).toEqual(['one', LONG]);
         expect(boxes(el).map((box) => box.tabIndex)).toEqual([0, 0]);
-        expect(boxes(el).map((box) => box.getAttribute('aria-label'))).toEqual(['New text: Title', 'New text: further text']);
-        expect([...el.shadowRoot.querySelectorAll('.approval-text-label')].map((p) => p.textContent)).toEqual(['New text: Title', 'New text: further text']);
+        expect(boxes(el).map((box) => box.getAttribute('aria-label'))).toEqual(['New text: Title (characters: 3)', `New text: further text (characters: ${LENGTH})`]);
+        expect([...el.shadowRoot.querySelectorAll('.approval-text-label')].map((p) => p.textContent)).toEqual(['New text: Title (characters: 3)', `New text: further text (characters: ${LENGTH})`]);
     });
 
     test('several texts whose field is not known are numbered, so their names differ', async () => {
         const el = await render(surface, [call({fullTexts: [{label: '', text: 'one'}, {label: 'Title', text: 'two'}, {label: '', text: 'three'}]})]);
 
-        expect(boxes(el).map((box) => box.getAttribute('aria-label'))).toEqual(['New text: further text 1', 'New text: Title', 'New text: further text 2']);
+        expect(boxes(el).map((box) => box.getAttribute('aria-label'))).toEqual([
+            'New text: further text 1 (characters: 3)', 'New text: Title (characters: 3)', 'New text: further text 2 (characters: 5)',
+        ]);
+    });
+
+    // Where the system hides scroll bars, nothing else says that a text goes on below the edge of its box.
+    test('the name of a box says how many characters its text has, as a reader counts them', async () => {
+        const text = `Yes${'\n'.repeat(40)}😀`;
+        const el = await render(surface, [call({fullTexts: [{label: 'Title', text}]})]);
+
+        expect(el.shadowRoot.querySelector('.approval-text-label').textContent).toBe('New text: Title (characters: 44)');
     });
 
     test('the values without a line stand in one box after the texts', async () => {
         const furtherValues = [{label: 'Items 16 / Rank', text: '3'}, {label: 'Items 16 / Answer', text: ''}, {label: 'Layout', text: '<b>2</b>'}];
         const el = await render(surface, [call({fullTexts: [{label: 'Title', text: 'one'}], furtherValues})]);
 
-        expect(boxes(el).map((box) => box.getAttribute('aria-label'))).toEqual(['New text: Title', 'Further new values']);
+        expect(boxes(el).map((box) => box.getAttribute('aria-label'))).toEqual(['New text: Title (characters: 3)', 'Further new values (3)']);
         expect(boxes(el)[1].textContent).toBe(`Items 16 / Rank: 3\nItems 16 / Answer: ${sourceOf('chat.proposalEmpty')}\nLayout: <b>2</b>`);
         expect(boxes(el)[1].tabIndex).toBe(0);
     });

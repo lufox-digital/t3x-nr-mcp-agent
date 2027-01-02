@@ -241,11 +241,12 @@ the backend and send the request again.
 The preview has at most 20 lines and shows at most 120 characters of a value,
 and for a change to a longer one only the part that changes. Where the line of
 a field does not hold its whole new text, the card shows the text below the
-preview under **New text:** and the name of the field, for existing records as
-well as for new pages, content elements and child records, and for each step of
-a card with several.
-When the preview has no line left for a short value, such as a number, a date or
-a choice, the value stands in the list **Further new values** at the end.
+preview under **New text:**, the name of the field and the number of characters,
+for existing records as well as for new pages, content elements and child
+records, and for each step of a card with several.
+When the preview has no line for a short value, such as a number, a date, a
+choice or an emptied field, the value stands in the list **Further new values**
+at the end. That is also so when the preview of the step failed.
 A long text stands in a box of its own that scrolls; with the keyboard, move to
 the box with :kbd:`Tab` and scroll it with the arrow keys. HTML in the text is
 shown as it is written. Characters that are not visible, such as a no-break

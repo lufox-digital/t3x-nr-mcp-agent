@@ -367,12 +367,12 @@ final class ChatBudgetLimitTest extends TestCase
     {
         $conversation = $this->conversation();
 
-        $this->service($this->failedWith(new RuntimeException('provider down')), BudgetCheckResult::denied(BudgetCheckResult::LIMIT_DAILY_COST, 2.0, 1.0))
+        $this->service($this->failedWith(new RuntimeException('provider down, sent Bearer placeholder-token')), BudgetCheckResult::denied(BudgetCheckResult::LIMIT_DAILY_COST, 2.0, 1.0))
             ->processConversation($conversation);
 
         self::assertSame([], $this->lines($conversation));
         self::assertSame(ConversationStatus::Failed, $conversation->getStatus());
-        self::assertSame('provider down', $conversation->getErrorMessage());
+        self::assertSame('provider down, sent Bearer [REDACTED]', $conversation->getErrorMessage());
     }
 
     /**

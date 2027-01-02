@@ -58,6 +58,7 @@ use Netresearch\NrMcpAgent\Service\SkillInvocationInterface;
 use Netresearch\NrMcpAgent\Service\SkillPageNeed;
 use Netresearch\NrMcpAgent\Service\TourContext;
 use Netresearch\NrMcpAgent\Service\TurnTimingRecorder;
+use Netresearch\NrMcpAgent\Service\VisibleText;
 use Netresearch\NrMcpAgent\Utility\ContinueIntent;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -2204,7 +2205,7 @@ final readonly class ChatApiController
             },
             // The proposed text of a card of a conversation about a missing
             // alt text (ADR-026), which the chat shows as "Vorschlag".
-            'altText' => $altTextCard,
+            'altText' => $altTextCard === null ? null : [...$altTextCard, 'proposal' => VisibleText::of($altTextCard['proposal'])],
             // The tool name, its arguments and the technical line leave the
             // server for administrators only; nothing else in the chat reads them.
             'calls' => $calls,

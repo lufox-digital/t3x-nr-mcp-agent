@@ -8,14 +8,15 @@ import {lll} from '@typo3/core/lit-helper.js';
  * The whole new text of each field an approval card changes, below nr-llm's
  * preview lines, which hold at most 120 characters of a value. The server
  * sends only the texts the lines do not hold (ApprovalFullTexts). The short
- * values the preview has no line left for stand in one box at the end.
+ * values without a line stand in one box at the end.
  *
  * The text is raw model-chosen text. It is only ever bound as text, so markup
  * in it is shown, never interpreted.
  *
  * The box scrolls by itself and is a stop of the tab key, so the keyboard can
  * scroll it. Its height also follows the window: at 200 percent zoom it stays
- * a part of the screen.
+ * a part of the screen. Its name says how much it holds, because a system can
+ * hide the scroll bar.
  */
 
 export const chatFullTextStyles = css`
@@ -60,8 +61,8 @@ export function renderFullTexts(call) {
         const number = further.length > 1 ? ` ${further.indexOf(entry) + 1}` : '';
         const name = lll('chat.approvalFullText', entry.label || `${lll('chat.approvalFurtherText')}${number}`);
 
-        return renderBox(name, entry.text);
+        return renderBox(`${name} (${lll('chat.approvalTextLength', [...entry.text].length)})`, entry.text);
     });
 
-    return values.length > 0 ? [...boxes, renderBox(lll('chat.approvalFurtherValues'), values.join('\n'))] : boxes;
+    return values.length > 0 ? [...boxes, renderBox(`${lll('chat.approvalFurtherValues')} (${values.length})`, values.join('\n'))] : boxes;
 }
