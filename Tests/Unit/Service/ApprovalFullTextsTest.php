@@ -397,7 +397,60 @@ final class ApprovalFullTextsTest extends TestCase
             ['label' => 'Einträge 2 / Antwort', 'text' => ''],
             ['label' => 'Einträge 2 / Rang', 'text' => '2'],
         ], $presented['furtherValues']);
-        self::assertSame([], $this->present($this->call('create_content_element_draft', ['fields' => ['header_layout' => '2']], array_slice($lines, 0, 20)))['furtherValues']);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function previewsWithoutTheseFields(): iterable
+    {
+        yield 'a preview that failed' => [[]];
+        yield 'a preview that names other fields only' => [['Inhaltselement ändern', 'Untertitel: aktuell „Alt“, Vorschlag „Neu“']];
+    }
+
+    /**
+     * Somebody who decides every approval can approve such a call.
+     *
+     * @param list<string> $lines
+     */
+    #[Test]
+    #[DataProvider('previewsWithoutTheseFields')]
+    public function aValueNoLineHoldsStandsInTheListAlsoWithoutAFullPreview(array $lines): void
+    {
+        $GLOBALS['TCA']['tt_content']['columns'] += [
+            'hidden'      => ['label' => 'Verborgen', 'config' => ['type' => 'check']],
+            'l18n_parent' => ['label' => 'Übersetzung von', 'config' => ['type' => 'group']],
+            'pid'         => ['label' => 'Seite', 'config' => ['type' => 'number']],
+        ];
+        $fields = ['header' => '', 'hidden' => 0, 'header_layout' => '2', 'l18n_parent' => 7, 'pid' => 3];
+
+        $presented = $this->present($this->call('update_content_element', ['uid' => 12, 'fields' => $fields], $lines, $this->target('tt_content', ...array_keys($fields))));
+
+        self::assertSame([
+            ['label' => 'Überschrift', 'text' => ''],
+            ['label' => 'Verborgen', 'text' => '0'],
+            ['label' => 'Typ', 'text' => '2'],
+        ], $presented['furtherValues']);
+        self::assertSame([], $presented['fullTexts']);
+    }
+
+    /** nr-llm words these values itself, so a line that begins with the label is the one of the field. */
+    #[Test]
+    public function aValueWithItsLineIsNotRepeatedInAShortPreview(): void
+    {
+        $fields = ['header' => '', 'header_layout' => '2'];
+        $lines  = ['Überschrift: aktuell „Alt“, Vorschlag (leer)', 'Typ: aktuell „Ebene 1“, Vorschlag „Ebene 2“'];
+
+        self::assertSame([], $this->present($this->call('update_content_element', ['uid' => 12, 'fields' => $fields], $lines, $this->target('tt_content', ...array_keys($fields))))['furtherValues']);
+    }
+
+    /** A reader sees an empty cell of the braille pattern as a space. */
+    #[Test]
+    public function anEmptyBraillePatternIsSpelledOut(): void
+    {
+        $call = $this->call('create_content_element_draft', ['header' => "Preis\u{2800}liste"], ["Überschrift: „Preis\u{2800}liste“"]);
+
+        self::assertSame([['label' => 'Überschrift', 'text' => 'Preis\u{2800}liste']], $this->present($call)['fullTexts']);
     }
 
     /** nr-llm words a number, a date and a choice itself; the structured values name the field. */
@@ -457,6 +510,23 @@ final class ApprovalFullTextsTest extends TestCase
         );
 
         self::assertSame([['label' => 'Block', 'text' => 'Ja']], $this->present($call)['fullTexts']);
+    }
+
+    /** Also when the line of "Block: Titel" shows only the end of its value, and that is the value of "Block". */
+    #[Test]
+    public function theLineOfALongerLabelIsNotTheOneOfAShorterLabel(): void
+    {
+        $GLOBALS['TCA']['tt_content']['columns']['left']       = ['label' => 'Block', 'config' => ['type' => 'input']];
+        $GLOBALS['TCA']['tt_content']['columns']['left_title'] = ['label' => 'Block: Titel', 'config' => ['type' => 'input']];
+        $title                                                 = str_repeat('z', 150) . 'Ja';
+        $call                                                  = $this->call(
+            'update_content_element',
+            ['uid' => 12, 'fields' => ['left' => 'Ja', 'left_title' => $title]],
+            ['Block: Titel: geändert ab Zeichen 151, aktuell „Nein“, Vorschlag „Ja“'],
+            $this->target('tt_content', 'left', 'left_title'),
+        );
+
+        self::assertSame([['label' => 'Block', 'text' => 'Ja'], ['label' => 'Block: Titel', 'text' => $title]], $this->present($call)['fullTexts']);
     }
 
     /** nr-llm cuts a value in quotation marks after 120 characters, so a longer match spans the old and the new value. */

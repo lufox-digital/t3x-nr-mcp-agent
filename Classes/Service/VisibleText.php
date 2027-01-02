@@ -18,8 +18,8 @@ namespace Netresearch\NrMcpAgent\Service;
  */
 final class VisibleText
 {
-    /** nr-llm's INVISIBLE_CHARACTERS: what a reader cannot see or cannot tell apart. */
-    private const INVISIBLE_CHARACTERS = '/[\p{C}\p{Zl}\p{Zp}\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180B}-\x{180F}\x{3164}\x{FE00}-\x{FE0F}\x{FFA0}\x{E0100}-\x{E01EF}]|(?! )\p{Zs}/u';
+    /** nr-llm's SkillInvisibleCharacters::PATTERN: what a reader cannot see or cannot tell apart. */
+    private const INVISIBLE_CHARACTERS = '/[\p{C}\p{Zl}\p{Zp}\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180B}-\x{180F}\x{3164}\x{FE00}-\x{FE0F}\x{FFA0}\x{E0100}-\x{E01EF}\x{2800}]|(?! )\p{Zs}/u';
 
     /** The text for a place that shows line breaks as line breaks. */
     public static function of(string $text): string

@@ -263,6 +263,10 @@
                 <source>further text</source>
                 <target>weiterer Text</target>
             </trans-unit>
+            <trans-unit id="chat.approvalTextLength" resname="chat.approvalTextLength">
+                <source>characters: %s</source>
+                <target>Zeichen: %s</target>
+            </trans-unit>
             <trans-unit id="chat.approvalFurtherValues" resname="chat.approvalFurtherValues">
                 <source>Further new values</source>
                 <target>Weitere neue Werte</target>

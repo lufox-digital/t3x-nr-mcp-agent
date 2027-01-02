@@ -48,6 +48,8 @@ Backend users manage content through natural language.
   for missing alt texts counts it as done. The assistant sets it with the
   tool `set_file_reference_decorative`, after an approval, once an
   administrator has enabled the tool.
+- **Approval card** -- The card shows the complete proposed values under their
+  fields; the [usage guide](Documentation/Usage/Index.rst) describes it.
 - **Secure by design** -- Group-based access control, message length limits,
   concurrency caps, sanitized error messages, and XSS-safe Markdown rendering.
 
